@@ -224,6 +224,9 @@ class OuraLiveSource(
      */
     val rssiReadings: SharedFlow<Int> = _rssiReadings.asSharedFlow()
 
+    // Accessed on the main handler; keep a refused-read diagnostic from flooding the strap log.
+    private var lastRssiRefusalLogAtMs = 0L
+
     /**
      * Ask the ring's existing GATT link for one RSSI reading; the result arrives on [rssiReadings].
      *
@@ -238,8 +241,21 @@ class OuraLiveSource(
         handler.post {
             val g = gatt ?: return@post
             if (_linkPhase.value != LinkPhase.AUTHENTICATED) return@post
-            if (driver?.phase != OuraDriverPhase.Streaming) return@post
-            runCatching { g.readRemoteRssi() }
+
+            // RSSI is a link-level GATT operation, not an Oura protocol command. The protocol driver
+            // temporarily leaves Streaming while draining history, but the authenticated GATT link
+            // remains usable. Do not suppress RSSI reads during those intervals.
+            val accepted = runCatching { g.readRemoteRssi() }.getOrElse {
+                log("Oura: RSSI read request threw (${it.javaClass.simpleName})")
+                false
+            }
+            if (!accepted) {
+                val now = System.currentTimeMillis()
+                if (now - lastRssiRefusalLogAtMs >= 10_000L) {
+                    lastRssiRefusalLogAtMs = now
+                    log("Oura: Android GATT did not accept the RSSI read request")
+                }
+            }
         }
     }
 
