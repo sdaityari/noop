@@ -330,6 +330,8 @@ fun TodayScreen(
     // The #627 journal-reminder card links straight to the journal (Insights). Defaulted to a no-op so
     // the call site stays compiling; AppRoot binds it to nav.navigateTopLevel(Insights), same as Sleep.
     onOpenJournal: () -> Unit = {},
+    // Find my ring: the pinned first card opens the full screen. No-op default keeps other callers compiling.
+    onOpenFindRing: () -> Unit = {},
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
     val alert by viewModel.healthAlert.collectAsStateWithLifecycle()
@@ -1642,6 +1644,9 @@ fun TodayScreen(
         // neighbours as it crosses their centres (the screen-level frame loop also auto-scrolls at the
         // viewport edges and keeps swapping while it does), and the order persists on drop. The stagger
         // index follows the section's live position.
+        // Find my ring: pinned FIRST, outside the reorderable sections, so it is always the first thing reached.
+        if (selectedDayOffset == 0) item(key = "find_ring_card") { com.noop.findring.FindRingHomeCard(onClick = onOpenFindRing) }
+
         sectionOrder.filterNot { it in hiddenSections }.forEach { section ->
             // Entrance stagger keyed on the section's FIXED default position, not its live position: the
             // stagger only matters on first appearance (staggeredAppear latches), and a live-position

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Bolt
@@ -167,6 +168,8 @@ internal enum class Destination(
     // Group: Health
     Health("health", R.string.nav_health, Icons.Filled.MonitorHeart),
     Hydration("hydration", R.string.nav_hydration, Icons.Filled.WaterDrop),
+    // Find my ring: opened from the pinned card at the top of Today, not listed in the More drawer.
+    FindRing("find_ring", R.string.find_ring_title, Icons.Filled.NearMe),
     VitalSigns("vital_signs", R.string.nav_vital_signs, Icons.Filled.HealthAndSafety),
     VitalSignsDetail("vital_detail/{key}", R.string.nav_vital_signs, Icons.Filled.HealthAndSafety),
     LabBook("lab_book", R.string.nav_lab_book, Icons.Filled.HealthAndSafety),
@@ -670,8 +673,10 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         // #627: the journal-reminder card opens the journal (hosted in Insights), same
                         // destination the Sleep screen's morning sheet uses.
                         onOpenJournal = { nav.navigateTopLevel(Destination.Insights.route) },
+                        onOpenFindRing = { nav.navigate(Destination.FindRing.route) },
                     )
                 }
+                composable(Destination.FindRing.route) { com.noop.findring.FindRingRoute() }
                 composable(Destination.Live.route) {
                     LiveScreen(
                         viewModel = viewModel,

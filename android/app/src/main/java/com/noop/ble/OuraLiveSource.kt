@@ -47,8 +47,12 @@ import com.noop.oura.OuraSleepSessionMapping
 import com.noop.oura.OuraTransition
 import com.noop.oura.OuraWearState
 import com.noop.oura.OuraWearTracker
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.security.SecureRandom
 import java.util.UUID
@@ -206,6 +210,38 @@ class OuraLiveSource(
     /** The connected ring's battery percent, 0-100, once decoded; null until then or after disconnect
      *  (a stale value must not outlive the link). Surfaced on the device card like the WHOOP battery. */
     val batteryPct: StateFlow<Int?> = _batteryPct.asStateFlow()
+
+    private val _rssiReadings = MutableSharedFlow<Int>(
+        extraBufferCapacity = 8,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    /**
+     * Link RSSI (dBm) readings from [requestRssiRead], one emission per completed read on the ring's OWN
+     * connection. A hot SharedFlow rather than a StateFlow on purpose: two identical consecutive readings
+     * are both real samples, and a StateFlow would conflate the second away and bias any moving average.
+     * Nothing is emitted unless something asks for a read, so this adds no BLE traffic by itself.
+     * Used by the Find my ring screen; read-only, never persisted.
+     */
+    val rssiReadings: SharedFlow<Int> = _rssiReadings.asSharedFlow()
+
+    /**
+     * Ask the ring's existing GATT link for one RSSI reading; the result arrives on [rssiReadings].
+     *
+     * Deliberately conservative so it can never compete with the protocol traffic this class exists for:
+     * it only issues a read while the driver sits in [OuraDriverPhase.Streaming] (not during auth, a
+     * history drain or a key install), never opens a second connection, and does nothing when there is no
+     * live link. The caller (the Find my ring screen) polls only while it is on screen. Posted to the main
+     * looper like the other driver-touching entry points; a refused read is dropped silently because the
+     * next poll retries, and a per-poll log line would only be noise.
+     */
+    fun requestRssiRead() {
+        handler.post {
+            val g = gatt ?: return@post
+            if (_linkPhase.value != LinkPhase.AUTHENTICATED) return@post
+            if (driver?.phase != OuraDriverPhase.Streaming) return@post
+            runCatching { g.readRemoteRssi() }
+        }
+    }
 
     private val _needsPairing = MutableStateFlow<String?>(null)
     /** Set to an HONEST explanation when the ring needs a key install / pairing the live flow can't do
@@ -1543,6 +1579,12 @@ class OuraLiveSource(
                     scheduleReconnect()
                 }
             }
+        }
+
+        override fun onReadRemoteRssi(g: BluetoothGatt, rssi: Int, status: Int) = guardedCallback("read-rssi") {
+            // Only a successful read of a plausible dBm value is a sample. 127 is the LE spec's reserved
+            // "not available" value and 0 is what some stacks return for a failed read; neither is signal.
+            if (status == BluetoothGatt.GATT_SUCCESS && rssi in -127..-1) _rssiReadings.tryEmit(rssi)
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) = guardedCallback("services-discovered") {

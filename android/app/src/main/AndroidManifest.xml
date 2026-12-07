@@ -42,6 +42,13 @@
          opted out of location via neverForLocation above. Capping this at API 30 made GPS workouts
          crash on Android 12+ because the permission could never be held. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Find my ring: Android 12+ lets the user downgrade to approximate location, which needs COARSE
+         declared next to FINE. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Find my ring: OPT-IN only, never requested automatically. Lets the app read the phone's location
+         when the ring disconnects while the app is off screen. Without it those disconnects are not
+         recorded (foreground connects/disconnects still are). Location never leaves the device. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
     <!-- Keep the BLE link alive while collecting/offloading in the background. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

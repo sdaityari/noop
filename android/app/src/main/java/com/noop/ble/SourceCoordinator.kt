@@ -7,14 +7,19 @@ import com.noop.data.PairedDeviceRow
 import com.noop.data.SourceKind
 import com.noop.data.StreamBatch
 import com.noop.data.WhoopRepository
+import com.noop.findring.FindRingRecorder
 import com.noop.oura.OuraRingGen
 import com.noop.oura.OuraWearState
 import com.noop.ui.NoopPrefs
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -161,6 +166,19 @@ class SourceCoordinator(
     /** Collects the active Oura source's adoptPhase / needsPairing into the mirrors above; cancelled and
      *  nulled on teardown so a forgotten ring never leaks a stale outcome. */
     private var ouraStateJob: kotlinx.coroutines.Job? = null
+
+    /** Records where the phone was when the ring connected or disconnected (Find my ring). Null only in the
+     *  plain-JVM test paths that have no [context]. Lives at application scope, like this coordinator, so the
+     *  capture also happens while the screen is off and the connection foreground service holds the process up. */
+    private val findRingRecorder: FindRingRecorder? by lazy { context?.let { FindRingRecorder.get(it) } }
+
+    private val _ouraRssiReadings = MutableSharedFlow<Int>(
+        extraBufferCapacity = 8,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    /** Link RSSI readings from the live Oura source, forwarded so a screen can observe them without holding
+     *  the source. Silent unless [requestOuraRssiRead] is called. A SharedFlow so equal readings all arrive. */
+    val ouraRssiReadings: SharedFlow<Int> = _ouraRssiReadings.asSharedFlow()
 
     /** The single non-WHOOP source currently live — a generic HR strap, FTMS machine, Huami band, or Oura
      *  ring — held behind the [LiveHrSource] interface. null while WHOOP is active or nothing else is
@@ -612,6 +630,16 @@ class SourceCoordinator(
             launch { source.ouraWearState.collect { _ouraWearState.value = it } }
             launch { source.batteryPct.collect { _ouraBatteryPct.value = it } }   // #2075
             launch { source.linkPhase.collect { _ouraLinkPhase.value = it } }     // #2305
+            launch { source.rssiReadings.collect { _ouraRssiReadings.emit(it) } }
+            launch {
+                // Find my ring: AUTHENTICATING means the GATT link is up; AUTHENTICATED means the handshake
+                // is done. The recorder turns the edges into connect / disconnect events.
+                source.linkPhase.collect { phase ->
+                    val linkUp = phase == OuraLiveSource.LinkPhase.AUTHENTICATING ||
+                        phase == OuraLiveSource.LinkPhase.AUTHENTICATED
+                    findRingRecorder?.onLinkChanged(linkUp, phase == OuraLiveSource.LinkPhase.AUTHENTICATED)
+                }
+            }
         }
         return source
     }
@@ -624,6 +652,14 @@ class SourceCoordinator(
      */
     fun reconnectActiveRing() {
         (activeSource as? OuraLiveSource)?.reconnect()
+    }
+
+    /**
+     * Ask the live Oura source for one RSSI reading over its existing connection (Find my ring). The result
+     * arrives on [ouraRssiReadings]. A no-op when no ring is the live source or the link is not ready.
+     */
+    fun requestOuraRssiRead() {
+        (activeSource as? OuraLiveSource)?.requestRssiRead()
     }
 
     /**
@@ -652,6 +688,8 @@ class SourceCoordinator(
     /** Stop the live non-WHOOP source (standard strap, FTMS machine, Huami device, or Oura ring) and drop
      *  the reference. Idempotent — exactly one source is ever live. */
     private fun tearDownNonWhoopSource() {
+        // A stop NOOP itself asked for is not the ring leaving: tell Find my ring before the link-down lands.
+        findRingRecorder?.onDeliberateStop()
         activeSource?.stop()
         activeSource = null
         // Stop mirroring the (now torn-down) Oura source and clear the mirrors so a stale adopt outcome /
