@@ -1,0 +1,171 @@
+package com.noop.analytics.oura
+
+import kotlin.math.ceil
+
+/*
+ * ActivityEstimate.kt — daytime activity from ring motion windows and heart rate ONLY.
+ *
+ * Android-only (no Swift twin) — see ScoringConfig.kt. Pure, deterministic, DB-free. Always an
+ * estimate. There is NO step count: the ring cannot supply one, so none is computed.
+ */
+
+/** Motion + HR activity estimator. */
+object ActivityEstimate {
+
+    /**
+     * Method.
+     *  - Scope: [ActivityInput.dayStartTs, dayEndTs) minus [ActivityInput.excludedRanges] (sleep).
+     *  - motionMinutes: the sum of the ring's own `motion_seconds` / 60 (never sample count x cadence).
+     *  - activeMinutes: clock minutes that are motion-active (summed motion_seconds >= the configured
+     *    threshold) UNION minutes whose HR is at or above the configured share of heart-rate reserve.
+     *  - hrLoad: an Edwards-style zone-weighted load in "load units" (minutes in each %HRR zone x its
+     *    weight). Each HR sample covers the time to the next sample, capped, so a gap in HR is never
+     *    filled. Needs restingHrBpm and maxHrBpm with a usable reserve, else null (never guessed).
+     *  - inactivityBlocks: gaps between consecutive motion windows of at least the configured length,
+     *    clipped around excluded ranges. A gap is STILL_WORN only if enough of its 5-minute buckets hold
+     *    an HR sample; otherwise UNKNOWN (the ring may have been off the finger). The day's leading and
+     *    trailing stretches are not reported, because wear there cannot be known.
+     *  - hrCoverage: HR-covered share of waking time, so a view can caption how much of the day the
+     *    numbers rest on.
+     *
+     * Limits: ring daytime HR is sparse and quality-filtered; motion windows are motion-gated (a gap can
+     * mean stillness or no wear); windows are treated as instants when measuring gaps. The load is on
+     * its own scale and is not comparable to Effort, strain or any Oura figure. Steps and exercise HR
+     * are reported as [OuraScoreState.NOT_FROM_RING].
+     */
+    fun estimate(input: ActivityInput): ActivityEstimateResult {
+        val cfg = ScoringConfig.Activity
+        val excluded = input.excludedRanges.sortedBy { it.startTs }
+        val dayRange = TsRange(input.dayStartTs, input.dayEndTs)
+
+        val motion = input.motion
+            .filter { it.ts >= dayRange.startTs && it.ts < dayRange.endTs && !inAny(it.ts, excluded) }
+            .sortedBy { it.ts }
+        val hr = input.hr
+            .filter {
+                it.ts >= dayRange.startTs && it.ts < dayRange.endTs && !inAny(it.ts, excluded) &&
+                    it.bpm in ScoringConfig.Hr.plausibleMinBpm..ScoringConfig.Hr.plausibleMaxBpm
+            }
+            .sortedBy { it.ts }
+
+        val wakingSec = (dayRange.endTs - dayRange.startTs) - overlapSec(dayRange, excluded)
+        if (motion.isEmpty() && hr.isEmpty()) {
+            return ActivityEstimateResult(
+                state = OuraScoreState.NO_DATA_YET, motionMinutes = 0.0, activeMinutes = 0,
+                inactivityBlocks = emptyList(), longestStillMin = null, hrLoad = null,
+                loadNote = "No motion or heart-rate data for this day.",
+                zoneMinutes = List(cfg.zoneFloors.size) { 0.0 }, hrCoveredMin = 0.0, hrCoverage = 0.0,
+                stepsState = OuraScoreState.NOT_FROM_RING, exerciseHrState = OuraScoreState.NOT_FROM_RING,
+                configVersion = ScoringConfig.VERSION,
+            )
+        }
+
+        val motionMinutes = motion.sumOf { it.motionSeconds.toLong() } / 60.0
+
+        // Reserve for HR load / elevated minutes.
+        val rest = input.restingHrBpm
+        val max = input.maxHrBpm
+        val reserve = if (rest != null && max != null && max - rest >= cfg.minHrReserveBpm) max - rest else null
+        val loadNote = when {
+            reserve != null -> ""
+            rest == null && max == null -> "Resting and max HR are needed for the load; neither is set."
+            rest == null -> "Resting HR is needed for the load."
+            max == null -> "Max HR is needed for the load."
+            else -> "Max HR must be at least ${cfg.minHrReserveBpm.toInt()} bpm above resting HR."
+        }
+
+        val zoneSec = DoubleArray(cfg.zoneFloors.size)
+        var coveredSec = 0L
+        val activeMinuteSet = HashSet<Long>()
+
+        // HR coverage and zones: each sample covers up to maxHrSampleGapSec, clipped to waking time.
+        for (i in hr.indices) {
+            val p = hr[i]
+            val nextTs = if (i + 1 < hr.size) hr[i + 1].ts else Long.MAX_VALUE
+            val spanEnd = minOf(p.ts + minOf(nextTs - p.ts, cfg.maxHrSampleGapSec), dayRange.endTs)
+            for (piece in clip(TsRange(p.ts, spanEnd), excluded)) {
+                val len = piece.endTs - piece.startTs
+                coveredSec += len
+                if (reserve != null) {
+                    val frac = (p.bpm - rest!!) / reserve
+                    val z = zoneIndex(frac)
+                    if (z >= 0) zoneSec[z] += len.toDouble()
+                    if (frac >= cfg.hrElevatedHrrFraction) {
+                        for (m in (piece.startTs / 60)..((piece.endTs - 1) / 60)) activeMinuteSet.add(m)
+                    }
+                }
+            }
+        }
+
+        // Motion-active minutes.
+        val perMinute = HashMap<Long, Long>()
+        for (w in motion) perMinute.merge(w.ts / 60, w.motionSeconds.toLong(), Long::plus)
+        for ((m, sec) in perMinute) if (sec >= cfg.activeMinuteMotionSec) activeMinuteSet.add(m)
+
+        val zoneMinutes = zoneSec.map { it / 60.0 }
+        val hrLoad = if (reserve != null) zoneMinutes.indices.sumOf { zoneMinutes[it] * cfg.zoneWeights[it] } else null
+        val blocks = inactivity(motion, hr, excluded)
+        val longestStill = blocks.filter { it.kind == InactivityKind.STILL_WORN }.maxOfOrNull { it.minutes }
+
+        return ActivityEstimateResult(
+            state = OuraScoreState.ESTIMATE, motionMinutes = motionMinutes,
+            activeMinutes = activeMinuteSet.size, inactivityBlocks = blocks, longestStillMin = longestStill,
+            hrLoad = hrLoad, loadNote = loadNote, zoneMinutes = zoneMinutes,
+            hrCoveredMin = coveredSec / 60.0,
+            hrCoverage = if (wakingSec > 0) (coveredSec.toDouble() / wakingSec).coerceIn(0.0, 1.0) else 0.0,
+            stepsState = OuraScoreState.NOT_FROM_RING, exerciseHrState = OuraScoreState.NOT_FROM_RING,
+            configVersion = ScoringConfig.VERSION,
+        )
+    }
+
+    private fun zoneIndex(frac: Double): Int {
+        val floors = ScoringConfig.Activity.zoneFloors
+        var z = -1
+        for (i in floors.indices) if (frac >= floors[i]) z = i
+        return z
+    }
+
+    private fun inactivity(motion: List<MotionWindow>, hr: List<HrPoint>, excluded: List<TsRange>): List<InactivityBlock> {
+        val cfg = ScoringConfig.Activity
+        val minGapSec = cfg.inactivityMinGapMin * 60L
+        val out = ArrayList<InactivityBlock>()
+        for (i in 0 until motion.size - 1) {
+            val gap = TsRange(motion[i].ts, motion[i + 1].ts)
+            if (gap.endTs - gap.startTs < minGapSec) continue
+            for (piece in clip(gap, excluded)) {
+                if (piece.endTs - piece.startTs < minGapSec) continue
+                val buckets = ceil((piece.endTs - piece.startTs).toDouble() / cfg.hrCoverageBucketSec).toInt()
+                val covered = hr
+                    .filter { it.ts >= piece.startTs && it.ts < piece.endTs }
+                    .map { (it.ts - piece.startTs) / cfg.hrCoverageBucketSec }
+                    .toSet().size
+                val kind = if (covered.toDouble() / buckets >= cfg.stillMinHrCoverage) InactivityKind.STILL_WORN else InactivityKind.UNKNOWN
+                out.add(InactivityBlock(piece.startTs, piece.endTs, kind))
+            }
+        }
+        return out
+    }
+
+    private fun inAny(ts: Long, ranges: List<TsRange>): Boolean = ranges.any { ts >= it.startTs && ts < it.endTs }
+
+    private fun overlapSec(r: TsRange, excluded: List<TsRange>): Long =
+        excluded.sumOf { maxOf(0L, minOf(r.endTs, it.endTs) - maxOf(r.startTs, it.startTs)) }
+
+    /** [r] with every excluded range cut out; pieces come back in time order. */
+    private fun clip(r: TsRange, excluded: List<TsRange>): List<TsRange> {
+        var pieces = listOf(r)
+        for (x in excluded) {
+            pieces = pieces.flatMap { p ->
+                if (x.endTs <= p.startTs || x.startTs >= p.endTs) {
+                    listOf(p)
+                } else {
+                    buildList {
+                        if (x.startTs > p.startTs) add(TsRange(p.startTs, x.startTs))
+                        if (x.endTs < p.endTs) add(TsRange(x.endTs, p.endTs))
+                    }
+                }
+            }
+        }
+        return pieces.filter { it.endTs > it.startTs }
+    }
+}
