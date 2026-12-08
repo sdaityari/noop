@@ -631,6 +631,19 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
             ) {
                 // --- Live, working screens (existing waves) ---
                 composable(Destination.Today.route) {
+                    // An active Oura ring gets the ring-first Today (the "New home" setting, default ON).
+                    // Every other strap, and an Oura ring with the setting off, keeps the original home below.
+                    val activeTodayId by viewModel.activeStrapIdFlow.collectAsStateWithLifecycle()
+                    val todayContext = androidx.compose.ui.platform.LocalContext.current
+                    if (com.noop.ouraviews.today.NewHomePrefs.enabled(todayContext) &&
+                        com.noop.data.DeviceBrandCatalog.isOura(activeTodayId ?: viewModel.activeStrapId)
+                    ) {
+                        com.noop.ouraviews.today.OuraTodayRoute(
+                            onOpenFindRing = { nav.navigate(Destination.FindRing.route) },
+                            onOpenSleep = { nav.navigateTopLevel(Destination.Sleep.route) },
+                        )
+                        return@composable
+                    }
                     TodayScreen(
                         viewModel = viewModel,
                         // The quick-action "+" lives in the Today header's top-right now (off the

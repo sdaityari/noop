@@ -1691,6 +1691,8 @@ fun SettingsScreen(
                     NoopPrefs.setQuietMotion(context, it)
                 },
             )
+            // "New home": the ring-first Today for an active Oura ring (default ON). Off = the original home.
+            com.noop.ouraviews.today.NewHomeSettingRow()
 
             // Which gauge Today draws (#2311 follow-up). Sits with the display toggles rather than in an
             // experimental section: neither option is a prototype, one replaced the other. Like the
