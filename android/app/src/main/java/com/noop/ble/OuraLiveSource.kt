@@ -534,6 +534,17 @@ class OuraLiveSource(
      * of ours to resolve.
      */
     private var lastWriteAccepted: Boolean? = null
+    /**
+     * Every command the ring is sent goes through here, one at a time: Android refuses a second
+     * `writeCharacteristic` while one is in flight, which silently lost the `get_events` / `get_battery` /
+     * `get_serial` / `get_hardware` burst on every connect (see [OuraWriteQueue]). Released by
+     * `onCharacteristicWrite`, cleared whenever the link is torn down or set up again.
+     */
+    private val writeQueue = OuraWriteQueue(
+        send = { cmd -> sendNow(cmd) },
+        log = { line -> log(line) },
+        scheduleTimer = { delayMs, fire -> handler.postDelayed(fire, delayMs) },
+    )
     /** The nonce timer. One-shot; re-posted by [authWatchdogRunnable] after an escalation. */
     private val authWatchdogRunnable = Runnable { authWatchdogFired() }
 
@@ -1401,6 +1412,7 @@ class OuraLiveSource(
         gatt?.let { runCatching { it.disconnect(); it.close() } }
         gatt = null
         writeChar = null
+        writeQueue.clear()
         notifyChar = null
         reassembler.reset()
         loggedFirstHr = false      // a later reconnect should log its first sample again
@@ -1541,6 +1553,7 @@ class OuraLiveSource(
                     loggedFirstHr = false   // a reconnect should log its first sample again
                     _batteryPct.value = null
                     resetWear()             // #628: the wear badge must not survive the link dropping
+                    writeQueue.clear()      // nothing queued for the dead link may be sent on the next one
                     cancelReengage()
                     clearAuthWatchdog()     // a link that drops mid-handshake takes this path, never the escalation
                     authToggleCccdPending = 0
@@ -1663,6 +1676,18 @@ class OuraLiveSource(
             }
         }
 
+        override fun onCharacteristicWrite(
+            g: BluetoothGatt,
+            ch: BluetoothGattCharacteristic,
+            status: Int,
+        ) = guardedCallback("characteristic-write") {
+            if (ch.uuid != WRITE_UUID) return@guardedCallback
+            // A write that completed with a failure is rare-event evidence: name the GATT status, then
+            // let the queue move on regardless so one failed command cannot stall the rest.
+            if (status != BluetoothGatt.GATT_SUCCESS) log("Oura: write completed with GATT status=$status")
+            writeQueue.onWriteCompleted()
+        }
+
         override fun onCharacteristicChanged(
             g: BluetoothGatt,
             ch: BluetoothGattCharacteristic,
@@ -1690,6 +1715,7 @@ class OuraLiveSource(
         }
         writeChar = svc.getCharacteristic(WRITE_UUID)
         notifyChar = svc.getCharacteristic(NOTIFY_UUID)
+        writeQueue.clear()   // a fresh link starts with an empty queue, whatever the last one left behind
         val notify = notifyChar
         if (writeChar == null || notify == null) {
             log("Oura: write/notify characteristics NOT FOUND - cannot drive the ring")
@@ -1864,24 +1890,39 @@ class OuraLiveSource(
         write(OuraCommands.liveHRUnsubscribe())
     }
 
-    /** Write one built command to the ring's write characteristic (Write Without Response). Logged by its
-     *  short label only (never bytes or an address). */
+    /** Queue one built command for the ring's write characteristic (Write Without Response). It is sent
+     *  when the previous write has completed; see [writeQueue]. */
     private fun write(cmd: OuraCommand) = guardedCallback("write") {
-        val g = gatt ?: return@guardedCallback
-        val ch = writeChar ?: return@guardedCallback
+        writeQueue.enqueue(cmd)
+    }
+
+    /** Hand one command to the Bluetooth stack right now. Called only by [writeQueue], which guarantees
+     *  nothing else is in flight. Logged by its short label only (never bytes or an address). */
+    private fun sendNow(cmd: OuraCommand): OuraWriteResult {
+        val g = gatt ?: return OuraWriteResult.NoLink
+        val ch = writeChar ?: return OuraWriteResult.NoLink
         val bytes = ByteArray(cmd.bytes.size) { cmd.bytes[it].toByte() }
-        log("Oura: → ${cmd.label}")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val result: OuraWriteResult = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val rc = g.writeCharacteristic(ch, bytes, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE)
-            lastWriteAccepted = rc == android.bluetooth.BluetoothStatusCodes.SUCCESS
+            when (rc) {
+                android.bluetooth.BluetoothStatusCodes.SUCCESS -> OuraWriteResult.Accepted
+                android.bluetooth.BluetoothStatusCodes.ERROR_GATT_WRITE_REQUEST_BUSY -> OuraWriteResult.Busy
+                else -> OuraWriteResult.Rejected(rc)
+            }
         } else {
             @Suppress("DEPRECATION")
             run {
                 ch.writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
                 ch.value = bytes
-                lastWriteAccepted = g.writeCharacteristic(ch)
+                // The legacy call returns only true/false, so a refusal cannot be told from "busy": it is
+                // retried like busy and dropped after the retry cap.
+                if (g.writeCharacteristic(ch)) OuraWriteResult.Accepted else OuraWriteResult.Busy
             }
         }
+        lastWriteAccepted = result is OuraWriteResult.Accepted
+        // Logged once the stack accepted it, so a busy retry never repeats the line.
+        if (result is OuraWriteResult.Accepted) log("Oura: → ${cmd.label}")
+        return result
     }
 
     /**
