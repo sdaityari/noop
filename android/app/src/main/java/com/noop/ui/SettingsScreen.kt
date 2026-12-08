@@ -2695,19 +2695,6 @@ fun SettingsScreen(
                 onClick = onOpenSelfHostedPush,
             )
         }
-        SettingsCard(
-            icon = Icons.Filled.CloudSync,
-            title = uiString(R.string.nav_neon_backup),
-            blurb = uiString(R.string.neon_settings_row_detail),
-        ) {
-            NoopButton(
-                text = uiString(R.string.nav_neon_backup),
-                leadingIcon = Icons.Filled.CloudSync,
-                kind = NoopButtonKind.Secondary,
-                fullWidth = true,
-                onClick = onOpenNeonBackup,
-            )
-        }
         // --- Experimental · WHOOP 5 / MG --- (hidden when the user is confidently on a 4.0, #22)
         // Developer-only 5/MG controls now live in Test Centre. Keep the implementation below during
         // the compatibility transition, but never render a second copy in everyday Settings.
@@ -3769,6 +3756,21 @@ fun SettingsScreen(
                 kind = NoopButtonKind.Primary,
                 fullWidth = true,
                 onClick = onOpenBackupSync,
+            )
+        }
+
+        // Neon backup: opt-in backup/restore to the user's own Neon database; deliberately outside Advanced.
+        SettingsCard(
+            icon = Icons.Filled.CloudSync,
+            title = uiString(R.string.nav_neon_backup),
+            blurb = uiString(R.string.neon_settings_row_detail),
+        ) {
+            NoopButton(
+                text = uiString(R.string.nav_neon_backup),
+                leadingIcon = Icons.Filled.CloudSync,
+                kind = NoopButtonKind.Secondary,
+                fullWidth = true,
+                onClick = onOpenNeonBackup,
             )
         }
 
