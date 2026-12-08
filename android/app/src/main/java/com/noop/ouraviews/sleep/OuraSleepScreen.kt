@@ -86,19 +86,19 @@ import kotlin.math.abs
 
 /** Route entry: owns the ViewModel, resolves the user's unit/clock settings, refreshes on resume. */
 @Composable
-fun OuraSleepRoute(viewModel: OuraSleepViewModel = viewModel()) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+fun OuraSleepRoute(vm: OuraSleepViewModel = viewModel()) {
+    val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    LifecycleResumeEffect(viewModel) {
-        viewModel.refresh()
+    LifecycleResumeEffect(vm) {
+        vm.refresh()
         onPauseOrDispose { }
     }
     OuraSleepContent(
         state = state,
         tempUnit = UnitPrefs.temperature(context),
         use24Hour = ClockPrefs.uses24Hour(context),
-        onOlderNight = viewModel::olderNight,
-        onNewerNight = viewModel::newerNight,
+        onOlderNight = vm::olderNight,
+        onNewerNight = vm::newerNight,
     )
 }
 
@@ -252,14 +252,16 @@ private fun ScoreHero(score: SleepScoreUi) {
 
 @Composable
 private fun PartialNightNote(reasons: List<PartialReason>) {
+    // joinToString's transform is not inline, so resolve the strings here, in composable scope.
+    val shortSession = stringResource(R.string.oura_sleep_partial_short)
+    val sparseStaging = stringResource(R.string.oura_sleep_partial_sparse)
+    val lowHrCoverage = stringResource(R.string.oura_sleep_partial_hr)
     val body = reasons.joinToString(" ") {
-        stringResource(
-            when (it) {
-                PartialReason.SHORT_SESSION -> R.string.oura_sleep_partial_short
-                PartialReason.SPARSE_STAGING -> R.string.oura_sleep_partial_sparse
-                PartialReason.LOW_HR_COVERAGE -> R.string.oura_sleep_partial_hr
-            },
-        )
+        when (it) {
+            PartialReason.SHORT_SESSION -> shortSession
+            PartialReason.SPARSE_STAGING -> sparseStaging
+            PartialReason.LOW_HR_COVERAGE -> lowHrCoverage
+        }
     }
     DataPendingNote(title = stringResource(R.string.oura_sleep_partial_title), body = body)
 }
