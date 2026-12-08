@@ -534,6 +534,7 @@ fun SettingsScreen(
     onOpenTestCentre: () -> Unit = {},
     onOpenBackupSync: () -> Unit = {},
     onOpenSelfHostedPush: () -> Unit = {},
+    onOpenNeonBackup: () -> Unit = {},
     onOpenStepsCalibration: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -2692,6 +2693,19 @@ fun SettingsScreen(
                 kind = NoopButtonKind.Secondary,
                 fullWidth = true,
                 onClick = onOpenSelfHostedPush,
+            )
+        }
+        SettingsCard(
+            icon = Icons.Filled.CloudSync,
+            title = uiString(R.string.nav_neon_backup),
+            blurb = uiString(R.string.neon_settings_row_detail),
+        ) {
+            NoopButton(
+                text = uiString(R.string.nav_neon_backup),
+                leadingIcon = Icons.Filled.CloudSync,
+                kind = NoopButtonKind.Secondary,
+                fullWidth = true,
+                onClick = onOpenNeonBackup,
             )
         }
         // --- Experimental · WHOOP 5 / MG --- (hidden when the user is confidently on a 4.0, #22)

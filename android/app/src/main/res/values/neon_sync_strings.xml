@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_neon_backup">Neon backup</string>
+    <string name="neon_settings_row_detail">Experimental opt-in backup of your NOOP data to your own Neon Postgres database. Off by default.</string>
+    <string name="neon_title">Neon backup</string>
+    <string name="neon_subtitle">Back up to a database you own, and restore it on a new install.</string>
+
+    <string name="neon_disclosure_title">What leaves this phone</string>
+    <string name="neon_disclosure">When backup is on, NOOP sends your health data to the Neon database you connect, and nowhere else: heart rate (one average per minute), skin temperature and SpO2 samples, sleep sessions and stages, daily scores, workouts, journal and mood entries, and your profile and unit settings. Scores are estimates computed on this phone. The ring\'s pairing key and other secrets are never sent. The data is not encrypted by NOOP, so anyone who can open your Neon database can read it. There is no telemetry and nothing is sent until you turn this on.</string>
+    <string name="neon_connection_title">Connection</string>
+    <string name="neon_connection_detail">Paste your Neon connection string. It contains the database password, so it is stored encrypted on this phone, the same way as the AI key, and is only ever sent to your Neon host. Use a dedicated database role, not your project owner role.</string>
+    <string name="neon_connection_field">Neon connection string (hidden)</string>
+    <string name="neon_connection_saved">Connection saved for %1$s</string>
+    <string name="neon_save">Save connection</string>
+    <string name="neon_clear">Remove connection and turn backup off</string>
+    <string name="neon_saved">Connection saved.</string>
+    <string name="neon_cleared">Connection removed. Nothing more will be sent.</string>
+    <string name="neon_problem_empty">Paste a connection string first.</string>
+    <string name="neon_problem_format">That does not look like a connection string. It should start with postgresql://</string>
+    <string name="neon_problem_host">The host must end in .neon.tech. NOOP only talks to Neon.</string>
+
+    <string name="neon_enabled">Back up daily</string>
+    <string name="neon_enabled_detail">Runs about once a day, only while charging and on unmetered Wi-Fi. Off by default.</string>
+    <string name="neon_location">Include location history</string>
+    <string name="neon_location_detail">Also sends the Find my ring locations and any workout route lines. Off by default.</string>
+    <string name="neon_raw">Include raw nightly data</string>
+    <string name="neon_raw_detail">Also sends compressed beat-to-beat intervals and ring events for each night. Uses much more storage. Off by default.</string>
+    <string name="neon_backup_now">Back up now</string>
+    <string name="neon_backup_now_detail">Runs right away on any connection, including mobile data, and does not wait for charging.</string>
+
+    <string name="neon_restore_title">Restore</string>
+    <string name="neon_restore_detail">Downloads everything from Neon into this phone and then recomputes scores with the current scoring version. Data already on this phone is kept, never overwritten. Pair your ring again afterwards.</string>
+    <string name="neon_restore">Restore from Neon</string>
+    <string name="neon_restore_confirm">Tap again to restore</string>
+
+    <string name="neon_status_title">Status</string>
+    <string name="neon_state_idle">Idle</string>
+    <string name="neon_state_running">Running</string>
+    <string name="neon_state_retrying">Waiting to retry</string>
+    <string name="neon_state_complete">Finished</string>
+    <string name="neon_state_failed">Failed</string>
+    <string name="neon_current_state">%1$s: %2$s</string>
+    <string name="neon_op_backup">Backup</string>
+    <string name="neon_op_restore">Restore</string>
+    <string name="neon_progress">%1$s rows so far, now on %2$s</string>
+    <string name="neon_last_backup">Last successful backup: %1$s</string>
+    <string name="neon_last_restore">Last restore: %1$s</string>
+    <string name="neon_never">never</string>
+    <string name="neon_skipped_raw">%1$d nights were too large to upload and were skipped.</string>
+    <string name="neon_estimate_footer">Everything here is an estimate computed on this phone. Not a medical device.</string>
+
+    <string name="neon_fail_no_network">No connection to Neon. A sleeping Neon database can take several seconds to wake, so this retries automatically.</string>
+    <string name="neon_fail_server_busy">Neon is busy or temporarily unavailable. This retries automatically.</string>
+    <string name="neon_fail_auth">Neon rejected the password. Save the connection string again.</string>
+    <string name="neon_fail_permission">The database role is not allowed to do that. See docs/NEON_BACKUP.md for the role setup.</string>
+    <string name="neon_fail_schema">The backup in Neon was written by a newer version of NOOP. Update the app first.</string>
+    <string name="neon_fail_rejected">Neon rejected the request. Check the connection string and role.</string>
+    <string name="neon_fail_bad_response">Neon answered in a way NOOP did not understand.</string>
+    <string name="neon_fail_config">No connection is saved.</string>
+    <string name="neon_fail_local">A problem reading or writing data on this phone.</string>
+    <string name="neon_fail_no_backup">No backup was found in this Neon database.</string>
+</resources>
