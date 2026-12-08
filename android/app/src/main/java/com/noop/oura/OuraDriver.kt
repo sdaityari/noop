@@ -44,7 +44,7 @@ sealed class OuraTransition {
     object EnableAckReceived : OuraTransition()
 
     /** The app wants to fetch buffered history from this cursor (optional path). */
-    data class StartHistoryFetch(val cursor: Long) : OuraTransition()
+    data class StartHistoryFetch(val cursor: Long, val skipFlush: Boolean = false) : OuraTransition()
 
     /** The last GetEvents response advanced the cursor to this value; continue or stop. */
     data class HistoryCursorAdvanced(val cursor: Long, val moreData: Boolean) : OuraTransition()
@@ -241,10 +241,15 @@ class OuraDriver(
         is OuraTransition.StartHistoryFetch -> {
             phase = OuraDriverPhase.FetchingHistory
             // Flush flash buffer first, then fetch up to 255 events from the cursor (s5.3).
-            listOf(
-                OuraCommands.flushBuffer(),
-                OuraCommands.getEvents(cursor = after.cursor, maxEvents = 255),
-            )
+            // skipFlush: diagnostic A/B (OURA_PROTOCOL.md s5.3) - read the flash as it stands first.
+            if (after.skipFlush) {
+                listOf(OuraCommands.getEvents(cursor = after.cursor, maxEvents = 255))
+            } else {
+                listOf(
+                    OuraCommands.flushBuffer(),
+                    OuraCommands.getEvents(cursor = after.cursor, maxEvents = 255),
+                )
+            }
         }
 
         is OuraTransition.HistoryCursorAdvanced -> {

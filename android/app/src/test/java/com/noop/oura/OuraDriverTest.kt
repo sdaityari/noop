@@ -112,6 +112,16 @@ class OuraDriverTest {
         assertEquals(OuraDriverPhase.Streaming, d.phase)
     }
 
+    /** Diagnostic probe: skipFlush drops `flush_buffer` but still requests events and enters FetchingHistory. */
+    @Test
+    fun testStartHistoryFetchSkipFlushOmitsFlushBuffer() {
+        val d = OuraDriver(ringGen = OuraRingGen.GEN3, authKey = key)
+        d.nextStep(OuraTransition.Ready)
+        val fetch = d.nextStep(OuraTransition.StartHistoryFetch(cursor = 0L, skipFlush = true))
+        assertEquals(listOf("get_events"), fetch.map { it.label })
+        assertEquals(OuraDriverPhase.FetchingHistory, d.phase)
+    }
+
     /** The default is the historical behaviour: auth success starts the triplet with `dhr_read`. */
     @Test
     fun testLiveHRWantedDefaultsToArmingTheTriplet() {

@@ -722,6 +722,11 @@ class OuraLiveSource(
      * both right after reaching Streaming and from the periodic timer). Kotlin twin of Swift's
      * `fetchHistoryIfIdle`.
      */
+    /** Flush A/B probe: first pass of each connection reads WITHOUT `28 01 00`, then a flushed pass follows. */
+    private var flushProbePending = true
+    private var lastFetchSkippedFlush = false
+    private val flushedPassRunnable = Runnable { fetchHistoryIfIdle() }
+
     private fun fetchHistoryIfIdle(): Unit = guardedCallback("history-fetch") {
         val d = driver ?: return@guardedCallback
         if (d.phase != OuraDriverPhase.Streaming) return@guardedCallback
@@ -733,8 +738,11 @@ class OuraLiveSource(
         lastRequestCursor = historyCursor
         pendingContinuation = false
         handler.removeCallbacks(batchQuietRunnable)
-        log("Oura: fetching history from cursor $historyCursor [cursor-fix]")
-        advance(OuraTransition.StartHistoryFetch(cursor = historyCursor))
+        val skipFlush = flushProbePending
+        flushProbePending = false
+        lastFetchSkippedFlush = skipFlush
+        log("Oura: fetching history from cursor $historyCursor [cursor-fix] flush=${if (skipFlush) "SKIPPED (probe pass 1)" else "sent"}")
+        advance(OuraTransition.StartHistoryFetch(cursor = historyCursor, skipFlush = skipFlush))
     }
 
     private fun scheduleHistoryFetch() {
@@ -757,6 +765,8 @@ class OuraLiveSource(
      */
     private fun handleHistorySummary(summary: com.noop.oura.GetEventsSummary): Unit = guardedCallback("history-summary") {
         val elapsed = drainStartedAtMs?.let { (System.currentTimeMillis() - it) / 1000.0 } ?: 0.0
+        log("Oura: history summary events_received=${summary.eventsReceived} bytes_left=${summary.bytesLeft} " +
+            "(request flush=${if (lastFetchSkippedFlush) "skipped" else "sent"}, +${"%.1f".format(elapsed)}s)")
         val continueDrain = drain.onSummary(summary.bytesLeft, summary.moreData, elapsed)
         if (summary.moreData && !continueDrain) {
             val reason = if (elapsed > OuraHistoryDrain.MAX_DRAIN_SECONDS) {
@@ -822,6 +832,11 @@ class OuraLiveSource(
         // two lines after "not a reboot (#2097)" and burn a chained pass that only re-read the kept cursor.
         val rebootFullPullPending = commitResumeCursor(completed)
         advance(OuraTransition.HistoryCursorAdvanced(cursor = historyCursor, moreData = false))
+        if (completed && lastFetchSkippedFlush) {
+            lastFetchSkippedFlush = false
+            log("Oura: probe pass 1 (no flush) done - flushed pass 2 in 3 s")
+            handler.postDelayed(flushedPassRunnable, 3_000L)
+        }
         if (rebootFullPullPending || resumeBacklog) {
             if (chainedDrainPasses >= MAX_CHAINED_DRAIN_PASSES) {
                 log("Oura: drain pass cap ($MAX_CHAINED_DRAIN_PASSES) reached with work remaining - " +
@@ -1325,6 +1340,9 @@ class OuraLiveSource(
         lastRequestCursor = 0
         pendingContinuation = false
         handler.removeCallbacks(batchQuietRunnable)
+        flushProbePending = true
+        lastFetchSkippedFlush = false
+        handler.removeCallbacks(flushedPassRunnable)
         chainedDrainPasses = 0
         handler.removeCallbacks(chainedDrainRunnable)
         hypnogramAssembler.reset()        // never replay a half-accumulated burst from a dead session
@@ -1385,6 +1403,7 @@ class OuraLiveSource(
         cancelHistoryFetch()
         handler.removeCallbacks(batchQuietRunnable)
         handler.removeCallbacks(chainedDrainRunnable)
+        handler.removeCallbacks(flushedPassRunnable)
         pendingContinuation = false
         chainedDrainPasses = 0
         // Drain BEFORE driver.stop() clears its anchor, so a pending event still gets a real anchored time
@@ -1560,6 +1579,7 @@ class OuraLiveSource(
                     cancelHistoryFetch()
                     handler.removeCallbacks(batchQuietRunnable)
                     handler.removeCallbacks(chainedDrainRunnable)
+        handler.removeCallbacks(flushedPassRunnable)
                     pendingContinuation = false
                     // Drain BEFORE the driver's anchor is gone (same reasoning as stop()): a pending event
                     // still gets a real anchored time if the current session set one, else an honest
