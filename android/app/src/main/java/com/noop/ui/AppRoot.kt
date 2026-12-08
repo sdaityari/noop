@@ -111,6 +111,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -684,11 +685,18 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     )
                 }
                 composable(Destination.Sleep.route) {
-                    SleepScreen(
-                        vm = viewModel,
-                        onOpenJournal = { nav.navigateTopLevel(Destination.Insights.route) },
-                        onOpenAlarms = { nav.navigate(Destination.SmartAlarm.route) },
-                    )
+                    // An active Oura ring gets the ring-first Sleep view (on-device estimates, the ring's own
+                    // hypnogram). Every other strap keeps the existing screen, which is left untouched.
+                    val activeSleepId by viewModel.activeStrapIdFlow.collectAsStateWithLifecycle()
+                    if (com.noop.data.DeviceBrandCatalog.isOura(activeSleepId ?: viewModel.activeStrapId)) {
+                        com.noop.ouraviews.sleep.OuraSleepRoute()
+                    } else {
+                        SleepScreen(
+                            vm = viewModel,
+                            onOpenJournal = { nav.navigateTopLevel(Destination.Insights.route) },
+                            onOpenAlarms = { nav.navigate(Destination.SmartAlarm.route) },
+                        )
+                    }
                 }
                 composable(Destination.CoupledView.route) {
                     CoupledScreen(

@@ -1,0 +1,645 @@
+package com.noop.ouraviews.sleep
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.noop.R
+import com.noop.analytics.oura.OuraScoreState
+import com.noop.analytics.oura.ScoringConfig
+import com.noop.analytics.oura.SleepStage
+import com.noop.analytics.ClockFormat
+import com.noop.ui.ClockLabelRow
+import com.noop.ui.ClockPrefs
+import com.noop.ui.DataPendingNote
+import com.noop.ui.FilledHypnogram
+import com.noop.ui.GlowRing
+import com.noop.ui.Metrics
+import com.noop.ui.NoopCard
+import com.noop.ui.NoopType
+import com.noop.ui.Overline
+import com.noop.ui.Palette
+import com.noop.ui.PersistedSegment
+import com.noop.ui.ScreenScaffold
+import com.noop.ui.StageBreakdownRows
+import com.noop.ui.Stages
+import com.noop.ui.TemperatureUnit
+import com.noop.ui.UnitFormatter
+import com.noop.ui.UnitPrefs
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.abs
+
+/*
+ * OuraSleepScreen.kt — the Oura-style Sleep view: score ring, contributors, summary, the ring's own
+ * hypnogram, overnight HR and a skin-temperature chip.
+ *
+ * [OuraSleepRoute] is the only part that touches a ViewModel; [OuraSleepContent] is stateless and takes
+ * an immutable [OuraSleepUiState]. Every number shown is an estimate computed on this phone from the
+ * ring's data and is labelled so. Nightly HRV and respiratory rate are not available from the ring and
+ * are shown as permanent "Not available from ring" rows rather than hidden or invented.
+ */
+
+/** Route entry: owns the ViewModel, resolves the user's unit/clock settings, refreshes on resume. */
+@Composable
+fun OuraSleepRoute(viewModel: OuraSleepViewModel = viewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose { }
+    }
+    OuraSleepContent(
+        state = state,
+        tempUnit = UnitPrefs.temperature(context),
+        use24Hour = ClockPrefs.uses24Hour(context),
+        onOlderNight = viewModel::olderNight,
+        onNewerNight = viewModel::newerNight,
+    )
+}
+
+/** Stateless screen. Swipe right / left or use the arrows to move through past nights. */
+@Composable
+fun OuraSleepContent(
+    state: OuraSleepUiState,
+    onOlderNight: () -> Unit,
+    onNewerNight: () -> Unit,
+    modifier: Modifier = Modifier,
+    tempUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
+    use24Hour: Boolean = false,
+) {
+    val swipeThresholdPx = with(LocalDensity.current) { SWIPE_THRESHOLD.toPx() }
+    val sel = state.selector
+    ScreenScaffold(
+        title = stringResource(R.string.nav_sleep),
+        modifier = modifier.pointerInput(sel.canGoOlder, sel.canGoNewer) {
+            var total = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { total = 0f },
+                onDragCancel = { total = 0f },
+                onDragEnd = {
+                    when {
+                        total > swipeThresholdPx && sel.canGoOlder -> onOlderNight()
+                        total < -swipeThresholdPx && sel.canGoNewer -> onNewerNight()
+                    }
+                    total = 0f
+                },
+                onHorizontalDrag = { _, dx -> total += dx },
+            )
+        },
+    ) {
+        when (state.status) {
+            OuraSleepStatus.LOADING -> Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Palette.accent)
+            }
+
+            OuraSleepStatus.NO_RING_DATA -> {
+                if (sel.nightCount > 0) NightSelector(sel, onOlderNight, onNewerNight)
+                DataPendingNote(
+                    title = stringResource(R.string.oura_sleep_no_data_title),
+                    body = stringResource(R.string.oura_sleep_no_data_body),
+                )
+                NotFromRingCard()
+                EstimateFooter(state.configVersion)
+            }
+
+            OuraSleepStatus.READY -> ReadyContent(state, onOlderNight, onNewerNight, tempUnit, use24Hour)
+        }
+    }
+}
+
+@Composable
+private fun ReadyContent(
+    state: OuraSleepUiState,
+    onOlderNight: () -> Unit,
+    onNewerNight: () -> Unit,
+    tempUnit: TemperatureUnit,
+    use24Hour: Boolean,
+) {
+    NightSelector(state.selector, onOlderNight, onNewerNight)
+    state.score?.let { ScoreHero(it) }
+    if (state.partialReasons.isNotEmpty()) PartialNightNote(state.partialReasons)
+    ContributorsCard(state.contributors)
+    state.summary?.let { SummaryCard(it) }
+    state.stages?.let { StagesCard(it) }
+    state.hr?.let { OvernightHrCard(it, use24Hour) }
+    state.skinTemp?.let { SkinTempChip(it, tempUnit) }
+    NotFromRingCard()
+    EstimateFooter(state.configVersion)
+}
+
+// MARK: - Date selector
+
+@Composable
+private fun NightSelector(sel: NightSelectorUi, onOlder: () -> Unit, onNewer: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        IconButton(onClick = onOlder, enabled = sel.canGoOlder) {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                contentDescription = stringResource(R.string.oura_sleep_prev_night),
+                tint = if (sel.canGoOlder) Palette.accent else Palette.textTertiary,
+            )
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Overline(stringResource(R.string.oura_sleep_night_of), color = Palette.textTertiary)
+            Text(sel.dateLabel, style = NoopType.headline, color = Palette.textPrimary)
+        }
+        IconButton(onClick = onNewer, enabled = sel.canGoNewer) {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = stringResource(R.string.oura_sleep_next_night),
+                tint = if (sel.canGoNewer) Palette.accent else Palette.textTertiary,
+            )
+        }
+    }
+}
+
+// MARK: - Score ring
+
+@Composable
+private fun ScoreHero(score: SleepScoreUi) {
+    val value = score.value
+    val ringDescription = if (value != null) {
+        stringResource(R.string.oura_sleep_ring_desc, value)
+    } else {
+        stringResource(R.string.oura_sleep_ring_desc_none)
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Metrics.space8),
+    ) {
+        Overline(stringResource(R.string.oura_sleep_score_title))
+        Box(
+            modifier = Modifier.semantics { contentDescription = ringDescription },
+            contentAlignment = Alignment.Center,
+        ) {
+            GlowRing(
+                fraction = (value ?: 0) / 100f,
+                value = (value ?: 0).toDouble(),
+                color = Palette.restColor,
+                diameter = 200.dp,
+                lineWidth = 14.dp,
+                showsLabel = value != null,
+            )
+            if (value == null) {
+                Text("—", style = NoopType.number(48f), color = Palette.textTertiary)
+            }
+        }
+        score.bandLabel?.let { Text(it, style = NoopType.headline, color = Palette.textPrimary) }
+        if (score.state == OuraScoreState.BUILDING_BASELINE) {
+            Text(
+                stringResource(R.string.oura_sleep_score_building, score.availableContributors, score.requiredContributors),
+                style = NoopType.subhead,
+                color = Palette.textSecondary,
+            )
+        }
+        Text(
+            stringResource(R.string.oura_sleep_score_estimate),
+            style = NoopType.footnote,
+            color = Palette.textTertiary,
+        )
+    }
+}
+
+@Composable
+private fun PartialNightNote(reasons: List<PartialReason>) {
+    val body = reasons.joinToString(" ") {
+        stringResource(
+            when (it) {
+                PartialReason.SHORT_SESSION -> R.string.oura_sleep_partial_short
+                PartialReason.SPARSE_STAGING -> R.string.oura_sleep_partial_sparse
+                PartialReason.LOW_HR_COVERAGE -> R.string.oura_sleep_partial_hr
+            },
+        )
+    }
+    DataPendingNote(title = stringResource(R.string.oura_sleep_partial_title), body = body)
+}
+
+// MARK: - Contributors
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ContributorsCard(contributors: List<ContributorUi>) {
+    if (contributors.isEmpty()) return
+    var selectedKey by rememberSaveable { mutableStateOf<String?>(null) }
+    NoopCard {
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+            Overline(stringResource(R.string.oura_sleep_contributors))
+            contributors.forEach { c -> ContributorRow(c, onClick = { selectedKey = c.key }) }
+        }
+    }
+    val selected = contributors.firstOrNull { it.key == selectedKey }
+    if (selected != null) {
+        ModalBottomSheet(
+            onDismissRequest = { selectedKey = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = Palette.surfaceRaised,
+        ) {
+            ContributorDetail(selected)
+        }
+    }
+}
+
+@Composable
+private fun ContributorRow(c: ContributorUi, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(Metrics.space6),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                contributorName(c.key),
+                style = NoopType.body,
+                color = Palette.textPrimary,
+                modifier = Modifier.weight(1f),
+            )
+            Text(contributorValue(c), style = NoopType.subhead, color = Palette.textSecondary)
+        }
+        ContributorBar(c.score)
+    }
+}
+
+@Composable
+private fun ContributorBar(score: Int?) {
+    val shape = RoundedCornerShape(Metrics.cornerXs)
+    Box(modifier = Modifier.fillMaxWidth().height(4.dp).clip(shape).background(Palette.surfaceInset)) {
+        if (score != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth((score / 100f).coerceIn(0f, 1f))
+                    .fillMaxHeight()
+                    .clip(shape)
+                    .background(Palette.restColor),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ContributorDetail(c: ContributorUi) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Metrics.screenPadding).padding(bottom = Metrics.sectionGap),
+        verticalArrangement = Arrangement.spacedBy(Metrics.space12),
+    ) {
+        Text(contributorName(c.key), style = NoopType.title2, color = Palette.textPrimary)
+        Text(contributorValue(c), style = NoopType.number(34f), color = Palette.textPrimary)
+        ContributorBar(c.score)
+        Text(c.reason, style = NoopType.body, color = Palette.textSecondary)
+        Text(
+            stringResource(R.string.oura_sleep_contributor_weight, c.weightPercent),
+            style = NoopType.footnote,
+            color = Palette.textTertiary,
+        )
+        Text(
+            stringResource(R.string.oura_sleep_contributor_estimate),
+            style = NoopType.footnote,
+            color = Palette.textTertiary,
+        )
+    }
+}
+
+@Composable
+private fun contributorName(key: String): String = stringResource(contributorNameRes(key) ?: R.string.oura_sleep_c_other)
+
+@StringRes
+private fun contributorNameRes(key: String): Int? = when (key) {
+    "total_sleep" -> R.string.oura_sleep_c_total_sleep
+    "efficiency" -> R.string.oura_sleep_c_efficiency
+    "restfulness" -> R.string.oura_sleep_c_restfulness
+    "rem" -> R.string.oura_sleep_c_rem
+    "deep" -> R.string.oura_sleep_c_deep
+    "latency" -> R.string.oura_sleep_c_latency
+    "timing_regularity" -> R.string.oura_sleep_c_timing
+    else -> null
+}
+
+@Composable
+private fun contributorValue(c: ContributorUi): String = when {
+    c.score != null -> c.score.toString()
+    c.state == OuraScoreState.BUILDING_BASELINE -> stringResource(R.string.oura_sleep_c_building)
+    else -> stringResource(R.string.oura_sleep_c_no_data)
+}
+
+// MARK: - Summary
+
+@Composable
+private fun SummaryCard(s: SleepSummaryUi) {
+    NoopCard {
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+                SummaryTile(stringResource(R.string.oura_sleep_time_asleep), durationText(s.totalSleepMin), Modifier.weight(1f))
+                SummaryTile(stringResource(R.string.oura_sleep_time_in_bed), durationText(s.timeInBedMin), Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+                SummaryTile(
+                    stringResource(R.string.oura_sleep_efficiency),
+                    s.efficiencyPercent?.let { "$it%" } ?: "—",
+                    Modifier.weight(1f),
+                )
+                SummaryTile(
+                    stringResource(R.string.oura_sleep_latency),
+                    s.latencyMin?.let { stringResource(R.string.oura_sleep_minutes, it) } ?: "—",
+                    Modifier.weight(1f),
+                )
+            }
+            Text(
+                stringResource(R.string.oura_sleep_efficiency_note),
+                style = NoopType.footnote,
+                color = Palette.textTertiary,
+            )
+            if (s.latencyMin == null) {
+                Text(
+                    stringResource(R.string.oura_sleep_latency_unknown),
+                    style = NoopType.footnote,
+                    color = Palette.textTertiary,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryTile(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Metrics.space2)) {
+        Overline(label, color = Palette.textTertiary)
+        Text(value, style = NoopType.number(24f), color = Palette.textPrimary, maxLines = 1)
+    }
+}
+
+@Composable
+private fun durationText(min: Int): String =
+    if (min >= 60) stringResource(R.string.oura_sleep_duration_hm, min / 60, min % 60)
+    else stringResource(R.string.oura_sleep_minutes, min)
+
+// MARK: - Hypnogram
+
+@Composable
+private fun StagesCard(st: StagesUi) {
+    val persisted = st.segments.map { PersistedSegment(it.startTs, it.endTs, it.stage.token()) }
+    NoopCard {
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
+            Overline(stringResource(R.string.oura_sleep_stages_title))
+            FilledHypnogram(segments = persisted, onsetTs = st.onsetTs, wakeTs = st.wakeTs)
+            // The breakdown rows carry a swatch, the stage name and the minutes, so they are the legend.
+            StageBreakdownRows(Stages(awake = st.awakeMin, light = st.lightMin, deep = st.deepMin, rem = st.remMin))
+            Text(
+                stringResource(R.string.oura_sleep_stages_source),
+                style = NoopType.footnote,
+                color = Palette.textTertiary,
+            )
+        }
+    }
+}
+
+/** The token the existing stage helpers expect (see canonicalStage). */
+private fun SleepStage.token(): String = when (this) {
+    SleepStage.WAKE -> "wake"
+    SleepStage.LIGHT -> "light"
+    SleepStage.DEEP -> "deep"
+    SleepStage.REM -> "rem"
+}
+
+// MARK: - Overnight HR
+
+@Composable
+private fun OvernightHrCard(hr: OvernightHrUi, use24Hour: Boolean) {
+    NoopCard {
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+            Overline(stringResource(R.string.oura_sleep_hr_title))
+            if (hr.buckets.isEmpty()) {
+                Text(stringResource(R.string.oura_sleep_hr_empty), style = NoopType.body, color = Palette.textSecondary)
+            } else {
+                OvernightHrCurve(hr)
+                ClockLabelRow(hr.windowStartTs, hr.windowEndTs)
+                val lowest = hr.lowestBpm
+                val lowestTs = hr.lowestTs
+                if (lowest != null && lowestTs != null) {
+                    Text(
+                        stringResource(R.string.oura_sleep_hr_lowest, lowest, clockText(lowestTs, use24Hour)),
+                        style = NoopType.headline,
+                        color = Palette.textPrimary,
+                    )
+                }
+                hr.restingBpm?.let {
+                    Text(
+                        stringResource(R.string.oura_sleep_hr_resting, it),
+                        style = NoopType.subhead,
+                        color = Palette.textSecondary,
+                    )
+                }
+                Text(
+                    stringResource(R.string.oura_sleep_hr_coverage, hr.coveragePercent),
+                    style = NoopType.footnote,
+                    color = Palette.textTertiary,
+                )
+                if (hr.note.isNotBlank()) Text(hr.note, style = NoopType.footnote, color = Palette.textTertiary)
+                Text(stringResource(R.string.oura_sleep_hr_gaps), style = NoopType.footnote, color = Palette.textTertiary)
+            }
+        }
+    }
+}
+
+/**
+ * The overnight HR line with the lowest bucket marked. New because the shared LineChart cannot mark a
+ * point. Buckets more than two bucket-widths apart are NOT joined: a gap is drawn as a gap.
+ */
+@Composable
+private fun OvernightHrCurve(hr: OvernightHrUi) {
+    val lineColor = Palette.accent
+    val markerFill = Palette.restColor
+    val markerRing = Palette.textPrimary
+    val axis = Palette.hairline
+    val span = (hr.windowEndTs - hr.windowStartTs).coerceAtLeast(1L).toFloat()
+    val lo = hr.buckets.minOf { it.bpm }
+    val hi = hr.buckets.maxOf { it.bpm }
+    val pad = ((hi - lo) * 0.15).coerceAtLeast(2.0)
+    val yMin = lo - pad
+    val yMax = hi + pad
+    val gapSec = 2L * BUCKET_SEC
+    Canvas(modifier = Modifier.fillMaxWidth().height(Metrics.compactChartHeight)) {
+        val w = size.width
+        val h = size.height
+        fun x(ts: Long) = ((ts - hr.windowStartTs) / span).coerceIn(0f, 1f) * w
+        fun y(bpm: Double) = (h - ((bpm - yMin) / (yMax - yMin)).toFloat() * h)
+        drawLine(axis, Offset(0f, h), Offset(w, h), strokeWidth = 1.dp.toPx())
+
+        val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        var path: Path? = null
+        var pathPoints = 0
+        var prevTs = Long.MIN_VALUE
+        var lastX = 0f
+        var lastY = 0f
+        fun flush() {
+            val p = path
+            if (p != null && pathPoints >= 2) drawPath(p, lineColor, style = stroke)
+            else if (p != null) drawCircle(lineColor, radius = 2.dp.toPx(), center = Offset(lastX, lastY))
+            path = null
+            pathPoints = 0
+        }
+        for (b in hr.buckets) {
+            val px = x(b.ts)
+            val py = y(b.bpm)
+            if (path == null || b.ts - prevTs > gapSec) {
+                flush()
+                path = Path().apply { moveTo(px, py) }
+                pathPoints = 1
+            } else {
+                path?.lineTo(px, py)
+                pathPoints++
+            }
+            prevTs = b.ts
+            lastX = px
+            lastY = py
+        }
+        flush()
+
+        // Lowest-HR marker, on the bucket the scorer named.
+        val lowestTs = hr.lowestTs
+        if (lowestTs != null) {
+            val m = hr.buckets.firstOrNull { it.ts == lowestTs }
+            if (m != null) {
+                val c = Offset(x(m.ts), y(m.bpm))
+                drawCircle(markerRing, radius = 7.dp.toPx(), center = c)
+                drawCircle(markerFill, radius = 5.dp.toPx(), center = c)
+            }
+        }
+    }
+}
+
+private fun clockText(ts: Long, use24Hour: Boolean): String =
+    SimpleDateFormat(ClockFormat.hourMinutePattern(use24Hour), Locale.US).format(Date(ts * 1000L))
+
+// MARK: - Skin temperature
+
+@Composable
+private fun SkinTempChip(t: SkinTempUi, unit: TemperatureUnit) {
+    val shape = RoundedCornerShape(Metrics.cornerPill)
+    val dev = t.deviationC
+    val text = when {
+        t.state == OuraScoreState.BUILDING_BASELINE ->
+            stringResource(R.string.oura_sleep_temp_building, t.baselineNights, t.nightsNeeded)
+        dev != null -> stringResource(
+            R.string.oura_sleep_temp_value,
+            signed(UnitFormatter.temperatureDeltaFromCelsius(abs(dev), unit), dev),
+            t.statusText,
+        )
+        else -> stringResource(R.string.oura_sleep_temp_none)
+    }
+    NoopCard {
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+            Overline(stringResource(R.string.oura_sleep_temp_title))
+            Box(
+                modifier = Modifier
+                    .clip(shape)
+                    .background(Palette.surfaceInset)
+                    .padding(horizontal = Metrics.space14, vertical = Metrics.space8),
+            ) {
+                Text(text, style = NoopType.subhead, color = Palette.textPrimary)
+            }
+            if (t.baselineIsShort && dev != null) {
+                Text(
+                    stringResource(R.string.oura_sleep_temp_short, t.baselineNights),
+                    style = NoopType.footnote,
+                    color = Palette.textTertiary,
+                )
+            }
+            Text(stringResource(R.string.oura_sleep_temp_caption), style = NoopType.footnote, color = Palette.textTertiary)
+        }
+    }
+}
+
+/** Prefix the sign of the underlying deviation onto an already-formatted magnitude. */
+private fun signed(magnitude: String, deviation: Double): String = when {
+    deviation > 0.0 -> "+$magnitude"
+    deviation < 0.0 -> "−$magnitude"
+    else -> magnitude
+}
+
+// MARK: - Not from ring + footer
+
+@Composable
+private fun NotFromRingCard() {
+    NoopCard {
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+            Overline(stringResource(R.string.oura_sleep_nfr_title))
+            NotFromRingRow(stringResource(R.string.oura_sleep_nfr_hrv), stringResource(R.string.oura_sleep_nfr_hrv_reason))
+            NotFromRingRow(stringResource(R.string.oura_sleep_nfr_resp), stringResource(R.string.oura_sleep_nfr_resp_reason))
+        }
+    }
+}
+
+@Composable
+private fun NotFromRingRow(name: String, reason: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space2)) {
+        Row {
+            Text(name, style = NoopType.body, color = Palette.textTertiary, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.oura_sleep_nfr_value), style = NoopType.subhead, color = Palette.textTertiary)
+        }
+        Text(reason, style = NoopType.footnote, color = Palette.textTertiary)
+    }
+}
+
+@Composable
+private fun EstimateFooter(configVersion: String) {
+    val base = stringResource(R.string.oura_sleep_footer)
+    Text(
+        if (configVersion.isBlank()) base else "$base $configVersion",
+        style = NoopType.footnote,
+        color = Palette.textTertiary,
+        modifier = Modifier.fillMaxWidth().padding(bottom = Metrics.space24),
+    )
+}
+
+private val SWIPE_THRESHOLD = 72.dp
+
+/** The HR buckets are aligned to the scorer's own bucket width. */
+private val BUCKET_SEC = ScoringConfig.RestingHr.bucketSec

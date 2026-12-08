@@ -1,0 +1,168 @@
+package com.noop.ouraviews.sleep
+
+import android.app.Application
+import android.util.Log
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.noop.NoopApplication
+import com.noop.analytics.AnalyticsEngine
+import com.noop.analytics.oura.HrPoint
+import com.noop.analytics.oura.MotionWindow
+import com.noop.data.OuraStreamMapping
+import com.noop.data.SleepSession
+import com.noop.data.WhoopRepository
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import org.json.JSONObject
+
+/**
+ * State holder for the Oura Sleep screen. Reads through the existing [WhoopRepository] only (no new
+ * queries, no new tables), hands the rows to [OuraSleepMapper], and exposes one immutable
+ * [OuraSleepUiState]. The Composable never sees a repository.
+ *
+ * Reads follow the registry's ACTIVE device id (the ring's own id, `oura-...`), never a raw BLE address.
+ * Nothing here touches the network. Data is read when the active device, the selected night or [refresh]
+ * changes; the screen calls [refresh] on resume, so a sync that finished while the screen was away shows
+ * up, but a sync that lands while it is open does not redraw until the next resume or night change.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class OuraSleepViewModel internal constructor(
+    app: Application,
+    private val repo: WhoopRepository,
+    private val activeDeviceId: StateFlow<String?>,
+    private val fallbackDeviceId: () -> String,
+    private val zone: TimeZone = TimeZone.getDefault(),
+    private val nowSec: () -> Long = { System.currentTimeMillis() / 1000L },
+) : AndroidViewModel(app) {
+
+    constructor(app: Application) : this(app, app as NoopApplication)
+
+    private constructor(app: Application, noop: NoopApplication) : this(
+        app = app,
+        repo = noop.repository,
+        activeDeviceId = noop.sourceCoordinator.activeDeviceId,
+        fallbackDeviceId = { noop.activeDeviceId },
+    )
+
+    private val offset = MutableStateFlow(0)
+    private val reload = MutableStateFlow(0)
+
+    /** What the screen renders. */
+    val state: StateFlow<OuraSleepUiState> = combine(activeDeviceId, offset, reload) { id, off, _ ->
+        (id ?: fallbackDeviceId()) to off
+    }
+        .mapLatest { (id, off) -> load(id, off) }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OuraSleepUiState.Loading)
+
+    /** ◀: one night further back. The mapper clamps at the oldest banked night. */
+    fun olderNight() = offset.update { it + 1 }
+
+    /** ▶: one night closer to the newest. */
+    fun newerNight() = offset.update { (it - 1).coerceAtLeast(0) }
+
+    /** Jump to the newest night. */
+    fun latestNight() = offset.update { 0 }
+
+    /** Re-read from the repository (called on resume). */
+    fun refresh() = reload.update { it + 1 }
+
+    private suspend fun load(deviceId: String, off: Int): OuraSleepUiState = try {
+        val now = nowSec()
+        val from = now - LOOKBACK_DAYS * SEC_PER_DAY
+        val dayKeyOf: (Long) -> String = { ts -> AnalyticsEngine.dayString(ts, zone.getOffset(ts * 1000L) / 1000L) }
+
+        val sessions = repo.sleepSessionsForDevice(deviceId, from, now, limit = SESSION_LIMIT)
+        val nights = OuraSleepMapper.selectNights(sessions, dayKeyOf)
+        val night = nights.getOrNull(off.coerceIn(0, (nights.size - 1).coerceAtLeast(0)))
+
+        val hr = night?.let { readHr(deviceId, it) }.orEmpty()
+        val motion = night?.let { readMotion(deviceId, it) }
+
+        OuraSleepMapper.build(
+            OuraSleepInputs(
+                nights = nights,
+                selectedOffset = off,
+                hr = hr,
+                motion = motion,
+                skinTempByDay = readSkinTempByDay(deviceId, from, now, dayKeyOf),
+                utcOffsetSec = night?.let { zone.getOffset(it.endTs * 1000L) / 1000 } ?: (zone.rawOffset / 1000),
+                dayKeyOf = dayKeyOf,
+                dateLabelOf = ::dateLabel,
+            ),
+        )
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // A failed read must not look like a clean night. Surface the empty state and leave a log line.
+        Log.w(TAG, "Oura sleep read failed", e)
+        OuraSleepUiState(
+            status = OuraSleepStatus.NO_RING_DATA,
+            selector = NightSelectorUi("", 0, canGoOlder = false, canGoNewer = false, nightCount = 0),
+            score = null,
+        )
+    }
+
+    private suspend fun readHr(deviceId: String, night: SleepSession): List<HrPoint> =
+        repo.hrSamplesForDevice(deviceId, night.effectiveStartTs, night.endTs).map { HrPoint(it.ts, it.bpm) }
+
+    /**
+     * The ring's own motion windows inside the session. Null (unavailable) when no window exists at all:
+     * the ring logs motion only when it moves, so an empty read cannot be told apart from "never synced",
+     * and treating it as a perfectly still night would flatter the restfulness contributor.
+     */
+    private suspend fun readMotion(deviceId: String, night: SleepSession): List<MotionWindow>? {
+        val windows = repo.events(deviceId, night.effectiveStartTs, night.endTs)
+            .asSequence()
+            .filter { it.kind == OuraStreamMapping.EVENT_MOTION }
+            .mapNotNull { row ->
+                val seconds = runCatching { JSONObject(row.payloadJSON).optInt("motion_seconds", -1) }.getOrDefault(-1)
+                if (seconds < 0) null else MotionWindow(row.ts, seconds)
+            }
+            .toList()
+        return windows.ifEmpty { null }
+    }
+
+    /**
+     * Wear-gated nightly mean skin temperature (degC) by wake-day, from the stored daily metrics. The
+     * NOOP-computed sibling id wins where both have a value. A night without one is simply absent; it is
+     * never filled from raw samples, so every night in the baseline uses the same definition.
+     */
+    private suspend fun readSkinTempByDay(
+        deviceId: String,
+        from: Long,
+        to: Long,
+        dayKeyOf: (Long) -> String,
+    ): Map<String, Double> {
+        val fromDay = dayKeyOf(from)
+        val toDay = dayKeyOf(to)
+        val out = HashMap<String, Double>()
+        for (id in listOf(deviceId, "$deviceId-noop")) {
+            for (m in repo.dailyMetrics(id, fromDay, toDay)) m.skinTempC?.let { out[m.day] = it }
+        }
+        return out
+    }
+
+    private fun dateLabel(wakeTs: Long): String =
+        SimpleDateFormat("EEE d MMM", Locale.getDefault()).apply { timeZone = zone }.format(Date(wakeTs * 1000L))
+
+    private companion object {
+        const val TAG = "OuraSleepVM"
+        const val LOOKBACK_DAYS = 120L
+        const val SEC_PER_DAY = 86_400L
+        const val SESSION_LIMIT = 500
+    }
+}
