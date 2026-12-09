@@ -155,7 +155,7 @@ object OuraTodayMapper {
     }
 
     /** One skin-temperature deviation for the newest night, used for both the stat and the readiness input. */
-    private fun tempFor(i: OuraTodayInputs, latest: SleepSession): TempDeviationResult {
+    internal fun tempFor(i: OuraTodayInputs, latest: SleepSession): TempDeviationResult {
         val day = i.dayKeyOf(latest.endTs)
         val tonight = i.skinTempByDay[day]?.let { TempNight(day, it) }
         val prior = i.nights.drop(1).take(TEMP_LOOKBACK_NIGHTS).reversed().map {
@@ -165,7 +165,7 @@ object OuraTodayMapper {
         return TempDeviation.compute(TempDeviationInput(tonight, prior))
     }
 
-    private fun readinessFor(
+    internal fun readinessFor(
         i: OuraTodayInputs,
         latest: SleepSession?,
         previousNightScore: Int?,

@@ -69,8 +69,8 @@ import kotlin.math.abs
  *
  * Every score on it is an on-device ESTIMATE; each ring says so and an info icon explains why. HRV,
  * respiratory rate and step totals are never shown as numbers: they render as "Not available from ring".
- * Tokens only (Palette / Metrics / NoopType). The detail views for Readiness and Activity are not built yet,
- * so those two open a "coming soon" note; Sleep opens the existing Oura Sleep screen.
+ * Tokens only (Palette / Metrics / NoopType). The rings open the Sleep, Readiness and Activity screens; the
+ * lowest-HR and temperature tiles open the heart-rate and temperature screens.
  */
 
 /** Route entry: owns the ViewModel, resolves the user's temperature unit, refreshes on resume. */
@@ -78,6 +78,10 @@ import kotlin.math.abs
 fun OuraTodayRoute(
     onOpenFindRing: () -> Unit,
     onOpenSleep: () -> Unit,
+    onOpenReadiness: () -> Unit = {},
+    onOpenActivity: () -> Unit = {},
+    onOpenHeartRate: () -> Unit = {},
+    onOpenTemperature: () -> Unit = {},
     vm: OuraTodayViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -91,6 +95,10 @@ fun OuraTodayRoute(
         onOpenFindRing = onOpenFindRing,
         onOpenSleep = onOpenSleep,
         onPullToSync = vm::pullToSync,
+        onOpenReadiness = onOpenReadiness,
+        onOpenActivity = onOpenActivity,
+        onOpenHeartRate = onOpenHeartRate,
+        onOpenTemperature = onOpenTemperature,
         tempUnit = UnitPrefs.temperature(context),
         nowMs = System.currentTimeMillis(),
     )
@@ -107,6 +115,10 @@ fun OuraTodayContent(
     modifier: Modifier = Modifier,
     tempUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
     nowMs: Long = 0L,
+    onOpenReadiness: () -> Unit = {},
+    onOpenActivity: () -> Unit = {},
+    onOpenHeartRate: () -> Unit = {},
+    onOpenTemperature: () -> Unit = {},
 ) {
     val pull = rememberPullToRefreshState()
     LaunchedEffect(pull.isRefreshing) {
@@ -143,7 +155,15 @@ fun OuraTodayContent(
                     TodayFooter(state.configVersion)
                 }
 
-                OuraTodayStatus.READY -> ReadyBlock(state, onOpenSleep, tempUnit)
+                OuraTodayStatus.READY -> ReadyBlock(
+                    state = state,
+                    onOpenSleep = onOpenSleep,
+                    onOpenReadiness = onOpenReadiness,
+                    onOpenActivity = onOpenActivity,
+                    onOpenHeartRate = onOpenHeartRate,
+                    onOpenTemperature = onOpenTemperature,
+                    tempUnit = tempUnit,
+                )
             }
         }
         // Compose the indicator only while a pull is in progress, as the original Today does, so an idle
@@ -236,11 +256,18 @@ private fun lastDataText(lastDataTs: Long?, nowMs: Long): String {
 // MARK: - Ready: rings, contributors, key stats
 
 @Composable
-private fun ReadyBlock(state: OuraTodayUiState, onOpenSleep: () -> Unit, tempUnit: TemperatureUnit) {
+private fun ReadyBlock(
+    state: OuraTodayUiState,
+    onOpenSleep: () -> Unit,
+    onOpenReadiness: () -> Unit,
+    onOpenActivity: () -> Unit,
+    onOpenHeartRate: () -> Unit,
+    onOpenTemperature: () -> Unit,
+    tempUnit: TemperatureUnit,
+) {
     // Readiness is the default selection; the saved value is the ring's position so it survives rotation.
     var selectedIndex by rememberSaveable { mutableStateOf(TodayRingKind.READINESS.ordinal) }
     var showEstimateInfo by rememberSaveable { mutableStateOf(false) }
-    var showComingSoon by rememberSaveable { mutableStateOf(false) }
     val selected = TodayRingKind.entries[selectedIndex.coerceIn(0, TodayRingKind.entries.lastIndex)]
 
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -267,9 +294,15 @@ private fun ReadyBlock(state: OuraTodayUiState, onOpenSleep: () -> Unit, tempUni
     ContributorsCard(
         state = state,
         kind = selected,
-        onOpenDetails = { if (selected == TodayRingKind.SLEEP) onOpenSleep() else showComingSoon = true },
+        onOpenDetails = {
+            when (selected) {
+                TodayRingKind.SLEEP -> onOpenSleep()
+                TodayRingKind.READINESS -> onOpenReadiness()
+                TodayRingKind.ACTIVITY -> onOpenActivity()
+            }
+        },
     )
-    StatsRow(state.stats, tempUnit)
+    StatsRow(state.stats, tempUnit, onOpenHeartRate, onOpenTemperature)
     NotFromRingCard()
     Text(
         stringResource(R.string.oura_today_pull_hint),
@@ -286,16 +319,6 @@ private fun ReadyBlock(state: OuraTodayUiState, onOpenSleep: () -> Unit, tempUni
             text = { Text(stringResource(R.string.oura_today_est_body)) },
             confirmButton = {
                 TextButton(onClick = { showEstimateInfo = false }) { Text(stringResource(R.string.oura_today_ok)) }
-            },
-        )
-    }
-    if (showComingSoon) {
-        AlertDialog(
-            onDismissRequest = { showComingSoon = false },
-            title = { Text(stringResource(R.string.oura_today_soon_title)) },
-            text = { Text(stringResource(R.string.oura_today_soon_body)) },
-            confirmButton = {
-                TextButton(onClick = { showComingSoon = false }) { Text(stringResource(R.string.oura_today_ok)) }
             },
         )
     }
@@ -514,7 +537,12 @@ private fun activityFactValue(f: ActivityFactUi): String {
 // MARK: - Key stats
 
 @Composable
-private fun StatsRow(stats: TodayStatsUi?, tempUnit: TemperatureUnit) {
+private fun StatsRow(
+    stats: TodayStatsUi?,
+    tempUnit: TemperatureUnit,
+    onOpenHeartRate: () -> Unit,
+    onOpenTemperature: () -> Unit,
+) {
     if (stats == null) return
     val none = "—"
     val lowest = stats.lowestBpm?.let { stringResource(R.string.oura_today_bpm, it) } ?: none
@@ -527,8 +555,21 @@ private fun StatsRow(stats: TodayStatsUi?, tempUnit: TemperatureUnit) {
         null
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
-        StatTile(stringResource(R.string.oura_today_stat_lowest), lowest, Modifier.weight(1f))
-        StatTile(stringResource(R.string.oura_today_stat_temp), temp, Modifier.weight(1f), caption = tempCaption)
+        StatTile(
+            stringResource(R.string.oura_today_stat_lowest),
+            lowest,
+            Modifier.weight(1f)
+                .clip(RoundedCornerShape(Metrics.cardRadius))
+                .clickable(role = Role.Button, onClick = onOpenHeartRate),
+        )
+        StatTile(
+            stringResource(R.string.oura_today_stat_temp),
+            temp,
+            Modifier.weight(1f)
+                .clip(RoundedCornerShape(Metrics.cardRadius))
+                .clickable(role = Role.Button, onClick = onOpenTemperature),
+            caption = tempCaption,
+        )
         StatTile(stringResource(R.string.oura_today_stat_asleep), asleep, Modifier.weight(1f))
     }
 }

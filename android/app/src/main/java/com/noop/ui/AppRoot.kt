@@ -172,6 +172,11 @@ internal enum class Destination(
     Hydration("hydration", R.string.nav_hydration, Icons.Filled.WaterDrop),
     // Find my ring: opened from the pinned card at the top of Today, not listed in the More drawer.
     FindRing("find_ring", R.string.find_ring_title, Icons.Filled.NearMe),
+    // Oura detail views: opened from the ring-first Today, not listed in the More drawer.
+    OuraHeartRate("oura_heart_rate", R.string.oura_d_hr_title, Icons.Filled.MonitorHeart),
+    OuraTemperature("oura_temperature", R.string.oura_d_temp_title, Icons.Filled.MonitorHeart),
+    OuraReadiness("oura_readiness", R.string.oura_d_ready_title, Icons.Filled.MonitorHeart),
+    OuraActivity("oura_activity", R.string.oura_d_act_title, Icons.Filled.Bolt),
     VitalSigns("vital_signs", R.string.nav_vital_signs, Icons.Filled.HealthAndSafety),
     VitalSignsDetail("vital_detail/{key}", R.string.nav_vital_signs, Icons.Filled.HealthAndSafety),
     LabBook("lab_book", R.string.nav_lab_book, Icons.Filled.HealthAndSafety),
@@ -644,6 +649,10 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         com.noop.ouraviews.today.OuraTodayRoute(
                             onOpenFindRing = { nav.navigate(Destination.FindRing.route) },
                             onOpenSleep = { nav.navigateTopLevel(Destination.Sleep.route) },
+                            onOpenReadiness = { nav.navigate(Destination.OuraReadiness.route) },
+                            onOpenActivity = { nav.navigate(Destination.OuraActivity.route) },
+                            onOpenHeartRate = { nav.navigate(Destination.OuraHeartRate.route) },
+                            onOpenTemperature = { nav.navigate(Destination.OuraTemperature.route) },
                         )
                         return@composable
                     }
@@ -694,6 +703,10 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     )
                 }
                 composable(Destination.FindRing.route) { com.noop.findring.FindRingRoute() }
+                composable(Destination.OuraHeartRate.route) { com.noop.ouraviews.heartrate.OuraHeartRateRoute() }
+                composable(Destination.OuraTemperature.route) { com.noop.ouraviews.temperature.OuraTemperatureRoute() }
+                composable(Destination.OuraReadiness.route) { com.noop.ouraviews.readiness.OuraReadinessRoute() }
+                composable(Destination.OuraActivity.route) { com.noop.ouraviews.activity.OuraActivityRoute() }
                 composable(Destination.Live.route) {
                     LiveScreen(
                         viewModel = viewModel,

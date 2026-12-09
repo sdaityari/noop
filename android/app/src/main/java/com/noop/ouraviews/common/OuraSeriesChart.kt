@@ -1,0 +1,214 @@
+package com.noop.ouraviews.common
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import com.noop.R
+import com.noop.ui.Metrics
+import com.noop.ui.NoopType
+import com.noop.ui.Palette
+import com.noop.ui.pannedWindow
+import com.noop.ui.zoomedWindow
+
+/*
+ * OuraSeriesChart.kt — the ONE chart wrapper behind the Oura detail screens.
+ *
+ * The stock LineChart spaces points by index, BarChart clamps negatives to zero and TimelineChart joins
+ * across gaps, so none can draw these series honestly. This wrapper positions by x, breaks the line at
+ * every gap and reuses Charts.kt's zoomedWindow / pannedWindow for its window arithmetic.
+ */
+
+/**
+ * @param readout label for a touched position; null makes the chart a static sparkline.
+ * @param zoomable two fingers pinch to zoom and drag to pan; one finger always scrubs or scrolls the page.
+ */
+@Composable
+fun OuraSeriesChart(
+    model: SeriesChartModel,
+    description: String,
+    modifier: Modifier = Modifier,
+    height: Dp = Metrics.compactChartHeight,
+    color: Color = Palette.accent,
+    zoomable: Boolean = false,
+    readout: ((x: Long, y: Double?) -> String)? = null,
+    valueLabel: ((Double) -> String)? = null,
+    xLabel: ((Long) -> String)? = null,
+) {
+    val bounds = model.xStart..maxOf(model.xEnd, model.xStart + 1)
+    var window by remember(model.xStart, model.xEnd) { mutableStateOf(bounds) }
+    var touched by remember(model.xStart, model.xEnd) { mutableStateOf<Long?>(null) }
+    val currentWindow by rememberUpdatedState(window)
+    val span = (window.last - window.first).coerceAtLeast(1L)
+    val visible = model.points.filter { it.x in window.first..window.last }
+    val yRange = OuraSeries.yBounds(visible.mapNotNull { it.y }, model.includeZero || model.style == SeriesStyle.BARS)
+    val bars = model.style == SeriesStyle.BARS
+
+    fun xAt(px: Float, width: Float): Long =
+        currentWindow.first + ((px / width.coerceAtLeast(1f)) * (currentWindow.last - currentWindow.first)).toLong()
+
+    var gestures: Modifier = Modifier
+    if (zoomable) {
+        gestures = gestures.pointerInput(bounds) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+                do {
+                    val event = awaitPointerEvent()
+                    if (event.changes.count { it.pressed } >= 2) {
+                        val width = size.width.toFloat().coerceAtLeast(1f)
+                        val anchor = (event.calculateCentroid().x / width).coerceIn(0f, 1f)
+                        var next = zoomedWindow(currentWindow, event.calculateZoom(), anchor, bounds, MIN_ZOOM_SPAN)
+                        val secPerPx = (next.last - next.first).toDouble() / width
+                        next = pannedWindow(next, (-event.calculatePan().x * secPerPx).toLong(), bounds)
+                        window = next
+                        event.changes.forEach { it.consume() }
+                    }
+                } while (event.changes.any { it.pressed })
+            }
+        }
+    }
+    if (readout != null) {
+        gestures = gestures
+            .pointerInput(bounds) { detectTapGestures { touched = xAt(it.x, size.width.toFloat()) } }
+            .pointerInput(bounds) {
+                detectHorizontalDragGestures(
+                    onDragStart = { touched = xAt(it.x, size.width.toFloat()) },
+                    onHorizontalDrag = { change, _ ->
+                        touched = xAt(change.position.x, size.width.toFloat())
+                        change.consume()
+                    },
+                )
+            }
+    }
+
+    val selected = touched?.let { t ->
+        if (bars) {
+            model.points.firstOrNull { t >= it.x && t < it.x + 1 }
+        } else {
+            OuraSeries.nearest(model.points, t, model.maxStep)
+        }
+    }
+    val grid = Palette.hairline
+    val strong = Palette.hairlineStrong
+    val shade = Palette.surfaceInset
+    val flag = Palette.textSecondary
+    val marker = Palette.textPrimary
+
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Metrics.space4)) {
+        if (readout != null) {
+            val at = touched
+            Text(
+                if (at == null) stringResource(R.string.oura_d_chart_hint) else readout(selected?.x ?: at, selected?.y),
+                style = NoopType.footnote,
+                color = if (at == null) Palette.textTertiary else Palette.textPrimary,
+            )
+        }
+        if (valueLabel != null && yRange != null) {
+            Text(valueLabel(yRange.second), style = NoopType.footnote, color = Palette.textTertiary)
+        }
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(height)
+                .clipToBounds()
+                .semantics { contentDescription = description }
+                .then(gestures),
+        ) {
+            val w = size.width
+            val h = size.height
+            if (w <= 0f || h <= 0f) return@Canvas
+            fun px(x: Long): Float = ((x - window.first).toFloat() / span) * w
+
+            model.shaded.forEach { r ->
+                val left = px(r.first).coerceIn(0f, w)
+                val right = px(r.last).coerceIn(0f, w)
+                if (right > left) drawRect(shade, Offset(left, 0f), Size(right - left, h))
+            }
+            if (yRange == null) {
+                drawLine(grid, Offset(0f, h / 2f), Offset(w, h / 2f), strokeWidth = 1f)
+                return@Canvas
+            }
+            val (lo, hi) = yRange
+            val pad = 4f
+            fun py(v: Double): Float = pad + ((hi - v) / (hi - lo)).toFloat() * (h - 2 * pad)
+            if (lo <= 0.0 && hi >= 0.0) drawLine(strong, Offset(0f, py(0.0)), Offset(w, py(0.0)), strokeWidth = 1.5f)
+
+            if (bars) {
+                val slot = w / span
+                visible.forEach { p ->
+                    val v = p.y ?: return@forEach
+                    val top = minOf(py(v), py(0.0))
+                    val barHeight = maxOf(kotlin.math.abs(py(v) - py(0.0)), 2f)
+                    val limit = model.flagAbsAbove
+                    val barColor = if (limit != null && kotlin.math.abs(v) > limit) flag else color
+                    drawRect(barColor, Offset(px(p.x) + slot * 0.15f, top), Size(slot * 0.7f, barHeight))
+                }
+            } else {
+                val stroke = Stroke(width = 2.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                OuraSeries.segments(model.points, model.maxStep).forEach { run ->
+                    if (run.size == 1) {
+                        drawCircle(color, radius = 2.5f, center = Offset(px(run[0].x), py(run[0].y!!)))
+                    } else {
+                        val path = Path().apply {
+                            moveTo(px(run[0].x), py(run[0].y!!))
+                            for (i in 1 until run.size) lineTo(px(run[i].x), py(run[i].y!!))
+                        }
+                        drawPath(path, color, style = stroke)
+                    }
+                }
+            }
+            val markerPoint = model.markerX?.let { m -> model.points.firstOrNull { it.x == m } }
+            markerPoint?.y?.let { drawCircle(marker, radius = 7f, center = Offset(px(markerPoint.x), py(it))) }
+            selected?.let {
+                val x = px(it.x) + if (bars) (w / span) / 2f else 0f
+                drawLine(strong, Offset(x, 0f), Offset(x, h), strokeWidth = 1.5f)
+            }
+        }
+        if (valueLabel != null && yRange != null) {
+            Text(valueLabel(yRange.first), style = NoopType.footnote, color = Palette.textTertiary)
+        }
+        if (xLabel != null) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                val end = if (bars) window.last - 1 else window.last
+                Text(xLabel(window.first), style = NoopType.footnote, color = Palette.textTertiary)
+                Text(xLabel(end), style = NoopType.footnote, color = Palette.textTertiary)
+            }
+        }
+        if (zoomable && window != bounds) {
+            TextButton(onClick = { window = bounds }) { Text(stringResource(R.string.oura_d_reset_zoom)) }
+        }
+    }
+}
+
+private const val MIN_ZOOM_SPAN = 30L * 60L
