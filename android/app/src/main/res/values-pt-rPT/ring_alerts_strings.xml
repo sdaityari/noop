@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_alert_channel_name">Alertas do anel</string>
+    <string name="ring_alert_channel_desc">Alertas locais sobre o teu anel: bateria fraca, sem sincronização, sem dados noturnos e fora de alcance.</string>
+    <string name="ring_alert_card_title">Alertas do anel</string>
+    <string name="ring_alert_card_blurb">Notificações locais deste telefone. Nada é enviado para lado nenhum.</string>
+    <string name="ring_alert_low_battery_title">Bateria do anel fraca</string>
+    <string name="ring_alert_low_battery_detail">Avisar uma vez quando a bateria do anel estiver fraca.</string>
+    <string name="ring_alert_low_battery_body">O teu anel está a %1$d%%. Carrega-o em breve.</string>
+    <string name="ring_alert_low_battery_stale_body">O teu anel estava a %1$d%% quando foi visto pela última vez, há %2$s. Carrega-o em breve.</string>
+    <string name="ring_alert_no_sync_title">O anel não sincronizou</string>
+    <string name="ring_alert_no_sync_detail">Avisar quando não chegar nada do anel durante 24 horas.</string>
+    <string name="ring_alert_no_sync_body">Não chega nada do teu anel há %1$s. Abre o NOOP perto do anel para sincronizar.</string>
+    <string name="ring_alert_not_worn_title">Sem dados noturnos</string>
+    <string name="ring_alert_not_worn_detail">Avisar de manhã se o anel sincronizou mas não registou nada durante a noite.</string>
+    <string name="ring_alert_not_worn_body">O teu anel não registou nada durante a noite. Pode não ter sido usado, ou ainda não terminou de sincronizar.</string>
+    <string name="ring_alert_out_of_range_title">Anel fora de alcance</string>
+    <string name="ring_alert_out_of_range_detail">Avisar quando o anel ficar desligado durante %1$d minutos.</string>
+    <string name="ring_alert_out_of_range_body">O teu anel está desligado há %1$d minutos. Pode estar fora de alcance ou o Bluetooth pode estar desativado.</string>
+</resources>

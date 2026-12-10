@@ -59,6 +59,10 @@ class NoopApplication : Application() {
         // case it exists for is a strap that stopped talking. Scheduled here rather than beside a widget
         // so it does not inherit that widget's lifecycle. KEEP, so this is a no-op once scheduled.
         com.noop.notif.StaleBatteryWorker.ensureScheduled(this)
+        // Ring alerts (fork): a worker for the stored-data alerts and the opt-in out-of-range watcher.
+        // `sync` reads one preference and starts nothing while the toggle is off.
+        com.noop.ringalerts.RingAlertWorker.ensureScheduled(this)
+        com.noop.ringalerts.RingRangeWatcher.sync(this)
     }
 
     /** Process-wide Room-backed store. One instance shared by the UI and the background service. */

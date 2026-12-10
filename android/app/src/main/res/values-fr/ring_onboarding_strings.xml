@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_onb_title">Bienvenue sur votre bague</string>
+    <string name="ring_onb_intro">NOOP lit directement votre bague Oura. Tout est calculé sur ce téléphone.</string>
+    <string name="ring_onb_gives_title">Ce que fournit votre bague</string>
+    <string name="ring_onb_gives_body">Fréquence cardiaque nocturne, phases de sommeil propres à la bague, température cutanée, mouvement, batterie et état de port. L\'oxygène sanguin est expérimental et désactivé par défaut (Réglages).</string>
+    <string name="ring_onb_cant_title">Ce qu\'elle ne peut pas fournir</string>
+    <string name="ring_onb_cant_body">Variabilité de la fréquence cardiaque (VFC), fréquence respiratoire, nombre de pas et fréquence cardiaque à l\'effort. Ces valeurs apparaissent comme Non disponible depuis la bague et ne sont jamais devinées.</string>
+    <string name="ring_onb_est_title">Les scores sont des estimations</string>
+    <string name="ring_onb_est_body">Sommeil, Récupération et Activité sont calculés sur ce téléphone à partir des données ci-dessus. Il n\'existe aucune référence externe pour les vérifier : lisez-les comme des tendances, pas comme des mesures.</string>
+    <string name="ring_onb_methods">Comment les scores sont calculés</string>
+    <string name="ring_onb_dismiss">Compris</string>
+</resources>

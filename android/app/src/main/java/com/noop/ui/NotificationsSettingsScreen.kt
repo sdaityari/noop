@@ -271,6 +271,11 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
         title = uiString(R.string.l10n_notifications_settings_screen_notifications_753a22b2),
         subtitle = "Buzz your strap when these apps notify you. Everything runs on this device.",
     ) {
+        // Ring alerts (fork polish): local, user-toggleable, shown only while an Oura ring is active.
+        val ringAlertsId by vm.activeStrapIdFlow.collectAsStateWithLifecycle()
+        if (ringAlertsId?.let { com.noop.data.DeviceBrandCatalog.isOura(it) } == true) {
+            com.noop.ringalerts.RingAlertsSettingsCard()
+        }
         // MARK: Master card
         AlertSection(
             icon = Icons.Filled.NotificationsActive,

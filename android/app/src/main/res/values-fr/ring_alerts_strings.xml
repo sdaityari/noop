@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_alert_channel_name">Alertes de la bague</string>
+    <string name="ring_alert_channel_desc">Alertes locales sur votre bague : batterie faible, pas de synchronisation, pas de données de nuit et hors de portée.</string>
+    <string name="ring_alert_card_title">Alertes de la bague</string>
+    <string name="ring_alert_card_blurb">Notifications locales de ce téléphone. Rien n\'est envoyé nulle part.</string>
+    <string name="ring_alert_low_battery_title">Batterie de la bague faible</string>
+    <string name="ring_alert_low_battery_detail">Alerter une fois quand la batterie de la bague est faible.</string>
+    <string name="ring_alert_low_battery_body">Votre bague est à %1$d%%. Rechargez-la bientôt.</string>
+    <string name="ring_alert_low_battery_stale_body">Votre bague était à %1$d%% lors de sa dernière détection, il y a %2$s. Rechargez-la bientôt.</string>
+    <string name="ring_alert_no_sync_title">La bague ne s\'est pas synchronisée</string>
+    <string name="ring_alert_no_sync_detail">Alerter quand rien n\'est venu de la bague depuis 24 heures.</string>
+    <string name="ring_alert_no_sync_body">Rien n\'est venu de votre bague depuis %1$s. Ouvrez NOOP près de la bague pour synchroniser.</string>
+    <string name="ring_alert_not_worn_title">Pas de données de nuit</string>
+    <string name="ring_alert_not_worn_detail">Alerter le matin si la bague s\'est synchronisée mais n\'a rien enregistré pendant la nuit.</string>
+    <string name="ring_alert_not_worn_body">Votre bague n\'a rien enregistré pendant la nuit. Elle n\'a peut-être pas été portée, ou la synchronisation n\'est pas terminée.</string>
+    <string name="ring_alert_out_of_range_title">Bague hors de portée</string>
+    <string name="ring_alert_out_of_range_detail">Alerter quand la bague reste déconnectée pendant %1$d minutes.</string>
+    <string name="ring_alert_out_of_range_body">Votre bague est déconnectée depuis %1$d minutes. Elle est peut-être hors de portée, ou le Bluetooth est désactivé.</string>
+</resources>

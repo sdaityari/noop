@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ring methods (fork): estimate badge and the About these scores page. -->
+    <string name="ring_est_badge">Estimate</string>
+    <string name="ring_est_badge_desc">Estimate worked out on this phone. Tap to see how.</string>
+    <string name="ring_methods_title">About these scores</string>
+    <string name="ring_methods_intro">Every score for your ring is an estimate calculated on this phone. There is no outside reference to check it against, so use it to follow your own trends, not as a measurement.</string>
+    <string name="ring_methods_data_title">What goes in</string>
+    <string name="ring_methods_data_body">Overnight heart rate, the ring\'s own sleep stages, skin temperature, motion, battery and wear status. Heart rate variability, respiratory rate, step totals and exercise heart rate are not available from the ring and are never guessed.</string>
+    <string name="ring_methods_sleep_title">Sleep (est.)</string>
+    <string name="ring_methods_sleep_body">A weighted mean of up to seven parts: total sleep against your need, efficiency, restfulness, REM share, deep share, time to fall asleep and how regular your timing is. Parts with no data drop out. A number needs at least four parts. Stages are the ring\'s own.</string>
+    <string name="ring_methods_temp_title">Skin temperature</string>
+    <string name="ring_methods_temp_body">Tonight\'s mean finger temperature minus the median of your last 14 nights. Needs 3 earlier nights. It makes no health claim and only compares you with yourself on the same ring.</string>
+    <string name="ring_methods_rhr_title">Resting heart rate</string>
+    <string name="ring_methods_rhr_body">The lowest 30-minute stretch of your overnight heart rate, in 5-minute medians. If less than half the night has data, no value is shown.</string>
+    <string name="ring_methods_act_title">Activity (est.)</string>
+    <string name="ring_methods_act_body">Active minutes come from ring motion and from heart rate above 40% of your reserve. Load weights minutes by heart-rate zone. There is no step count, and the load is not comparable to any other device.</string>
+    <string name="ring_methods_ready_title">Readiness (est.)</string>
+    <string name="ring_methods_ready_body">Last night\'s sleep, sleep balance, resting heart rate, temperature, recent activity load and timing regularity, with no HRV. It is simpler than any HRV-based score and should not be compared with one.</string>
+    <string name="ring_methods_limits_title">Known limits</string>
+    <string name="ring_methods_limits_body">All weights and curves are unvalidated proposals. Early nights show Building baseline instead of a number. A ring that has not synced can look perfectly still. Ring heart rate is rebuilt from beat intervals, so coverage can be uneven.</string>
+    <string name="ring_methods_version">Scoring version: %1$s</string>
+    <string name="ring_methods_full_doc">Open the full document online</string>
+    <string name="ring_methods_full_doc_note">Opens GitHub in your browser only when you tap. NOOP sends nothing.</string>
+    <string name="ring_methods_show_intro">Show the welcome introduction again</string>
+</resources>

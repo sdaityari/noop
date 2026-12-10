@@ -48,7 +48,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.noop.R
 import com.noop.analytics.oura.OuraScoreState
-import com.noop.findring.FindRingHomeCard
 import com.noop.ouraviews.sleep.ContributorUi
 import com.noop.ui.DataPendingNote
 import com.noop.ui.GlowRing
@@ -132,9 +131,13 @@ fun OuraTodayContent(
         }
     }
     Box(modifier = modifier.fillMaxSize().nestedScroll(pull.nestedScrollConnection)) {
-        ScreenScaffold(title = stringResource(R.string.nav_today)) {
-            FindRingHomeCard(onClick = onOpenFindRing, modifier = Modifier.fillMaxWidth())
+        ScreenScaffold(
+            title = stringResource(R.string.nav_today),
+            trailing = { FindRingTopIconButton(onClick = onOpenFindRing) },
+        ) {
             HeaderBlock(state, nowMs)
+            // First-run explainer (dismissible): what the ring provides, what it cannot, scores are estimates.
+            if (state.status != OuraTodayStatus.LOADING) RingOnboardingCard()
             when (state.status) {
                 OuraTodayStatus.LOADING -> Box(
                     Modifier.fillMaxWidth().height(240.dp),
@@ -325,6 +328,13 @@ private fun ReadyBlock(
             text = { Text(stringResource(R.string.oura_today_est_body)) },
             confirmButton = {
                 TextButton(onClick = { showEstimateInfo = false }) { Text(stringResource(R.string.oura_today_ok)) }
+            },
+            dismissButton = com.noop.ouraviews.common.LocalOpenOuraMethods.current?.let { openMethods ->
+                {
+                    TextButton(onClick = { showEstimateInfo = false; openMethods() }) {
+                        Text(stringResource(R.string.ring_onb_methods))
+                    }
+                }
             },
         )
     }

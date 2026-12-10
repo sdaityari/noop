@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_est_badge">Schätzung</string>
+    <string name="ring_est_badge_desc">Auf diesem Telefon berechnete Schätzung. Tippen, um zu sehen, wie.</string>
+    <string name="ring_methods_title">Über diese Werte</string>
+    <string name="ring_methods_intro">Jeder Wert für deinen Ring ist eine auf diesem Telefon berechnete Schätzung. Es gibt keine externe Referenz zum Abgleich, nutze sie daher für deine eigenen Trends, nicht als Messung.</string>
+    <string name="ring_methods_data_title">Was einfließt</string>
+    <string name="ring_methods_data_body">Herzfrequenz in der Nacht, die eigenen Schlafphasen des Rings, Hauttemperatur, Bewegung, Akku- und Trägerstatus. Herzfrequenzvariabilität, Atemfrequenz, Schrittzahlen und Herzfrequenz beim Training liefert der Ring nicht und sie werden nie geschätzt.</string>
+    <string name="ring_methods_sleep_title">Schlaf (gesch.)</string>
+    <string name="ring_methods_sleep_body">Ein gewichteter Mittelwert aus bis zu sieben Teilen: Schlafdauer gegen deinen Bedarf, Effizienz, Ruhe, REM-Anteil, Tiefschlafanteil, Einschlafzeit und Regelmäßigkeit. Teile ohne Daten entfallen. Für eine Zahl braucht es mindestens vier Teile. Die Phasen stammen vom Ring.</string>
+    <string name="ring_methods_temp_title">Hauttemperatur</string>
+    <string name="ring_methods_temp_body">Mittlere Fingertemperatur der Nacht minus der Median deiner letzten 14 Nächte. Braucht 3 frühere Nächte. Sie trifft keine Gesundheitsaussage und vergleicht dich nur mit dir selbst am selben Ring.</string>
+    <string name="ring_methods_rhr_title">Ruheherzfrequenz</string>
+    <string name="ring_methods_rhr_body">Die niedrigste 30-Minuten-Spanne deiner nächtlichen Herzfrequenz, in 5-Minuten-Medianen. Hat weniger als die halbe Nacht Daten, wird kein Wert gezeigt.</string>
+    <string name="ring_methods_act_title">Aktivität (gesch.)</string>
+    <string name="ring_methods_act_body">Aktive Minuten stammen aus Ringbewegung und aus Herzfrequenz über 40 % deiner Reserve. Die Last gewichtet Minuten nach Herzfrequenzzone. Es gibt keine Schrittzahl, und die Last ist mit keinem anderen Gerät vergleichbar.</string>
+    <string name="ring_methods_ready_title">Erholung (gesch.)</string>
+    <string name="ring_methods_ready_body">Schlaf der letzten Nacht, Schlafbilanz, Ruheherzfrequenz, Temperatur, jüngste Aktivitätslast und Regelmäßigkeit, ohne HRV. Sie ist einfacher als jeder HRV-basierte Wert und sollte nicht mit einem verglichen werden.</string>
+    <string name="ring_methods_limits_title">Bekannte Grenzen</string>
+    <string name="ring_methods_limits_body">Alle Gewichte und Kurven sind ungeprüfte Vorschläge. Frühe Nächte zeigen Basislinie wird aufgebaut statt einer Zahl. Ein nicht synchronisierter Ring kann völlig ruhig wirken. Die Herzfrequenz wird aus Schlagabständen rekonstruiert, die Abdeckung kann ungleichmäßig sein.</string>
+    <string name="ring_methods_version">Bewertungsversion: %1$s</string>
+    <string name="ring_methods_full_doc">Vollständiges Dokument online öffnen</string>
+    <string name="ring_methods_full_doc_note">Öffnet GitHub nur auf Tipp in deinem Browser. NOOP sendet nichts.</string>
+    <string name="ring_methods_show_intro">Willkommens-Einführung erneut zeigen</string>
+</resources>

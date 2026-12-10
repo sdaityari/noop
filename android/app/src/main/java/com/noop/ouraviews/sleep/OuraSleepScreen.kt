@@ -132,6 +132,7 @@ fun OuraSleepContent(
             )
         },
     ) {
+        com.noop.ouraviews.common.OuraEstimateBadge()
         when (state.status) {
             OuraSleepStatus.LOADING -> Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = Palette.accent)

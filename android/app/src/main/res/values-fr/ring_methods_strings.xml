@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_est_badge">Estimation</string>
+    <string name="ring_est_badge_desc">Estimation calculée sur ce téléphone. Touchez pour voir comment.</string>
+    <string name="ring_methods_title">À propos de ces scores</string>
+    <string name="ring_methods_intro">Chaque score de votre bague est une estimation calculée sur ce téléphone. Il n\'existe aucune référence externe pour la vérifier : servez-vous-en pour suivre vos propres tendances, pas comme d\'une mesure.</string>
+    <string name="ring_methods_data_title">Ce qui est utilisé</string>
+    <string name="ring_methods_data_body">Fréquence cardiaque nocturne, phases de sommeil propres à la bague, température cutanée, mouvement, batterie et état de port. La variabilité de la fréquence cardiaque, la fréquence respiratoire, le nombre de pas et la fréquence cardiaque à l\'effort ne sont pas fournis par la bague et ne sont jamais inventés.</string>
+    <string name="ring_methods_sleep_title">Sommeil (est.)</string>
+    <string name="ring_methods_sleep_body">Une moyenne pondérée de sept éléments au plus : sommeil total par rapport à votre besoin, efficacité, calme, part de sommeil paradoxal, part de sommeil profond, délai d\'endormissement et régularité des horaires. Les éléments sans données sont écartés. Un chiffre exige au moins quatre éléments. Les phases sont celles de la bague.</string>
+    <string name="ring_methods_temp_title">Température cutanée</string>
+    <string name="ring_methods_temp_body">La température moyenne du doigt cette nuit moins la médiane de vos 14 dernières nuits. Exige 3 nuits précédentes. Elle n\'avance aucune conclusion de santé et vous compare seulement à vous-même avec la même bague.</string>
+    <string name="ring_methods_rhr_title">Fréquence cardiaque au repos</string>
+    <string name="ring_methods_rhr_body">Le plus bas tronçon de 30 minutes de votre fréquence cardiaque nocturne, en médianes de 5 minutes. Si moins de la moitié de la nuit contient des données, aucune valeur n\'est affichée.</string>
+    <string name="ring_methods_act_title">Activité (est.)</string>
+    <string name="ring_methods_act_body">Les minutes actives viennent du mouvement de la bague et d\'une fréquence cardiaque supérieure à 40 % de votre réserve. La charge pondère les minutes selon la zone de fréquence cardiaque. Il n\'y a pas de nombre de pas, et la charge n\'est comparable à aucun autre appareil.</string>
+    <string name="ring_methods_ready_title">Récupération (est.)</string>
+    <string name="ring_methods_ready_body">Le sommeil de la nuit dernière, le bilan de sommeil, la fréquence cardiaque au repos, la température, la charge d\'activité récente et la régularité, sans VFC. Elle est plus simple que tout score fondé sur la VFC et ne doit pas leur être comparée.</string>
+    <string name="ring_methods_limits_title">Limites connues</string>
+    <string name="ring_methods_limits_body">Tous les poids et courbes sont des propositions non validées. Les premières nuits affichent Référence en cours au lieu d\'un chiffre. Une bague non synchronisée peut sembler parfaitement immobile. La fréquence cardiaque est reconstruite à partir des intervalles entre battements, la couverture peut donc être inégale.</string>
+    <string name="ring_methods_version">Version du calcul : %1$s</string>
+    <string name="ring_methods_full_doc">Ouvrir le document complet en ligne</string>
+    <string name="ring_methods_full_doc_note">Ouvre GitHub dans votre navigateur uniquement quand vous touchez. NOOP n\'envoie rien.</string>
+    <string name="ring_methods_show_intro">Afficher de nouveau l\'introduction de bienvenue</string>
+</resources>

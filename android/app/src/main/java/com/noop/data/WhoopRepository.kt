@@ -1553,6 +1553,10 @@ class WhoopRepository(
     suspend fun events(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT) =
         dao.events(deviceId, from, to, limit)
 
+    /** One event kind only, so callers do not load every kind and filter in memory. */
+    suspend fun eventsByKind(deviceId: String, kind: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT) =
+        dao.eventsByKind(deviceId, kind, from, to, limit)
+
     /** Standard-BLE contact readings only; legacy HR rows have no companion event and stay absent. */
     suspend fun standardHrContacts(
         deviceId: String,

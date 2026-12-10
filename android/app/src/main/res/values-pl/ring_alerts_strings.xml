@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_alert_channel_name">Alerty pierścienia</string>
+    <string name="ring_alert_channel_desc">Lokalne alerty o pierścieniu: niski poziom baterii, brak synchronizacji, brak danych z nocy i poza zasięgiem.</string>
+    <string name="ring_alert_card_title">Alerty pierścienia</string>
+    <string name="ring_alert_card_blurb">Lokalne powiadomienia z tego telefonu. Nic nie jest nigdzie wysyłane.</string>
+    <string name="ring_alert_low_battery_title">Niski poziom baterii pierścienia</string>
+    <string name="ring_alert_low_battery_detail">Powiadom raz, gdy bateria pierścienia jest niska.</string>
+    <string name="ring_alert_low_battery_body">Pierścień ma %1$d%% baterii. Naładuj go wkrótce.</string>
+    <string name="ring_alert_low_battery_stale_body">Pierścień miał %1$d%% baterii, gdy był ostatnio widoczny, %2$s temu. Naładuj go wkrótce.</string>
+    <string name="ring_alert_no_sync_title">Pierścień się nie zsynchronizował</string>
+    <string name="ring_alert_no_sync_detail">Powiadom, gdy przez 24 godziny nic nie przyszło z pierścienia.</string>
+    <string name="ring_alert_no_sync_body">Z pierścienia nic nie przyszło od %1$s. Otwórz NOOP w pobliżu pierścienia, aby zsynchronizować.</string>
+    <string name="ring_alert_not_worn_title">Brak danych z nocy</string>
+    <string name="ring_alert_not_worn_detail">Powiadom rano, jeśli pierścień się zsynchronizował, ale nic nie nagrał w nocy.</string>
+    <string name="ring_alert_not_worn_body">Pierścień nic nie nagrał w nocy. Mógł nie być noszony albo synchronizacja jeszcze się nie zakończyła.</string>
+    <string name="ring_alert_out_of_range_title">Pierścień poza zasięgiem</string>
+    <string name="ring_alert_out_of_range_detail">Powiadom, gdy pierścień pozostaje rozłączony przez %1$d min.</string>
+    <string name="ring_alert_out_of_range_body">Pierścień jest rozłączony od %1$d min. Może być poza zasięgiem albo Bluetooth jest wyłączony.</string>
+</resources>

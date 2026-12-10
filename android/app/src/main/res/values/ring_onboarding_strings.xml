@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ring onboarding (fork): first-run explainer on the ring home. -->
+    <string name="ring_onb_title">Welcome to your ring</string>
+    <string name="ring_onb_intro">NOOP reads your Oura ring directly. Everything is worked out on this phone.</string>
+    <string name="ring_onb_gives_title">What your ring provides</string>
+    <string name="ring_onb_gives_body">Overnight heart rate, the ring\'s own sleep stages, skin temperature, motion, battery and wear status. Blood oxygen is experimental and off by default (Settings).</string>
+    <string name="ring_onb_cant_title">What it can\'t provide</string>
+    <string name="ring_onb_cant_body">Heart rate variability (HRV), respiratory rate, step totals and exercise heart rate. These show as Not available from ring and are never guessed.</string>
+    <string name="ring_onb_est_title">Scores are estimates</string>
+    <string name="ring_onb_est_body">Sleep, Readiness and Activity are calculated on this phone from the data above. There is no outside reference to check them against, so read them as trends, not measurements.</string>
+    <string name="ring_onb_methods">How scores are made</string>
+    <string name="ring_onb_dismiss">Got it</string>
+</resources>

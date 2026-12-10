@@ -615,6 +615,17 @@ That's it — copy away.
 
 ---
 
+## This fork (Oura ring, Android)
+
+This fork adds a ring-first Android experience for people who use an Oura ring and no longer use the
+Oura app: strap-only screens are hidden while a ring is active, local ring alerts (battery, sync,
+overnight data, out of range) are user-toggleable, and every score is labelled as an on-device estimate
+with an About these scores page. The ring does not provide HRV, respiratory rate, steps or exercise heart
+rate, and the app never makes those up. Nothing is sent off the device. See
+[`docs/FORK_SYNC.md`](docs/FORK_SYNC.md) for what changed and the upstream sync routine.
+
+---
+
 ## Docs
 
 - [`CHANGELOG.md`](CHANGELOG.md) — release history and what to expect (also shown in-app under **What's new**).
@@ -622,6 +633,8 @@ That's it — copy away.
 - [`ATTRIBUTION.md`](ATTRIBUTION.md) — full credits and licensing notes.
 - [`docs/SCOPE.md`](docs/SCOPE.md) — which WHOOP-app features stay out of scope (and why) versus their local, on-device equivalents.
 - [`project.yml`](project.yml) — XcodeGen project definition (source of `Strand.xcodeproj`).
+- [`docs/FORK_SYNC.md`](docs/FORK_SYNC.md) — this fork's ring-first Android additions, and how to sync with upstream.
+- [`docs/SCORING.md`](docs/SCORING.md) — how the on-device Oura ring scores are estimated.
 
 ---
 

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_onb_title">Witaj przy swoim pierścieniu</string>
+    <string name="ring_onb_intro">NOOP odczytuje Twój pierścień Oura bezpośrednio. Wszystko jest obliczane na tym telefonie.</string>
+    <string name="ring_onb_gives_title">Co daje pierścień</string>
+    <string name="ring_onb_gives_body">Tętno w nocy, własne fazy snu pierścienia, temperatura skóry, ruch, bateria i stan noszenia. Saturacja krwi jest eksperymentalna i domyślnie wyłączona (Ustawienia).</string>
+    <string name="ring_onb_cant_title">Czego nie daje</string>
+    <string name="ring_onb_cant_body">Zmienności rytmu serca (HRV), częstości oddechów, liczby kroków ani tętna podczas ćwiczeń. Są pokazywane jako Niedostępne z pierścienia i nigdy nie są zgadywane.</string>
+    <string name="ring_onb_est_title">Wyniki to szacunki</string>
+    <string name="ring_onb_est_body">Sen, Gotowość i Aktywność są obliczane na tym telefonie na podstawie powyższych danych. Nie ma zewnętrznego odniesienia do ich sprawdzenia, więc traktuj je jako trendy, a nie pomiary.</string>
+    <string name="ring_onb_methods">Jak powstają wyniki</string>
+    <string name="ring_onb_dismiss">Rozumiem</string>
+</resources>

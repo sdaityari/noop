@@ -54,6 +54,7 @@ fun OuraDetailScaffold(
     content: @Composable () -> Unit,
 ) {
     ScreenScaffold(title = title, modifier = modifier) {
+        OuraEstimateBadge()
         if (status != OuraScreenStatus.LOADING) {
             DaySelector(nav, onOlderDay, onNewerDay)
             RingChip(ring)

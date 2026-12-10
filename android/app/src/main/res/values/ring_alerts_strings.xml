@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ring alerts (fork): local, user-toggleable notifications. Placeholders keep the same order in every locale. -->
+    <string name="ring_alert_channel_name">Ring alerts</string>
+    <string name="ring_alert_channel_desc">Local alerts about your ring: low battery, no sync, no overnight data and out of range.</string>
+    <string name="ring_alert_card_title">Ring alerts</string>
+    <string name="ring_alert_card_blurb">Local notifications from this phone. Nothing is sent anywhere.</string>
+    <string name="ring_alert_low_battery_title">Ring battery low</string>
+    <string name="ring_alert_low_battery_detail">Alert once when the ring battery gets low.</string>
+    <string name="ring_alert_low_battery_body">Your ring is at %1$d%%. Charge it soon.</string>
+    <string name="ring_alert_low_battery_stale_body">Your ring was at %1$d%% when it was last seen, %2$s ago. Charge it soon.</string>
+    <string name="ring_alert_no_sync_title">Ring hasn\'t synced</string>
+    <string name="ring_alert_no_sync_detail">Alert when nothing has come from the ring for 24 hours.</string>
+    <string name="ring_alert_no_sync_body">Nothing has come from your ring for %1$s. Open NOOP near the ring to sync.</string>
+    <string name="ring_alert_not_worn_title">No overnight data</string>
+    <string name="ring_alert_not_worn_detail">Alert in the morning if the ring synced but recorded nothing overnight.</string>
+    <string name="ring_alert_not_worn_body">Your ring recorded nothing overnight. It may not have been worn, or it hasn\'t finished syncing.</string>
+    <string name="ring_alert_out_of_range_title">Ring out of range</string>
+    <string name="ring_alert_out_of_range_detail">Alert when the ring stays disconnected for %1$d minutes.</string>
+    <string name="ring_alert_out_of_range_body">Your ring has been disconnected for %1$d minutes. It may be out of range, or Bluetooth may be off.</string>
+</resources>

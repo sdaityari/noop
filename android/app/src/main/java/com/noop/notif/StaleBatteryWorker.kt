@@ -35,6 +35,9 @@ class StaleBatteryWorker(
             // `runBlocking` on first access, and in a worker cold start this IS the first access, so
             // reading it here would block the coroutine's thread inside a suspend function.
             val deviceId = app.deviceRegistry.activeDeviceId() ?: return@runCatching
+            // A ring's battery warnings belong to com.noop.ringalerts, which words them for a ring. Without
+            // this a silent ring would also get this strap-worded alert.
+            if (com.noop.data.DeviceBrandCatalog.isOura(deviceId)) return@runCatching
             val last = app.repository.latestBattery(deviceId)
             BatteryAlertNotifier.onStrapNotSeen(
                 applicationContext,

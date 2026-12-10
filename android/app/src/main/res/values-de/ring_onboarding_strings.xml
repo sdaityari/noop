@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_onb_title">Willkommen bei deinem Ring</string>
+    <string name="ring_onb_intro">NOOP liest deinen Oura-Ring direkt aus. Alles wird auf diesem Telefon berechnet.</string>
+    <string name="ring_onb_gives_title">Was dein Ring liefert</string>
+    <string name="ring_onb_gives_body">Herzfrequenz in der Nacht, die eigenen Schlafphasen des Rings, Hauttemperatur, Bewegung sowie Akku- und Trägerstatus. Blutsauerstoff ist experimentell und standardmäßig aus (Einstellungen).</string>
+    <string name="ring_onb_cant_title">Was er nicht liefern kann</string>
+    <string name="ring_onb_cant_body">Herzfrequenzvariabilität (HRV), Atemfrequenz, Schrittzahlen und Herzfrequenz beim Training. Sie erscheinen als Vom Ring nicht verfügbar und werden nie geschätzt.</string>
+    <string name="ring_onb_est_title">Werte sind Schätzungen</string>
+    <string name="ring_onb_est_body">Schlaf, Erholung und Aktivität werden auf diesem Telefon aus den obigen Daten berechnet. Es gibt keine externe Referenz zum Abgleich, lies sie daher als Trends, nicht als Messwerte.</string>
+    <string name="ring_onb_methods">So entstehen die Werte</string>
+    <string name="ring_onb_dismiss">Verstanden</string>
+</resources>

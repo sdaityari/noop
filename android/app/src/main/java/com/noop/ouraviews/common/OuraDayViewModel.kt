@@ -30,7 +30,9 @@ import kotlinx.coroutines.flow.update
 @OptIn(ExperimentalCoroutinesApi::class)
 abstract class OuraDayViewModel(app: Application) : AndroidViewModel(app) {
     protected val noop: NoopApplication = app as NoopApplication
-    protected val days = OuraDays(TimeZone.getDefault())
+    // A getter, not a stored value: the phone's zone can change (travel, DST rule update) while this
+    // ViewModel is alive, and day boundaries must follow it.
+    protected val days: OuraDays get() = OuraDays(TimeZone.getDefault())
 
     private val dayOffset = MutableStateFlow(0)
     private val reload = MutableStateFlow(0)

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_alert_channel_name">Avvisi dell\'anello</string>
+    <string name="ring_alert_channel_desc">Avvisi locali sul tuo anello: batteria scarica, nessuna sincronizzazione, nessun dato notturno e fuori portata.</string>
+    <string name="ring_alert_card_title">Avvisi dell\'anello</string>
+    <string name="ring_alert_card_blurb">Notifiche locali da questo telefono. Non viene inviato nulla da nessuna parte.</string>
+    <string name="ring_alert_low_battery_title">Batteria dell\'anello scarica</string>
+    <string name="ring_alert_low_battery_detail">Avvisa una volta quando la batteria dell\'anello è scarica.</string>
+    <string name="ring_alert_low_battery_body">Il tuo anello è al %1$d%%. Ricaricalo presto.</string>
+    <string name="ring_alert_low_battery_stale_body">Il tuo anello era al %1$d%% quando è stato visto l\'ultima volta, %2$s fa. Ricaricalo presto.</string>
+    <string name="ring_alert_no_sync_title">L\'anello non si è sincronizzato</string>
+    <string name="ring_alert_no_sync_detail">Avvisa quando dall\'anello non arriva nulla da 24 ore.</string>
+    <string name="ring_alert_no_sync_body">Dal tuo anello non arriva nulla da %1$s. Apri NOOP vicino all\'anello per sincronizzare.</string>
+    <string name="ring_alert_not_worn_title">Nessun dato notturno</string>
+    <string name="ring_alert_not_worn_detail">Avvisa al mattino se l\'anello si è sincronizzato ma non ha registrato nulla di notte.</string>
+    <string name="ring_alert_not_worn_body">Il tuo anello non ha registrato nulla durante la notte. Potrebbe non essere stato indossato, oppure non ha finito di sincronizzare.</string>
+    <string name="ring_alert_out_of_range_title">Anello fuori portata</string>
+    <string name="ring_alert_out_of_range_detail">Avvisa quando l\'anello resta disconnesso per %1$d minuti.</string>
+    <string name="ring_alert_out_of_range_body">Il tuo anello è disconnesso da %1$d minuti. Potrebbe essere fuori portata oppure il Bluetooth potrebbe essere spento.</string>
+</resources>

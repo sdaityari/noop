@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_est_badge">Estimación</string>
+    <string name="ring_est_badge_desc">Estimación calculada en este teléfono. Toca para ver cómo.</string>
+    <string name="ring_methods_title">Sobre estas puntuaciones</string>
+    <string name="ring_methods_intro">Cada puntuación de tu anillo es una estimación calculada en este teléfono. No hay una referencia externa con la que comprobarla, así que úsala para seguir tus propias tendencias, no como una medición.</string>
+    <string name="ring_methods_data_title">Qué se utiliza</string>
+    <string name="ring_methods_data_body">Frecuencia cardíaca nocturna, las fases de sueño del propio anillo, temperatura de la piel, movimiento, batería y estado de uso. La variabilidad de la frecuencia cardíaca, la frecuencia respiratoria, los pasos y la frecuencia cardíaca en ejercicio no los ofrece el anillo y nunca se inventan.</string>
+    <string name="ring_methods_sleep_title">Sueño (est.)</string>
+    <string name="ring_methods_sleep_body">Una media ponderada de hasta siete partes: sueño total frente a tu necesidad, eficiencia, calma, proporción de REM, proporción de sueño profundo, tiempo en dormirte y regularidad del horario. Las partes sin datos se omiten. Un número necesita al menos cuatro partes. Las fases son las del anillo.</string>
+    <string name="ring_methods_temp_title">Temperatura de la piel</string>
+    <string name="ring_methods_temp_body">La temperatura media del dedo de esta noche menos la mediana de tus últimas 14 noches. Necesita 3 noches previas. No hace ninguna afirmación de salud y solo te compara contigo mismo con el mismo anillo.</string>
+    <string name="ring_methods_rhr_title">Frecuencia cardíaca en reposo</string>
+    <string name="ring_methods_rhr_body">El tramo de 30 minutos más bajo de tu frecuencia cardíaca nocturna, en medianas de 5 minutos. Si menos de la mitad de la noche tiene datos, no se muestra ningún valor.</string>
+    <string name="ring_methods_act_title">Actividad (est.)</string>
+    <string name="ring_methods_act_body">Los minutos activos salen del movimiento del anillo y de una frecuencia cardíaca superior al 40 % de tu reserva. La carga pondera los minutos por zona de frecuencia cardíaca. No hay recuento de pasos y la carga no es comparable con otro dispositivo.</string>
+    <string name="ring_methods_ready_title">Preparación (est.)</string>
+    <string name="ring_methods_ready_body">El sueño de anoche, el balance de sueño, la frecuencia cardíaca en reposo, la temperatura, la carga de actividad reciente y la regularidad, sin VFC. Es más simple que cualquier puntuación basada en VFC y no debe compararse con ella.</string>
+    <string name="ring_methods_limits_title">Límites conocidos</string>
+    <string name="ring_methods_limits_body">Todos los pesos y curvas son propuestas sin validar. Las primeras noches muestran Creando referencia en lugar de un número. Un anillo sin sincronizar puede parecer totalmente quieto. La frecuencia cardíaca se reconstruye a partir de intervalos entre latidos, por lo que la cobertura puede ser desigual.</string>
+    <string name="ring_methods_version">Versión de puntuación: %1$s</string>
+    <string name="ring_methods_full_doc">Abrir el documento completo en línea</string>
+    <string name="ring_methods_full_doc_note">Abre GitHub en tu navegador solo cuando tocas. NOOP no envía nada.</string>
+    <string name="ring_methods_show_intro">Mostrar de nuevo la introducción de bienvenida</string>
+</resources>

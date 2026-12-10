@@ -57,6 +57,7 @@ fun OuraPlainScaffold(
     content: @Composable () -> Unit,
 ) {
     ScreenScaffold(title = title, modifier = modifier) {
+        com.noop.ouraviews.common.OuraEstimateBadge()
         when (status) {
             OuraScreenStatus.LOADING -> Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = Palette.accent)

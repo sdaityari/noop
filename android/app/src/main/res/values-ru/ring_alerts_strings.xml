@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_alert_channel_name">Оповещения кольца</string>
+    <string name="ring_alert_channel_desc">Локальные оповещения о кольце: низкий заряд, нет синхронизации, нет ночных данных и вне зоны действия.</string>
+    <string name="ring_alert_card_title">Оповещения кольца</string>
+    <string name="ring_alert_card_blurb">Локальные уведомления на этом телефоне. Ничего никуда не отправляется.</string>
+    <string name="ring_alert_low_battery_title">Низкий заряд кольца</string>
+    <string name="ring_alert_low_battery_detail">Один раз оповестить, когда заряд кольца низкий.</string>
+    <string name="ring_alert_low_battery_body">Заряд кольца %1$d%%. Скоро зарядите его.</string>
+    <string name="ring_alert_low_battery_stale_body">Заряд кольца был %1$d%% при последнем контакте, %2$s назад. Скоро зарядите его.</string>
+    <string name="ring_alert_no_sync_title">Кольцо не синхронизировалось</string>
+    <string name="ring_alert_no_sync_detail">Оповестить, если от кольца нет данных 24 часа.</string>
+    <string name="ring_alert_no_sync_body">От кольца нет данных уже %1$s. Откройте NOOP рядом с кольцом для синхронизации.</string>
+    <string name="ring_alert_not_worn_title">Нет ночных данных</string>
+    <string name="ring_alert_not_worn_detail">Утром оповестить, если кольцо синхронизировалось, но ночью ничего не записало.</string>
+    <string name="ring_alert_not_worn_body">Кольцо ничего не записало за ночь. Возможно, его не носили или синхронизация ещё не завершена.</string>
+    <string name="ring_alert_out_of_range_title">Кольцо вне зоны действия</string>
+    <string name="ring_alert_out_of_range_detail">Оповестить, если кольцо остаётся отключённым %1$d мин.</string>
+    <string name="ring_alert_out_of_range_body">Кольцо отключено уже %1$d мин. Возможно, оно вне зоны действия или Bluetooth выключен.</string>
+</resources>

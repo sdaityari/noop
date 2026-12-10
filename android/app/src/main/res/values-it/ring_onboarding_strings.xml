@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_onb_title">Benvenuto al tuo anello</string>
+    <string name="ring_onb_intro">NOOP legge direttamente il tuo anello Oura. Tutto viene calcolato su questo telefono.</string>
+    <string name="ring_onb_gives_title">Cosa fornisce il tuo anello</string>
+    <string name="ring_onb_gives_body">Frequenza cardiaca notturna, le fasi del sonno rilevate dall\'anello, temperatura cutanea, movimento, batteria e stato di utilizzo. L\'ossigeno nel sangue è sperimentale e disattivato per impostazione predefinita (Impostazioni).</string>
+    <string name="ring_onb_cant_title">Cosa non può fornire</string>
+    <string name="ring_onb_cant_body">Variabilità della frequenza cardiaca (HRV), frequenza respiratoria, totale dei passi e frequenza cardiaca durante l\'esercizio. Compaiono come Non disponibile dall\'anello e non vengono mai stimati.</string>
+    <string name="ring_onb_est_title">I punteggi sono stime</string>
+    <string name="ring_onb_est_body">Sonno, Prontezza e Attività sono calcolati su questo telefono a partire dai dati sopra. Non esiste un riferimento esterno con cui confrontarli, quindi leggili come tendenze, non come misurazioni.</string>
+    <string name="ring_onb_methods">Come vengono calcolati i punteggi</string>
+    <string name="ring_onb_dismiss">Ho capito</string>
+</resources>

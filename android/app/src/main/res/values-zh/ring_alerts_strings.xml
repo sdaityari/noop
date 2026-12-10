@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_alert_channel_name">戒指提醒</string>
+    <string name="ring_alert_channel_desc">关于你的戒指的本地提醒：电量低、未同步、没有夜间数据以及超出范围。</string>
+    <string name="ring_alert_card_title">戒指提醒</string>
+    <string name="ring_alert_card_blurb">来自这部手机的本地通知。不会向任何地方发送任何内容。</string>
+    <string name="ring_alert_low_battery_title">戒指电量低</string>
+    <string name="ring_alert_low_battery_detail">戒指电量低时提醒一次。</string>
+    <string name="ring_alert_low_battery_body">你的戒指电量为 %1$d%%。请尽快充电。</string>
+    <string name="ring_alert_low_battery_stale_body">上次检测到你的戒指时电量为 %1$d%%，距今 %2$s。请尽快充电。</string>
+    <string name="ring_alert_no_sync_title">戒指未同步</string>
+    <string name="ring_alert_no_sync_detail">戒指超过 24 小时没有传来任何数据时提醒。</string>
+    <string name="ring_alert_no_sync_body">已有 %1$s 没有收到你的戒指的数据。请在戒指附近打开 NOOP 进行同步。</string>
+    <string name="ring_alert_not_worn_title">没有夜间数据</string>
+    <string name="ring_alert_not_worn_detail">如果戒指已同步但夜间没有任何记录，早上提醒。</string>
+    <string name="ring_alert_not_worn_body">你的戒指夜间没有记录任何数据。可能没有佩戴，或者尚未同步完成。</string>
+    <string name="ring_alert_out_of_range_title">戒指超出范围</string>
+    <string name="ring_alert_out_of_range_detail">戒指持续断开连接 %1$d 分钟时提醒。</string>
+    <string name="ring_alert_out_of_range_body">你的戒指已断开连接 %1$d 分钟。可能超出范围，或蓝牙已关闭。</string>
+</resources>

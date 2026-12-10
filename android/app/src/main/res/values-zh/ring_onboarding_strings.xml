@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_onb_title">欢迎使用你的戒指</string>
+    <string name="ring_onb_intro">NOOP 直接读取你的 Oura 戒指。所有内容都在这部手机上计算。</string>
+    <string name="ring_onb_gives_title">戒指能提供什么</string>
+    <string name="ring_onb_gives_body">夜间心率、戒指自带的睡眠分期、皮肤温度、活动、电量和佩戴状态。血氧为实验性功能，默认关闭（在设置中开启）。</string>
+    <string name="ring_onb_cant_title">戒指无法提供什么</string>
+    <string name="ring_onb_cant_body">心率变异性（HRV）、呼吸频率、步数总计和运动心率。它们会显示为“戒指不提供”，绝不会凭空猜测。</string>
+    <string name="ring_onb_est_title">分数是估算值</string>
+    <string name="ring_onb_est_body">睡眠、准备度和活动分数由这部手机根据以上数据计算。没有外部参考可供核对，所以请把它们当作趋势，而不是测量值。</string>
+    <string name="ring_onb_methods">分数是如何得出的</string>
+    <string name="ring_onb_dismiss">知道了</string>
+</resources>

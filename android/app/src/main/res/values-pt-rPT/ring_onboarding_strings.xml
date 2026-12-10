@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_onb_title">Bem-vindo ao teu anel</string>
+    <string name="ring_onb_intro">O NOOP lê diretamente o teu anel Oura. Tudo é calculado neste telefone.</string>
+    <string name="ring_onb_gives_title">O que o teu anel fornece</string>
+    <string name="ring_onb_gives_body">Frequência cardíaca noturna, as fases de sono do próprio anel, temperatura da pele, movimento, bateria e estado de utilização. O oxigénio no sangue é experimental e está desativado por predefinição (Definições).</string>
+    <string name="ring_onb_cant_title">O que não pode fornecer</string>
+    <string name="ring_onb_cant_body">Variabilidade da frequência cardíaca (HRV), frequência respiratória, total de passos e frequência cardíaca durante o exercício. Aparecem como Não disponível a partir do anel e nunca são adivinhados.</string>
+    <string name="ring_onb_est_title">As pontuações são estimativas</string>
+    <string name="ring_onb_est_body">Sono, Prontidão e Atividade são calculados neste telefone a partir dos dados acima. Não existe uma referência externa para as confirmar, por isso lê-las como tendências, não como medições.</string>
+    <string name="ring_onb_methods">Como as pontuações são calculadas</string>
+    <string name="ring_onb_dismiss">Entendido</string>
+</resources>

@@ -37,8 +37,7 @@ class OuraRingReader(
         repo.hrSamplesForDevice(deviceId, from, to, limit = HR_LIMIT).map { HrPoint(it.ts, it.bpm) }
 
     override suspend fun motion(from: Long, to: Long): List<MotionWindow> =
-        repo.events(deviceId, from, to)
-            .filter { it.kind == OuraStreamMapping.EVENT_MOTION }
+        repo.eventsByKind(deviceId, OuraStreamMapping.EVENT_MOTION, from, to)
             .mapNotNull { row ->
                 val seconds = runCatching { JSONObject(row.payloadJSON).optInt("motion_seconds", -1) }.getOrDefault(-1)
                 if (seconds < 0) null else MotionWindow(row.ts, seconds)

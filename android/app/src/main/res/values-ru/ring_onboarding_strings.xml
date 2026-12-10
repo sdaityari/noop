@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_onb_title">Добро пожаловать к вашему кольцу</string>
+    <string name="ring_onb_intro">NOOP напрямую читает данные вашего кольца Oura. Всё вычисляется на этом телефоне.</string>
+    <string name="ring_onb_gives_title">Что даёт кольцо</string>
+    <string name="ring_onb_gives_body">Пульс во сне, собственные фазы сна кольца, температура кожи, движение, заряд и состояние ношения. Кислород в крови — экспериментальная функция, по умолчанию выключена (Настройки).</string>
+    <string name="ring_onb_cant_title">Чего оно дать не может</string>
+    <string name="ring_onb_cant_body">Вариабельность сердечного ритма (HRV), частоту дыхания, число шагов и пульс во время тренировок. Они показываются как Недоступно с кольца и никогда не угадываются.</string>
+    <string name="ring_onb_est_title">Оценки приблизительны</string>
+    <string name="ring_onb_est_body">Сон, Готовность и Активность рассчитываются на этом телефоне по данным выше. Сверить их не с чем, поэтому воспринимайте их как тенденции, а не измерения.</string>
+    <string name="ring_onb_methods">Как рассчитываются оценки</string>
+    <string name="ring_onb_dismiss">Понятно</string>
+</resources>

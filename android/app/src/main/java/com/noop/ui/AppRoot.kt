@@ -180,6 +180,8 @@ internal enum class Destination(
     OuraTrends("oura_trends", R.string.oura_tr_title, Icons.AutoMirrored.Filled.TrendingUp),
     OuraInsights("oura_insights", R.string.oura_ins_title, Icons.Filled.Insights),
     OuraSpo2("oura_spo2", R.string.oura_spo2_title, Icons.Filled.MonitorHeart),
+    // About these scores (ring methods): opened from the estimate badge, not listed in the More drawer.
+    OuraMethods("oura_methods", R.string.ring_methods_title, Icons.Filled.Insights),
     VitalSigns("vital_signs", R.string.nav_vital_signs, Icons.Filled.HealthAndSafety),
     VitalSignsDetail("vital_detail/{key}", R.string.nav_vital_signs, Icons.Filled.HealthAndSafety),
     LabBook("lab_book", R.string.nav_lab_book, Icons.Filled.HealthAndSafety),
@@ -528,6 +530,14 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val current = Destination.forRoute(currentRoute)
+    // Ring polish: strap-only screens are hidden (never removed) while an Oura ring is the active device.
+    // Same device check as the Today route below, so the two cannot disagree. See [RingCapabilityGate].
+    val gateActiveId by viewModel.activeStrapIdFlow.collectAsStateWithLifecycle()
+    val ringActive = gateActiveId?.let { com.noop.data.DeviceBrandCatalog.isOura(it) } == true
+    // A hidden screen can still be on the back stack when the active device changes under it.
+    LaunchedEffect(currentRoute, ringActive) {
+        if (RingCapabilityGate.isHidden(currentRoute, ringActive)) nav.navigateTopLevel(Destination.Today.route)
+    }
     var showQuickActions by remember { mutableStateOf(false) }
     // The Updates inbox sheet (opened by the Today header bell). The store is a process singleton so
     // the Today cards and the import path post to the same inbox this sheet renders.
@@ -606,6 +616,8 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 }
             },
         ) { inner ->
+            // Provider and its closing brace are deliberately not indented around NavHost, to keep upstream merges clean.
+            androidx.compose.runtime.CompositionLocalProvider(com.noop.ouraviews.common.LocalOpenOuraMethods provides { nav.navigate(Destination.OuraMethods.route) }) {
             NavHost(
                 navController = nav,
                 startDestination = Destination.Today.route,
@@ -720,6 +732,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 composable(Destination.OuraTrends.route) { com.noop.ouraviews.trends.OuraTrendsRoute() }
                 composable(Destination.OuraInsights.route) { com.noop.ouraviews.insights.OuraInsightsRoute() }
                 composable(Destination.OuraSpo2.route) { com.noop.ouraviews.spo2.OuraSpo2Route() }
+                composable(Destination.OuraMethods.route) { com.noop.ouraviews.methods.OuraMethodsScreen() }
                 composable(Destination.Live.route) {
                     LiveScreen(
                         viewModel = viewModel,
@@ -858,9 +871,10 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 // full grouped destination list (was a pull-up sheet). A row pushes its destination so
                 // Android Back returns to More instead of skipping straight to Today.
                 composable(Destination.More.route) {
-                    MoreScreen(onNavigate = { nav.navigate(it) })
+                    MoreScreen(onNavigate = { nav.navigate(it) }, ringActive = ringActive)
                 }
             }
+            } // CompositionLocalProvider
         }
 
         // Quick-actions sheet, opened by the raised gold centre FAB. Each row routes to an
@@ -910,7 +924,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         ),
                         modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
                     )
-                    quickActions.forEach { action ->
+                    quickActions.filterNot { RingCapabilityGate.isHidden(it.route, ringActive) }.forEach { action ->
                         NavigationDrawerItem(
                             selected = false,
                             onClick = {
@@ -1030,7 +1044,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
 /** The full grouped destination list as a navigated page (the iOS More tab's twin). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MoreScreen(onNavigate: (String) -> Unit) {
+private fun MoreScreen(onNavigate: (String) -> Unit, ringActive: Boolean = false) {
     // S2 parity: each group's open/closed state, seeded from `defaultExpanded` (Insights + Body open,
     // Data + App collapsed). PERSISTED (#860 item 2): the user's open/closed choice must survive leaving
     // and re-entering the More page (and relaunch), not reset to the seed every visit. Backed by
@@ -1059,7 +1073,7 @@ private fun MoreScreen(onNavigate: (String) -> Unit) {
         // Mirror the iOS More page: each group is a tappable UPPERCASE overline header (with a disclosure
         // chevron) over a single grouped white NoopCard whose rows are tight (accent icon + title +
         // chevron) and separated by inset hairlines (NOT loose NavigationDrawerItems on the bare surface).
-        drawerGroups.forEach { group ->
+        RingCapabilityGate.visibleGroups(drawerGroups, ringActive).forEach { group ->
             val isOpen = expanded[group.header] ?: group.defaultExpanded
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 MoreGroupHeader(

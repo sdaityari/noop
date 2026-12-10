@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_alert_channel_name">Ring-Hinweise</string>
+    <string name="ring_alert_channel_desc">Lokale Hinweise zu deinem Ring: niedriger Akku, keine Synchronisierung, keine Nachtdaten und außer Reichweite.</string>
+    <string name="ring_alert_card_title">Ring-Hinweise</string>
+    <string name="ring_alert_card_blurb">Lokale Benachrichtigungen von diesem Telefon. Es wird nichts irgendwohin gesendet.</string>
+    <string name="ring_alert_low_battery_title">Ring-Akku niedrig</string>
+    <string name="ring_alert_low_battery_detail">Einmal benachrichtigen, wenn der Ring-Akku niedrig ist.</string>
+    <string name="ring_alert_low_battery_body">Dein Ring hat noch %1$d%%. Lade ihn bald auf.</string>
+    <string name="ring_alert_low_battery_stale_body">Dein Ring hatte %1$d%%, als er zuletzt gesehen wurde, vor %2$s. Lade ihn bald auf.</string>
+    <string name="ring_alert_no_sync_title">Ring nicht synchronisiert</string>
+    <string name="ring_alert_no_sync_detail">Benachrichtigen, wenn 24 Stunden lang nichts vom Ring kam.</string>
+    <string name="ring_alert_no_sync_body">Seit %1$s kam nichts von deinem Ring. Öffne NOOP in der Nähe des Rings, um zu synchronisieren.</string>
+    <string name="ring_alert_not_worn_title">Keine Nachtdaten</string>
+    <string name="ring_alert_not_worn_detail">Morgens benachrichtigen, wenn der Ring synchronisiert hat, aber nachts nichts aufgezeichnet wurde.</string>
+    <string name="ring_alert_not_worn_body">Dein Ring hat nachts nichts aufgezeichnet. Er wurde vielleicht nicht getragen oder ist noch nicht fertig synchronisiert.</string>
+    <string name="ring_alert_out_of_range_title">Ring außer Reichweite</string>
+    <string name="ring_alert_out_of_range_detail">Benachrichtigen, wenn der Ring %1$d Minuten lang getrennt bleibt.</string>
+    <string name="ring_alert_out_of_range_body">Dein Ring ist seit %1$d Minuten getrennt. Er ist vielleicht außer Reichweite oder Bluetooth ist aus.</string>
+</resources>

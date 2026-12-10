@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_est_badge">估算</string>
+    <string name="ring_est_badge_desc">在此手机上计算的估算值。点按查看方法。</string>
+    <string name="ring_methods_title">关于这些分数</string>
+    <string name="ring_methods_intro">戒指的每个分数都是在此手机上计算的估算值。没有外部参照可供核对，请用它来观察自己的趋势，而不是当作测量结果。</string>
+    <string name="ring_methods_data_title">使用的数据</string>
+    <string name="ring_methods_data_body">夜间心率、戒指自带的睡眠分期、皮肤温度、活动、电量和佩戴状态。戒指无法提供心率变异性、呼吸频率、步数和运动心率，这些数据从不估造。</string>
+    <string name="ring_methods_sleep_title">睡眠（估算）</string>
+    <string name="ring_methods_sleep_body">最多七项的加权平均：总睡眠与您的需求、效率、安稳度、REM 占比、深睡占比、入睡时间和作息规律。缺少数据的项会被略去。得出数字至少需要四项。睡眠分期来自戒指。</string>
+    <string name="ring_methods_temp_title">皮肤温度</string>
+    <string name="ring_methods_temp_body">今晚指尖平均温度减去最近 14 晚的中位数。需要 3 个此前的夜晚。它不作任何健康结论，只在同一枚戒指上与您自己比较。</string>
+    <string name="ring_methods_rhr_title">静息心率</string>
+    <string name="ring_methods_rhr_body">夜间心率中最低的 30 分钟，以 5 分钟中位数计算。如果不到一半的夜晚有数据，则不显示数值。</string>
+    <string name="ring_methods_act_title">活动（估算）</string>
+    <string name="ring_methods_act_body">活跃分钟来自戒指的活动以及高于储备 40% 的心率。负荷按心率区间对分钟加权。没有步数，且负荷无法与其他设备比较。</string>
+    <string name="ring_methods_ready_title">准备度（估算）</string>
+    <string name="ring_methods_ready_body">综合昨晚睡眠、睡眠平衡、静息心率、温度、近期活动负荷和作息规律，不含 HRV。它比任何基于 HRV 的分数都简单，不应与之比较。</string>
+    <string name="ring_methods_limits_title">已知局限</string>
+    <string name="ring_methods_limits_body">所有权重和曲线都是未经验证的方案。最初几晚会显示“正在建立基线”而不是数字。未同步的戒指可能看起来完全静止。戒指心率由心跳间期重建，覆盖可能不均匀。</string>
+    <string name="ring_methods_version">评分版本：%1$s</string>
+    <string name="ring_methods_full_doc">在线打开完整文档</string>
+    <string name="ring_methods_full_doc_note">仅在您点按时才在浏览器中打开 GitHub。NOOP 不发送任何数据。</string>
+    <string name="ring_methods_show_intro">重新显示欢迎介绍</string>
+</resources>

@@ -137,6 +137,8 @@ fun OuraSeriesChart(
         if (valueLabel != null && yRange != null) {
             Text(valueLabel(yRange.second), style = NoopType.footnote, color = Palette.textTertiary)
         }
+        // Split into runs once per series, not on every draw: pinch and drag redraw this canvas every frame.
+        val runs = remember(model.points, model.maxStep) { OuraSeries.segments(model.points, model.maxStep) }
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -176,7 +178,7 @@ fun OuraSeriesChart(
                 }
             } else {
                 val stroke = Stroke(width = 2.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                OuraSeries.segments(model.points, model.maxStep).forEach { run ->
+                runs.forEach { run ->
                     if (run.size == 1) {
                         drawCircle(color, radius = 2.5f, center = Offset(px(run[0].x), py(run[0].y!!)))
                     } else {

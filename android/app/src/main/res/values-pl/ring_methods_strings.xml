@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ring_est_badge">Szacunek</string>
+    <string name="ring_est_badge_desc">Szacunek obliczony na tym telefonie. Dotknij, aby zobaczyć jak.</string>
+    <string name="ring_methods_title">O tych wynikach</string>
+    <string name="ring_methods_intro">Każdy wynik dla Twojego pierścienia to szacunek obliczony na tym telefonie. Nie ma zewnętrznego odniesienia, z którym można go sprawdzić, więc używaj go do śledzenia własnych trendów, a nie jako pomiaru.</string>
+    <string name="ring_methods_data_title">Co jest używane</string>
+    <string name="ring_methods_data_body">Nocne tętno, własne fazy snu pierścienia, temperatura skóry, ruch, bateria i stan noszenia. Zmienność rytmu serca, częstość oddechów, liczba kroków i tętno podczas ćwiczeń nie są dostępne z pierścienia i nigdy nie są zgadywane.</string>
+    <string name="ring_methods_sleep_title">Sen (szac.)</string>
+    <string name="ring_methods_sleep_body">Średnia ważona do siedmiu składników: całkowity sen względem Twojej potrzeby, efektywność, spokój, udział REM, udział snu głębokiego, czas zasypiania i regularność. Składniki bez danych są pomijane. Liczba wymaga co najmniej czterech składników. Fazy pochodzą z pierścienia.</string>
+    <string name="ring_methods_temp_title">Temperatura skóry</string>
+    <string name="ring_methods_temp_body">Średnia temperatura palca tej nocy minus mediana z ostatnich 14 nocy. Wymaga 3 wcześniejszych nocy. Nie niesie wniosków zdrowotnych i porównuje Cię tylko z Tobą na tym samym pierścieniu.</string>
+    <string name="ring_methods_rhr_title">Tętno spoczynkowe</string>
+    <string name="ring_methods_rhr_body">Najniższy 30-minutowy odcinek nocnego tętna, w medianach 5-minutowych. Jeśli mniej niż połowa nocy ma dane, wartość nie jest pokazywana.</string>
+    <string name="ring_methods_act_title">Aktywność (szac.)</string>
+    <string name="ring_methods_act_body">Aktywne minuty pochodzą z ruchu pierścienia i z tętna powyżej 40% rezerwy. Obciążenie waży minuty według strefy tętna. Nie ma liczby kroków, a obciążenia nie da się porównać z innym urządzeniem.</string>
+    <string name="ring_methods_ready_title">Gotowość (szac.)</string>
+    <string name="ring_methods_ready_body">Sen z ostatniej nocy, bilans snu, tętno spoczynkowe, temperatura, niedawne obciążenie aktywnością i regularność, bez HRV. Jest prostsza niż każdy wynik oparty na HRV i nie należy jej z nimi porównywać.</string>
+    <string name="ring_methods_limits_title">Znane ograniczenia</string>
+    <string name="ring_methods_limits_body">Wszystkie wagi i krzywe to niezweryfikowane propozycje. Pierwsze noce pokazują Budowanie punktu odniesienia zamiast liczby. Niezsynchronizowany pierścień może wyglądać na zupełnie nieruchomy. Tętno jest odtwarzane z odstępów między uderzeniami, więc pokrycie bywa nierówne.</string>
+    <string name="ring_methods_version">Wersja obliczeń: %1$s</string>
+    <string name="ring_methods_full_doc">Otwórz pełny dokument online</string>
+    <string name="ring_methods_full_doc_note">Otwiera GitHub w przeglądarce tylko po dotknięciu. NOOP nic nie wysyła.</string>
+    <string name="ring_methods_show_intro">Pokaż ponownie powitalne wprowadzenie</string>
+</resources>
