@@ -82,6 +82,7 @@ fun OuraTodayRoute(
     onOpenActivity: () -> Unit = {},
     onOpenHeartRate: () -> Unit = {},
     onOpenTemperature: () -> Unit = {},
+    moreContent: @Composable () -> Unit = {},
     vm: OuraTodayViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -99,6 +100,7 @@ fun OuraTodayRoute(
         onOpenActivity = onOpenActivity,
         onOpenHeartRate = onOpenHeartRate,
         onOpenTemperature = onOpenTemperature,
+        moreContent = moreContent,
         tempUnit = UnitPrefs.temperature(context),
         nowMs = System.currentTimeMillis(),
     )
@@ -119,6 +121,7 @@ fun OuraTodayContent(
     onOpenActivity: () -> Unit = {},
     onOpenHeartRate: () -> Unit = {},
     onOpenTemperature: () -> Unit = {},
+    moreContent: @Composable () -> Unit = {},
 ) {
     val pull = rememberPullToRefreshState()
     LaunchedEffect(pull.isRefreshing) {
@@ -163,6 +166,7 @@ fun OuraTodayContent(
                     onOpenHeartRate = onOpenHeartRate,
                     onOpenTemperature = onOpenTemperature,
                     tempUnit = tempUnit,
+                    moreContent = moreContent,
                 )
             }
         }
@@ -264,6 +268,7 @@ private fun ReadyBlock(
     onOpenHeartRate: () -> Unit,
     onOpenTemperature: () -> Unit,
     tempUnit: TemperatureUnit,
+    moreContent: @Composable () -> Unit = {},
 ) {
     // Readiness is the default selection; the saved value is the ring's position so it survives rotation.
     var selectedIndex by rememberSaveable { mutableStateOf(TodayRingKind.READINESS.ordinal) }
@@ -303,6 +308,7 @@ private fun ReadyBlock(
         },
     )
     StatsRow(state.stats, tempUnit, onOpenHeartRate, onOpenTemperature)
+    moreContent()
     NotFromRingCard()
     Text(
         stringResource(R.string.oura_today_pull_hint),
