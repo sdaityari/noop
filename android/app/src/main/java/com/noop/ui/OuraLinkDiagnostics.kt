@@ -138,6 +138,14 @@ internal fun OuraLinkDiagnostics() {
                     Toast.LENGTH_SHORT,
                 ).show()
             }) { Text("Sync now", style = NoopType.subhead, color = Palette.accent) }
+            TextButton(onClick = {
+                val ok = OuraSyncNow.requestFullReread()
+                Toast.makeText(
+                    ctx,
+                    if (ok) "Re-read requested (about 15-20 min). The strap log says if it was declined." else "The ring is not connected",
+                    Toast.LENGTH_LONG,
+                ).show()
+            }) { Text("Re-read all", style = NoopType.subhead, color = Palette.accent) }
             TextButton(onClick = { shareRawCapture(ctx) }) {
                 Text("Share raw capture", style = NoopType.subhead, color = Palette.accent)
             }

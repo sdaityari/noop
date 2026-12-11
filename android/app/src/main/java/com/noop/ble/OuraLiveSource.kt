@@ -847,6 +847,26 @@ class OuraLiveSource(
     private var lastFetchWasProbe = false
     private val flushedPassRunnable = Runnable { fetchHistoryIfIdle() }
 
+    /**
+     * Diagnostics "Re-read full history": rewind the resume cursor to 0 and run a pass, so the ring serves its
+     * whole banked buffer again (about four 5-minute passes for a few days of data). A plain GetEvents read:
+     * it sends nothing that clears ring data, and every stored row is idempotent. Used to capture a night that
+     * an earlier pass already moved the cursor past. Declines (logs, returns false) unless the link is idle.
+     * Runs on the handler thread.
+     */
+    private fun rereadFullHistory(): Boolean {
+        val d = driver ?: return false
+        if (d.phase != OuraDriverPhase.Streaming) {
+            log("Oura: re-read full history declined - a pass is already running or the link is not streaming")
+            return false
+        }
+        log("Oura: re-read full history requested - cursor $historyCursor -> 0")
+        historyCursor = 0
+        OuraHistoryCursorStore.save(appContext, deviceId, 0)
+        handler.post { fetchHistoryIfIdle() }
+        return true
+    }
+
     private fun fetchHistoryIfIdle(): Unit = guardedCallback("history-fetch") {
         val d = driver ?: return@guardedCallback
         if (d.phase != OuraDriverPhase.Streaming) return@guardedCallback
@@ -1450,6 +1470,10 @@ class OuraLiveSource(
         cadence = OuraCadencePrefs.read(appContext)   // pick up Diagnostics changes at every connect
         liveHrDemand.register()                       // idempotent; released in stop()
         OuraSyncNow.register { handler.post { fetchHistoryIfIdle() } }
+        OuraSyncNow.registerFullReread {
+            handler.post { rereadFullHistory() }   // state is owned by the handler thread
+            true
+        }
         OuraLinkStats.record(OuraLinkEvent.CONNECT)
         log("Oura: connecting to ${device.address}")
         _linkPhase.value = LinkPhase.CONNECTING

@@ -65,6 +65,7 @@ reversible without a new build.
 | Log what the ring sends (tag histogram) | On | One `pass detail` line and one `tag histogram` line per history pass; a `undecoded tag 0x.. xN lengths=[..] sample=..` line for any record type NOOP produced nothing for. Read-only. |
 | Send flush_buffer before history reads | On | Current behaviour: flush before each pass, with a no-flush comparison pass at the first pass of a connect. Off: no flush and no comparison pass. Applies at the next pass. |
 | Capture raw ring records | Off | Appends the undecoded history frames (hex) to `diagnostics/oura-raw-<id>.jsonl`, same line shape as the Swift capture (`schema,deviceId,utc,iso,hex`). The GetProductInfo reply (ops 0x18/0x19, the ring serial) is never written. Share it with "Share raw capture". |
+| Re-read all | n/a | Rewinds the resume cursor to 0 and re-reads the ring's whole banked history (about 15-20 min, a few passes). A plain GetEvents read, no clear/flush of ring data beyond the Flush switch above; rows are idempotent. Use it with raw capture on to capture a night an earlier pass already moved past. |
 | Sync now | n/a | Asks the connected ring for a history pass (ignored if one is running). |
 
 Reading the log: `tag histogram - 0x50 x412 len14 ok | 0x6A x3 len20 UNDECODED` means the ring sent three
