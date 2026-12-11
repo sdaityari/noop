@@ -440,13 +440,47 @@ class OuraLiveSource(
     @Volatile
     private var intentionalDisconnect = false
     /**
-     * Consecutive involuntary reconnect attempts, feeding the capped-exponential [ReconnectBackoff] (3, 6,
-     * 12, 24, 48, 60s). Reset to 0 on a successful connect and on an explicit [connect] so a ring genuinely
-     * out of range doesn't hammer BLE. Twin of the WHOOP client's `failedReconnectAttempts` (which is
+     * Consecutive involuntary reconnect attempts, feeding the capped-exponential [OuraReconnectPolicy] (3, 6,
+     * 12, 24, 48, 96, 192, 300s by default). Reset to 0 once a link has stayed streaming for the stable window
+     * ([stableLinkRunnable]) and on an explicit [connect], so a ring genuinely out of range doesn't hammer BLE. Twin of the WHOOP client's `failedReconnectAttempts` (which is
      * `@Volatile` for exactly this reason: it's read/reset on the GATT-delivery thread and written on main).
      */
     @Volatile
     private var failedReconnectAttempts = 0
+
+    /**
+     * Every battery-relevant cadence knob (live-HR policy, history interval, reconnect backoff, cursor
+     * advance) in one documented object; see [OuraCadenceConfig]. Re-read from [OuraCadencePrefs] on each
+     * connect and each live-HR tick so a Settings > Diagnostics change applies without a restart.
+     */
+    @Volatile
+    private var cadence: OuraCadenceConfig = OuraCadencePrefs.read(appContext)
+
+    /** Whether the ring is CURRENTLY in daytime-HR mode because of this session. Twin of Swift's
+     *  `liveHRArmedThisSession`: a disable is only sent for a mode this session actually set. */
+    @Volatile
+    private var liveHrArmed = false
+
+    /** Supplies "is a NOOP screen on" to [OuraLiveHrPolicy]; registered on connect, released in [stop]. */
+    private val liveHrDemand = OuraLiveHrDemand(appContext) { foregrounded -> onLiveHrDemandChanged(foregrounded) }
+
+    /** When the last history pass began (null = none this process); gates the on-foreground sync. */
+    @Volatile
+    private var lastPassStartMs: Long? = null
+
+    /** The last drain stopped early (deadline / stall / interrupted) with data left: retry sooner than 3 h. */
+    @Volatile
+    private var lastDrainHadBacklog = false
+
+    /**
+     * Clears [failedReconnectAttempts] only once a link has stayed streaming for [OuraCadenceConfig.stableLinkMs].
+     * Resetting at the bare GATT connect (as this did before) let a ring that connects then drops every few
+     * seconds restart the backoff at 3 s forever - the reconnect storm the battery audit looked for.
+     */
+    private val stableLinkRunnable = Runnable {
+        if (failedReconnectAttempts != 0) log("Oura: link stable - reconnect backoff reset")
+        failedReconnectAttempts = 0
+    }
 
     /**
      * The pending auto-reconnect, held as a NAMED field (not an anonymous lambda) so [stop] can remove it
@@ -481,7 +515,7 @@ class OuraLiveSource(
         if (intentionalDisconnect) return
         if (reconnectAddress == null) return
         failedReconnectAttempts += 1
-        val delay = ReconnectBackoff.nextDelayMs(failedReconnectAttempts)
+        val delay = OuraReconnectPolicy.nextDelayMs(failedReconnectAttempts, cadence)
         log("Oura: reconnecting in ${delay / 1000}s (attempt $failedReconnectAttempts)")
         handler.removeCallbacks(reconnectRunnable)
         handler.postDelayed(reconnectRunnable, delay)
@@ -555,20 +589,78 @@ class OuraLiveSource(
     private val reengageRunnable = object : Runnable {
         override fun run() {
             val d = driver ?: return
-            if (d.phase == OuraDriverPhase.Streaming) {
-                for (cmd in d.reengageLiveHRCommands()) write(cmd)
-            }
+            liveHrTick(d)
             // Removal watchdog (#628): if the live-HR stream has gone silent past the grace window while we
             // keep re-engaging it, the ring came off the finger (there is no "removed" event). Downgrades
             // WORN -> OFF; the tracker never overrides CHARGING. Mirrors the iOS re-engage-tick watchdog.
-            lastLivePulseAt?.let { last ->
+            // Only while live HR is armed: with it off there is no stream whose silence could mean anything.
+            if (liveHrArmed) lastLivePulseAt?.let { last ->
                 if (System.currentTimeMillis() - last > wornPulseTimeoutMs) {
                     wearTracker.noteLivePulseTimeout()
                     publishWearState()
                 }
             }
-            // Reschedule only while a session is live; stop() clears reengageScheduled + removes callbacks.
-            if (reengageScheduled) handler.postDelayed(this, reengageIntervalMs)
+            // Reschedule only while a session is live AND something can still change: live HR is armed, or
+            // the screen is on (so demand may appear). With the screen dark and live HR off this stops
+            // ticking entirely; the screen/activity callbacks restart it. stop() clears reengageScheduled.
+            if (reengageScheduled && (liveHrArmed || liveHrDemand.screenOn)) {
+                handler.postDelayed(this, reengageIntervalMs)
+            } else {
+                reengageScheduled = false
+            }
+        }
+    }
+
+    /** Whether a NOOP screen needs live HR right now. The one predicate every gate below reads. */
+    private fun liveHrWantedNow(): Boolean = OuraLiveHrPolicy.wanted(
+        config = cadence,
+        screenOn = liveHrDemand.screenOn,
+        foregroundActivities = liveHrDemand.foregroundActivities,
+        backgroundedAtMs = liveHrDemand.backgroundedAtMs,
+        nowMs = System.currentTimeMillis(),
+    )
+
+    /**
+     * One live-HR decision: hold the ring in daytime-HR mode while a screen needs it, hand it back after.
+     * Acts only in [OuraDriverPhase.Streaming] (a history drain owns the link otherwise); the next tick
+     * retries. Nothing is sent when nothing needs to change - an idle connect writes no daytime-HR command.
+     */
+    private fun liveHrTick(d: OuraDriver) {
+        cadence = OuraCadencePrefs.read(appContext)
+        if (d.phase != OuraDriverPhase.Streaming) return
+        if (liveHrWantedNow()) {
+            if (!liveHrArmed) log("Oura: live HR on - NOOP is on screen")
+            for (cmd in d.reengageLiveHRCommands()) write(cmd)
+            liveHrArmed = true
+        } else if (liveHrArmed) {
+            log("Oura: live HR off - NOOP is not on screen (grace ${cadence.liveHrGraceMs / 1000}s elapsed)")
+            disableLiveHR()
+        }
+    }
+
+    /**
+     * Screen / foreground transition from [liveHrDemand]. Re-evaluates live HR at once (so opening the app
+     * starts it without waiting for the next tick) and, on a foreground, runs a history pass if the last one
+     * is old enough ([OuraSyncSchedule.shouldSyncOnForeground]).
+     */
+    private fun onLiveHrDemandChanged(foregrounded: Boolean) {
+        handler.post {
+            guardedCallback("live-hr-demand") {
+                val d = driver ?: return@guardedCallback
+                // Only a link that is up and past auth has anything to decide; a dropped or stopped session
+                // is handled by the reconnect path, never by a screen event.
+                if (d.phase != OuraDriverPhase.Streaming && d.phase != OuraDriverPhase.FetchingHistory) {
+                    return@guardedCallback
+                }
+                scheduleReengage()
+                liveHrTick(d)
+                if (foregrounded && d.phase == OuraDriverPhase.Streaming &&
+                    OuraSyncSchedule.shouldSyncOnForeground(System.currentTimeMillis(), lastPassStartMs, cadence)
+                ) {
+                    log("Oura: app opened - history sync (last pass was long enough ago)")
+                    fetchHistoryIfIdle()
+                }
+            }
         }
     }
 
@@ -599,14 +691,30 @@ class OuraLiveSource(
      * 900 -> 300 s at a marginal cost: while live HR is on the app already writes dhr_enable+dhr_subscribe
      * every 15 s (462 commands/h measured) against 21 commands/h for the whole history-fetch machinery.
      * Payload is unchanged — the same records, in smaller chunks. Swift twin: `historyFetchInterval`.
+     *
+     * 2026-12-10 UPDATE (battery audit, Ring 5): the 300 s cadence assumed live HR is always on and the
+     * drain is cheap. With the cursor stuck at 0 each pass re-read the same backlog until its 300 s
+     * deadline (84 force-stopped passes, 7.1 h of BLE in a 9.4 h window). The periodic pass is now
+     * [OuraCadenceConfig.historySyncIntervalMs] (default 3 h), or [OuraCadenceConfig.backlogRetryMs] while
+     * the last drain left data behind, plus one on connect and one when the app is opened. Live HR itself
+     * no longer depends on it: pushes are shown live; this only banks what the ring recorded.
      */
-    private val historyFetchIntervalMs = 300_000L
     private val historyFetchRunnable = object : Runnable {
         override fun run() {
             fetchHistoryIfIdle()
             // Reschedule only while a session is live; stop()/disconnect clears the flag + removes callbacks.
-            if (historyFetchScheduled) handler.postDelayed(this, historyFetchIntervalMs)
+            if (historyFetchScheduled) {
+                handler.postDelayed(this, OuraSyncSchedule.nextFetchDelayMs(cadence, lastDrainHadBacklog))
+            }
         }
+    }
+
+    /** Restart the periodic timer from NOW with the delay the last drain's outcome calls for. Called when a
+     *  pass ends, so an on-demand pass (connect, app opened) also moves the next periodic one out. */
+    private fun rearmHistoryFetch() {
+        if (!historyFetchScheduled) return
+        handler.removeCallbacks(historyFetchRunnable)
+        handler.postDelayed(historyFetchRunnable, OuraSyncSchedule.nextFetchDelayMs(cadence, lastDrainHadBacklog))
     }
 
     /**
@@ -734,6 +842,8 @@ class OuraLiveSource(
         // marks, and the stall/deadline guards.
         resumeCursorAtFetchStart = historyCursor
         drainStartedAtMs = System.currentTimeMillis()
+        lastPassStartMs = drainStartedAtMs
+        OuraLinkStats.record(OuraLinkEvent.SYNC_PASS)
         drain.reset()
         lastRequestCursor = historyCursor
         pendingContinuation = false
@@ -748,7 +858,7 @@ class OuraLiveSource(
     private fun scheduleHistoryFetch() {
         if (historyFetchScheduled) return
         historyFetchScheduled = true
-        handler.postDelayed(historyFetchRunnable, historyFetchIntervalMs)
+        handler.postDelayed(historyFetchRunnable, OuraSyncSchedule.nextFetchDelayMs(cadence, lastDrainHadBacklog))
     }
 
     private fun cancelHistoryFetch() {
@@ -831,6 +941,12 @@ class OuraLiveSource(
         // 2026-09-13) had the scheduler print "ring reboot detected - starting the honest full re-pull"
         // two lines after "not a reboot (#2097)" and burn a chained pass that only re-read the kept cursor.
         val rebootFullPullPending = commitResumeCursor(completed)
+        lastDrainHadBacklog = !completed || rebootFullPullPending
+        rearmHistoryFetch()
+        // One line per pass: cursor before/after and the link counters, so a log answers "is this looping?"
+        // and "how often did we connect/write?" without adb. Rare (once per pass), never per record.
+        log("Oura: history pass end - completed=$completed cursor $resumeCursorAtFetchStart -> $historyCursor " +
+            "backlog=$lastDrainHadBacklog | ${OuraLinkStats.logLine()}")
         advance(OuraTransition.HistoryCursorAdvanced(cursor = historyCursor, moreData = false))
         if (completed && lastFetchSkippedFlush) {
             lastFetchSkippedFlush = false
@@ -1294,6 +1410,9 @@ class OuraLiveSource(
 
     private fun connectToDevice(device: BluetoothDevice) {
         lastDevice = device   // remembered so a status-133 disconnect can auto-retry the same ring
+        cadence = OuraCadencePrefs.read(appContext)   // pick up Diagnostics changes at every connect
+        liveHrDemand.register()                       // idempotent; released in stop()
+        OuraLinkStats.record(OuraLinkEvent.CONNECT)
         log("Oura: connecting to ${device.address}")
         _linkPhase.value = LinkPhase.CONNECTING
         // Tear down any prior link first so we never run two GATTs for this source.
@@ -1396,6 +1515,7 @@ class OuraLiveSource(
         failedReconnectAttempts = 0
         handler.removeCallbacks(reconnectRunnable)
         handler.removeCallbacks(retry133Runnable)
+        handler.removeCallbacks(stableLinkRunnable)
         stopScan()
         pendingConnectAddress = null
         _linkPhase.value = LinkPhase.DISCONNECTED
@@ -1427,6 +1547,8 @@ class OuraLiveSource(
         // cases -- user disconnect, source switch, Bluetooth off -- and a process kill cannot be covered
         // at all, which is a transport limit rather than a gap in this fix.
         disableLiveHR()
+        liveHrArmed = false
+        liveHrDemand.unregister()   // no screen/foreground callbacks once the source is torn down
         driver?.stop()
         gatt?.let { runCatching { it.disconnect(); it.close() } }
         gatt = null
@@ -1489,6 +1611,7 @@ class OuraLiveSource(
             if (out.hr.isNotEmpty() || out.rr.isNotEmpty() || out.spo2.isNotEmpty() ||
                 out.skinTemp.isNotEmpty() || out.events.isNotEmpty() || out.battery.isNotEmpty()
             ) {
+                OuraLinkStats.record(OuraLinkEvent.DB_WRITE)
                 persist(out, deviceId)
             }
         }
@@ -1508,7 +1631,11 @@ class OuraLiveSource(
         // Batched by resolved second, exactly like the live path (#1072): a record's parked beats are
         // released as ONE persist so `ord` records their emission order instead of restarting at 0 per beat.
         val stamped = pendingAnchorEvents.map { (event, ringTimestamp) ->
-            event to (d.unixSeconds(forRingTimestamp = ringTimestamp)?.toInt() ?: now)
+            val anchored = d.unixSeconds(forRingTimestamp = ringTimestamp)
+            // A parked history sample that NOW resolves a real time advances the resume cursor; a wall-clock
+            // fallback never does, and neither does a parked IBI (it can be a live beat). Twin of Swift.
+            if (anchored != null && event !is OuraEvent.Ibi) noteStoredHistoryRingTime(ringTimestamp)
+            event to (anchored?.toInt() ?: now)
         }
         for ((ts, batch) in OuraStreamMapping.batched(stamped)) enqueue(batch, ts)
         pendingAnchorEvents.clear()
@@ -1561,13 +1688,18 @@ class OuraLiveSource(
                         log("Oura: WARNING connected with non-success status=$status")
                     }
                     retried133 = false   // a real connection clears the one-shot 133 retry guard
-                    failedReconnectAttempts = 0   // a real connection clears the reconnect backoff (#912)
+                    // The reconnect backoff is NOT cleared here any more (#912 did): a ring that connects and
+                    // then drops within seconds restarted the schedule at 3 s every time. It clears once the
+                    // link has stayed streaming for the stable window (see [stableLinkRunnable]).
                     log("Oura: connected (status=$status) - discovering services")
                     _linkPhase.value = LinkPhase.AUTHENTICATING   // link up; discovery + the nonce handshake follow
                     g.discoverServices()
                 }
                 BluetoothProfile.STATE_DISCONNECTED -> {
                     log("Oura: disconnected (status=$status)")
+                    OuraLinkStats.record(OuraLinkEvent.DISCONNECT)
+                    handler.removeCallbacks(stableLinkRunnable)   // an unstable link must not clear the backoff
+                    liveHrArmed = false                           // the ring leaves daytime-HR mode with the link
                     _linkPhase.value = LinkPhase.DISCONNECTED
                     loggedFirstHr = false   // a reconnect should log its first sample again
                     _batteryPct.value = null
@@ -1786,8 +1918,15 @@ class OuraLiveSource(
                     // The OK ack already persisted the key; nothing is left in flight.
                     _adoptPhase.value = AdoptPhase.Streaming
                     pendingInstallKey = null
-                    log("Oura: live HR enabled - streaming")
+                    // The driver ran its enable triplet only if `liveHRWanted` was set at auth, so that flag is
+                    // exactly "this session armed daytime HR". The tick keeps it armed while a screen needs it
+                    // and hands the ring back when none does.
+                    liveHrArmed = d.liveHRWanted
+                    log(if (liveHrArmed) "Oura: live HR enabled - streaming" else "Oura: streaming - live HR off (not needed)")
                     scheduleReengage()
+                    // Backoff resets only after the link proves stable, not at the bare GATT connect.
+                    handler.removeCallbacks(stableLinkRunnable)
+                    handler.postDelayed(stableLinkRunnable, cadence.stableLinkMs)
                     // SyncTime FIRST (s5.4, twin of Swift): sets the ring clock AND its 0x13 response
                     // carries the ring's current clock counter — the deterministic anchor that lets the
                     // whole drain below resolve real times without waiting for a lucky 0x42.
@@ -1906,6 +2045,11 @@ class OuraLiveSource(
     private fun disableLiveHR() {
         val d = driver ?: return
         if (d.phase != OuraDriverPhase.Streaming) return
+        // Nothing to hand back if this session never put the ring in daytime-HR mode: that write is itself a
+        // state change on the ring (and the point of a not-needed connect is to leave the ring's own night
+        // suite untouched). Twin of Swift's `liveHRArmedThisSession` guard.
+        if (!liveHrArmed) return
+        liveHrArmed = false
         write(OuraCommands.liveHRDisable())
         write(OuraCommands.liveHRUnsubscribe())
     }
@@ -1913,6 +2057,7 @@ class OuraLiveSource(
     /** Queue one built command for the ring's write characteristic (Write Without Response). It is sent
      *  when the previous write has completed; see [writeQueue]. */
     private fun write(cmd: OuraCommand) = guardedCallback("write") {
+        if (cmd.label.startsWith("dhr_")) OuraLinkStats.record(OuraLinkEvent.LIVE_HR_WRITE)
         writeQueue.enqueue(cmd)
     }
 
@@ -2064,6 +2209,19 @@ class OuraLiveSource(
             }
             is OuraDriver.SecureRouting.AuthStatus -> {
                 log("Oura: auth status = ${routing.status.name}")
+                if (routing.status == com.noop.oura.OuraAuthStatus.SUCCESS) {
+                    // Decide HERE, before the driver's next step, whether this connect arms daytime HR at all
+                    // (the driver reads the flag once, at auth success). Twin of Swift's `liveHRWanted` gate.
+                    // Not needed => the driver goes straight to Streaming ("authenticated, idle") and no
+                    // daytime-HR command is written; history, SyncTime and status reads run as before.
+                    cadence = OuraCadencePrefs.read(appContext)
+                    val wanted = liveHrWantedNow()
+                    d.liveHRWanted = wanted
+                    log(
+                        if (wanted) "Oura: auth OK - enabling live HR (mode=${cadence.liveHrMode.name.lowercase()})"
+                        else "Oura: auth OK - live HR not needed now (NOOP not on screen), daytime HR left untouched",
+                    )
+                }
                 advance(OuraTransition.AuthCompleted(routing.status))
             }
             OuraDriver.SecureRouting.EnableAck -> advance(OuraTransition.EnableAckReceived)
@@ -2448,7 +2606,27 @@ class OuraLiveSource(
      */
     private fun enqueueAnchoredOrPark(event: OuraEvent, ringTimestamp: Long, d: OuraDriver) {
         val ts = d.unixSeconds(forRingTimestamp = ringTimestamp)
-        if (ts != null) enqueue(listOf(event), ts.toInt()) else pendingAnchorEvents.add(event to ringTimestamp)
+        if (ts != null) {
+            enqueue(listOf(event), ts.toInt())
+            noteStoredHistoryRingTime(ringTimestamp)   // banked with a REAL anchored time -> cursor may advance
+        } else {
+            pendingAnchorEvents.add(event to ringTimestamp)
+        }
+    }
+
+    /**
+     * Feed an anchored, stored HISTORY sample's ring-time to the drain so the persisted resume cursor can
+     * advance past it. Twin of Swift `noteStoredHistoryRingTime`, which every history-only stream
+     * (temp/spo2/hrv/sleep-period/motion) calls. Until this existed on Android the ONLY caller was a
+     * hypnogram burst, so a drain that never reached a sleep record banked no progress: the 2026-12-10
+     * Ring 5 log shows 84 consecutive passes force-stopped at the 300 s deadline with `resume cursor
+     * unchanged 0`, each re-reading the same oldest records. Never called for IBI (it also arrives live, and
+     * a live beat advancing the cursor could skip un-drained backlog) or for a wall-clock fallback stamp.
+     * Switchable in Diagnostics ([OuraCadenceConfig.advanceCursorFromStoredSamples]).
+     */
+    private fun noteStoredHistoryRingTime(ringTimestamp: Long) {
+        if (!cadence.advanceCursorFromStoredSamples) return
+        drain.noteStoredRingTime(ringTimestamp, resumeCursorAtFetchStart)
     }
 
     private fun handleBattery(pct: Int) = guardedCallback("battery") {

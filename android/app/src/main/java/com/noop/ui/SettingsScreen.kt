@@ -3101,6 +3101,9 @@ fun SettingsScreen(
             blurb = "A read-only export of the decoded sensor streams NOOP already stores. Works on any strap. Nothing is written to your device, and nothing is uploaded.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // --- Oura ring link: counters + cadence switches (OuraLinkDiagnostics.kt) ---
+                OuraLinkDiagnostics()
+                SettingsRowDivider()
                 // --- Sleep staging (V2) — the DEFAULT engine after the 44-subject benchmark; toggle off to
                 //     fall back to V1. Every model. (V7 Pillar 3b) ---
                 Row(
