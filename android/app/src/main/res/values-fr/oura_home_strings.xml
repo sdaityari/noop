@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Redesigned Today: ring sections, Right now tiles and the stacked trends. -->
+<resources>
+    <string name="oura_home_collapsed">Replié</string>
+    <string name="oura_home_expanded">Déplié</string>
+    <string name="oura_home_kcal_caption">Estimation d\'après la fréquence cardiaque</string>
+    <string name="oura_home_kcal_unavailable">Estimation indisponible</string>
+    <string name="oura_home_live">En direct</string>
+    <string name="oura_home_no_sleep">Pas encore de données de sommeil de la bague. Les scores de sommeil apparaîtront une fois le sommeil de la nuit dernière synchronisé.</string>
+    <string name="oura_home_not_available">Indisponible</string>
+    <string name="oura_home_range_24h">24 h</string>
+    <string name="oura_home_range_30d">30 j</string>
+    <string name="oura_home_range_7d">7 j</string>
+    <string name="oura_home_right_now">En ce moment</string>
+    <string name="oura_home_skin_abs">Peau %1$s</string>
+    <string name="oura_home_spo2_off">Désactivé dans les Réglages</string>
+    <string name="oura_home_sync">Synchroniser</string>
+    <string name="oura_home_syncing">Synchronisation…</string>
+    <string name="oura_home_t_battery">Batterie de la bague</string>
+    <string name="oura_home_t_kcal">Calories aujourd\'hui (est.)</string>
+    <string name="oura_home_t_ring">Bague</string>
+    <string name="oura_home_t_sync">Dernière synchronisation</string>
+    <string name="oura_home_tr_longer">Valeur nocturne. Choisissez 7 j ou 30 j pour voir la tendance.</string>
+    <string name="oura_home_tr_none">Aucune donnée sur cette période</string>
+    <string name="oura_home_trends">Tendances</string>
+</resources>

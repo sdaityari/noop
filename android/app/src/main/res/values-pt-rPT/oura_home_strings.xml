@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Redesigned Today: ring sections, Right now tiles and the stacked trends. -->
+<resources>
+    <string name="oura_home_collapsed">Recolhido</string>
+    <string name="oura_home_expanded">Expandido</string>
+    <string name="oura_home_kcal_caption">Estimativa pela frequência cardíaca</string>
+    <string name="oura_home_kcal_unavailable">Estimativa indisponível</string>
+    <string name="oura_home_live">Em direto</string>
+    <string name="oura_home_no_sleep">Ainda sem dados de sono do anel. As pontuações de sono aparecem quando o sono da noite passada for sincronizado.</string>
+    <string name="oura_home_not_available">Indisponível</string>
+    <string name="oura_home_range_24h">24 h</string>
+    <string name="oura_home_range_30d">30 d</string>
+    <string name="oura_home_range_7d">7 d</string>
+    <string name="oura_home_right_now">Agora mesmo</string>
+    <string name="oura_home_skin_abs">Pele %1$s</string>
+    <string name="oura_home_spo2_off">Desativado nas Definições</string>
+    <string name="oura_home_sync">Sincronizar</string>
+    <string name="oura_home_syncing">A sincronizar…</string>
+    <string name="oura_home_t_battery">Bateria do anel</string>
+    <string name="oura_home_t_kcal">Calorias hoje (est.)</string>
+    <string name="oura_home_t_ring">Anel</string>
+    <string name="oura_home_t_sync">Última sincronização</string>
+    <string name="oura_home_tr_longer">Valor noturno. Escolha 7 d ou 30 d para ver a tendência.</string>
+    <string name="oura_home_tr_none">Sem dados neste intervalo</string>
+    <string name="oura_home_trends">Tendências</string>
+</resources>

@@ -1,0 +1,130 @@
+package com.noop.ouraviews.home
+
+import android.app.Application
+import androidx.lifecycle.viewModelScope
+import com.noop.ouraviews.common.OuraDay
+import com.noop.ouraviews.common.OuraDayViewModel
+import com.noop.ouraviews.common.OuraRingReader
+import com.noop.ouraviews.trends.OuraTrendLoad
+import com.noop.ouraviews.trends.OuraTrendSeries
+import com.noop.ouraviews.trends.OuraTrendsLoader
+import com.noop.ui.NoopPrefs
+import com.noop.ui.ProfileStore
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+
+/**
+ * State holder for the "Right now" tiles and the trend stack on Today. Reads through the existing
+ * repository only: no new query, table or migration, and nothing here opens a connection or sends a command.
+ *
+ * The per-day series is the Trends screen's own loader, so the two cannot disagree. It scores 90 days, so
+ * the result is kept for [TREND_TTL_SEC] and reused across resumes; a pull-to-sync forces a fresh one.
+ * Picking a range never reloads: it only re-filters what is already in memory.
+ */
+class OuraHomeViewModel(app: Application) : OuraDayViewModel(app) {
+
+    private val range = MutableStateFlow(HomeRange.D7)
+    private val forceTrends = AtomicBoolean(false)
+
+    private class CachedSeries(
+        val deviceId: String,
+        val dayStartTs: Long,
+        val loadedAtSec: Long,
+        val series: OuraTrendSeries,
+    )
+
+    private var cached: CachedSeries? = null
+
+    fun selectRange(value: HomeRange) {
+        range.value = value
+    }
+
+    /** Re-read on resume; [force] also drops the cached 90-day series (pull-to-sync). */
+    fun refreshHome(force: Boolean = false) {
+        if (force) forceTrends.set(true)
+        refresh()
+    }
+
+    private val series: StateFlow<OuraTrendLoad> = screenState(
+        loading = OuraTrendLoad.Loading,
+        extra = MutableStateFlow(Unit),
+        failed = { OuraTrendLoad.Failed },
+        withChip = { s, _ -> s },
+    ) { reader, day, _ -> OuraTrendLoad.Ready(trendSeries(reader, day)) }
+
+    private val extras: StateFlow<HomeExtrasLoad> = screenState(
+        loading = HomeExtrasLoad.Loading,
+        extra = MutableStateFlow(Unit),
+        failed = { HomeExtrasLoad.Failed },
+        withChip = { s, _ -> s },
+    ) { reader, day, _ -> HomeExtrasLoad.Ready(readExtras(reader, day)) }
+
+    /**
+     * Heart rate from the connected ring, only while its live stream is running. Observed, never requested:
+     * this ViewModel does not start or stop the stream.
+     */
+    private val liveBpm: StateFlow<Int?> = noop.ble.state
+        .map { s -> if (s.streamingLiveHR) s.heartRate?.takeIf { it > 0 } else null }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val spo2On: StateFlow<Boolean> = NoopPrefs.spo2CandidateDisplayFlow(app)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, NoopPrefs.spo2CandidateDisplay(app))
+
+    /** What the tiles and trends render. */
+    val state: StateFlow<OuraHomeUiState> = combine(series, extras, range, spo2On, liveBpm) { s, e, r, on, live ->
+        OuraHomeMapper.build(OuraHomeInputs(range = r, spo2On = on, liveBpm = live, series = s, extras = e))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OuraHomeUiState.Loading)
+
+    private fun deviceId(): String = noop.sourceCoordinator.activeDeviceId.value ?: noop.activeDeviceId
+
+    private suspend fun trendSeries(reader: OuraRingReader, day: OuraDay): OuraTrendSeries {
+        val id = deviceId()
+        val force = forceTrends.get()
+        cached
+            ?.takeIf { !force && it.deviceId == id && it.dayStartTs == day.startTs && day.nowSec - it.loadedAtSec < TREND_TTL_SEC }
+            ?.let { return it.series }
+        val loaded = OuraTrendsLoader.load(
+            reader = reader,
+            repo = noop.repository,
+            deviceId = id,
+            days = days,
+            day = day,
+            maxHrBpm = ProfileStore.from(getApplication()).hrMax.toDouble(),
+        )
+        cached = CachedSeries(id, day.startTs, day.nowSec, loaded)
+        // Cleared only after a successful load, so a load that was cancelled mid-way does not lose the request.
+        if (force) forceTrends.compareAndSet(true, false)
+        return loaded
+    }
+
+    private suspend fun readExtras(reader: OuraRingReader, day: OuraDay): HomeExtras {
+        val id = deviceId()
+        val now = day.nowSec
+        val monthAgo = now - HomeRange.D30.seconds
+        val daily = reader.daily(monthAgo, now)
+        return HomeExtras(
+            nowSec = now,
+            todayKey = days.key(day.startTs),
+            hr24 = reader.hr(now - HomeRange.H24.seconds, now).map { it.ts to it.bpm },
+            battery = noop.repository.batterySamples(id, monthAgo, now, limit = BATTERY_LIMIT)
+                .mapNotNull { row -> row.soc?.let { row.ts to it.roundToInt().coerceIn(0, 100) } },
+            kcalByDay = daily.activeKcalByDay,
+            skinTempByDay = daily.skinTempByDay,
+            lastHr = noop.repository.latestHr(id)?.let { it.ts to it.bpm },
+        )
+    }
+
+    private companion object {
+        /** How long a scored 90-day series is reused before a resume rebuilds it. */
+        const val TREND_TTL_SEC = 600L
+        const val BATTERY_LIMIT = 60_000
+    }
+}

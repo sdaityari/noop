@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Redesigned Today: ring sections, Right now tiles and the stacked trends. -->
+<resources>
+    <string name="oura_home_collapsed">Collapsed</string>
+    <string name="oura_home_expanded">Expanded</string>
+    <string name="oura_home_kcal_caption">HR-based estimate</string>
+    <string name="oura_home_kcal_unavailable">Estimate unavailable</string>
+    <string name="oura_home_live">Live</string>
+    <string name="oura_home_no_sleep">No sleep data from the ring yet. Sleep scores appear once last night\'s sleep has synced.</string>
+    <string name="oura_home_not_available">Not available</string>
+    <string name="oura_home_range_24h">24h</string>
+    <string name="oura_home_range_30d">30d</string>
+    <string name="oura_home_range_7d">7d</string>
+    <string name="oura_home_right_now">Right now</string>
+    <string name="oura_home_skin_abs">Skin %1$s</string>
+    <string name="oura_home_spo2_off">Off in Settings</string>
+    <string name="oura_home_sync">Sync</string>
+    <string name="oura_home_syncing">Syncing…</string>
+    <string name="oura_home_t_battery">Ring battery</string>
+    <string name="oura_home_t_kcal">Calories today (est.)</string>
+    <string name="oura_home_t_ring">Ring</string>
+    <string name="oura_home_t_sync">Last sync</string>
+    <string name="oura_home_tr_longer">Nightly value. Pick 7d or 30d to see the trend.</string>
+    <string name="oura_home_tr_none">No data in this range</string>
+    <string name="oura_home_trends">Trends</string>
+</resources>

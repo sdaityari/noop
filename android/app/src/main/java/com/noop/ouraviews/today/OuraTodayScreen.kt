@@ -58,6 +58,10 @@ import com.noop.ui.Overline
 import com.noop.ui.Palette
 import com.noop.ui.ScreenScaffold
 import com.noop.ui.StatTile
+import com.noop.ouraviews.home.HomeRange
+import com.noop.ouraviews.home.OuraHomeBlock
+import com.noop.ouraviews.home.OuraHomeUiState
+import com.noop.ouraviews.home.OuraHomeViewModel
 import com.noop.ui.TemperatureUnit
 import com.noop.ui.UnitFormatter
 import com.noop.ui.UnitPrefs
@@ -83,18 +87,26 @@ fun OuraTodayRoute(
     onOpenTemperature: () -> Unit = {},
     moreContent: @Composable () -> Unit = {},
     vm: OuraTodayViewModel = viewModel(),
+    homeVm: OuraHomeViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val home by homeVm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LifecycleResumeEffect(vm) {
         vm.refresh()
+        homeVm.refreshHome()
         onPauseOrDispose { }
     }
     OuraTodayContent(
         state = state,
         onOpenFindRing = onOpenFindRing,
         onOpenSleep = onOpenSleep,
-        onPullToSync = vm::pullToSync,
+        onPullToSync = {
+            vm.pullToSync()
+            homeVm.refreshHome(force = true)
+        },
+        home = home,
+        onSelectRange = homeVm::selectRange,
         onOpenReadiness = onOpenReadiness,
         onOpenActivity = onOpenActivity,
         onOpenHeartRate = onOpenHeartRate,
@@ -121,6 +133,9 @@ fun OuraTodayContent(
     onOpenHeartRate: () -> Unit = {},
     onOpenTemperature: () -> Unit = {},
     moreContent: @Composable () -> Unit = {},
+    home: OuraHomeUiState = OuraHomeUiState.Loading,
+    onSelectRange: (HomeRange) -> Unit = {},
+    initialOpen: TodayRingKind? = null,
 ) {
     val pull = rememberPullToRefreshState()
     LaunchedEffect(pull.isRefreshing) {
@@ -157,20 +172,13 @@ fun OuraTodayContent(
                         title = stringResource(R.string.oura_today_no_data_title),
                         body = stringResource(R.string.oura_today_no_data_body),
                     )
-                    NotFromRingCard()
-                    TodayFooter(state.configVersion)
+                    // Heart rate, battery and the rest can arrive before any score, so the tiles still show.
+                    OuraHomeBlock(state, home, tempUnit, nowMs, onSelectRange, onPullToSync, onOpenFindRing, onOpenSleep,
+                        onOpenReadiness, onOpenActivity, onOpenHeartRate, onOpenTemperature, moreContent, initialOpen)
                 }
 
-                OuraTodayStatus.READY -> ReadyBlock(
-                    state = state,
-                    onOpenSleep = onOpenSleep,
-                    onOpenReadiness = onOpenReadiness,
-                    onOpenActivity = onOpenActivity,
-                    onOpenHeartRate = onOpenHeartRate,
-                    onOpenTemperature = onOpenTemperature,
-                    tempUnit = tempUnit,
-                    moreContent = moreContent,
-                )
+                OuraTodayStatus.READY -> OuraHomeBlock(state, home, tempUnit, nowMs, onSelectRange, onPullToSync, onOpenFindRing,
+                    onOpenSleep, onOpenReadiness, onOpenActivity, onOpenHeartRate, onOpenTemperature, moreContent, initialOpen)
             }
         }
         // Compose the indicator only while a pull is in progress, as the original Today does, so an idle
@@ -227,7 +235,7 @@ private fun StatusChip(text: String) {
 }
 
 @Composable
-private fun batteryText(ring: RingStatusUi): String {
+internal fun batteryText(ring: RingStatusUi): String {
     val pct = ring.batteryPct ?: return stringResource(R.string.oura_today_battery_unknown)
     return if (ring.batteryIsLive) {
         stringResource(R.string.oura_today_battery, pct)
@@ -237,7 +245,7 @@ private fun batteryText(ring: RingStatusUi): String {
 }
 
 @Composable
-private fun wearText(wear: RingWearUi): String = when (wear) {
+internal fun wearText(wear: RingWearUi): String = when (wear) {
     RingWearUi.WORN -> stringResource(R.string.oura_today_wear_worn)
     RingWearUi.OFF -> stringResource(R.string.oura_today_wear_off)
     RingWearUi.CHARGING -> stringResource(R.string.oura_today_charging)
@@ -245,7 +253,7 @@ private fun wearText(wear: RingWearUi): String = when (wear) {
 }
 
 @Composable
-private fun linkText(link: RingLinkUi): String = when (link) {
+internal fun linkText(link: RingLinkUi): String = when (link) {
     RingLinkUi.CONNECTED -> stringResource(R.string.oura_today_link_connected)
     RingLinkUi.CONNECTING -> stringResource(R.string.oura_today_link_connecting)
     RingLinkUi.DISCONNECTED -> stringResource(R.string.oura_today_link_disconnected)
@@ -262,186 +270,23 @@ private fun lastDataText(lastDataTs: Long?, nowMs: Long): String {
 
 // MARK: - Ready: rings, contributors, key stats
 
-@Composable
-private fun ReadyBlock(
-    state: OuraTodayUiState,
-    onOpenSleep: () -> Unit,
-    onOpenReadiness: () -> Unit,
-    onOpenActivity: () -> Unit,
-    onOpenHeartRate: () -> Unit,
-    onOpenTemperature: () -> Unit,
-    tempUnit: TemperatureUnit,
-    moreContent: @Composable () -> Unit = {},
-) {
-    // Readiness is the default selection; the saved value is the ring's position so it survives rotation.
-    var selectedIndex by rememberSaveable { mutableStateOf(TodayRingKind.READINESS.ordinal) }
-    var showEstimateInfo by rememberSaveable { mutableStateOf(false) }
-    val selected = TodayRingKind.entries[selectedIndex.coerceIn(0, TodayRingKind.entries.lastIndex)]
-
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Overline(stringResource(R.string.oura_today_scores_title), modifier = Modifier.weight(1f))
-        IconButton(onClick = { showEstimateInfo = true }) {
-            Icon(
-                Icons.Outlined.Info,
-                contentDescription = stringResource(R.string.oura_today_est_info_desc),
-                tint = Palette.textSecondary,
-            )
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
-        state.rings.forEach { ring ->
-            RingTile(
-                ring = ring,
-                selected = ring.kind == selected,
-                onClick = { selectedIndex = ring.kind.ordinal },
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-
-    ContributorsCard(
-        state = state,
-        kind = selected,
-        onOpenDetails = {
-            when (selected) {
-                TodayRingKind.SLEEP -> onOpenSleep()
-                TodayRingKind.READINESS -> onOpenReadiness()
-                TodayRingKind.ACTIVITY -> onOpenActivity()
-            }
-        },
-    )
-    StatsRow(state.stats, tempUnit, onOpenHeartRate, onOpenTemperature)
-    moreContent()
-    NotFromRingCard()
-    Text(
-        stringResource(R.string.oura_today_pull_hint),
-        style = NoopType.footnote,
-        color = Palette.textTertiary,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    TodayFooter(state.configVersion)
-
-    if (showEstimateInfo) {
-        AlertDialog(
-            onDismissRequest = { showEstimateInfo = false },
-            title = { Text(stringResource(R.string.oura_today_est_title)) },
-            text = { Text(stringResource(R.string.oura_today_est_body)) },
-            confirmButton = {
-                TextButton(onClick = { showEstimateInfo = false }) { Text(stringResource(R.string.oura_today_ok)) }
-            },
-            dismissButton = com.noop.ouraviews.common.LocalOpenOuraMethods.current?.let { openMethods ->
-                {
-                    TextButton(onClick = { showEstimateInfo = false; openMethods() }) {
-                        Text(stringResource(R.string.ring_onb_methods))
-                    }
-                }
-            },
-        )
-    }
-}
-
 @StringRes
-private fun ringNameRes(kind: TodayRingKind): Int = when (kind) {
+internal fun ringNameRes(kind: TodayRingKind): Int = when (kind) {
     TodayRingKind.SLEEP -> R.string.oura_today_ring_sleep
     TodayRingKind.READINESS -> R.string.oura_today_ring_readiness
     TodayRingKind.ACTIVITY -> R.string.oura_today_ring_activity
 }
 
-private fun ringColor(kind: TodayRingKind): Color = when (kind) {
+internal fun ringColor(kind: TodayRingKind): Color = when (kind) {
     TodayRingKind.SLEEP -> Palette.restColor
     TodayRingKind.READINESS -> Palette.accent
     TodayRingKind.ACTIVITY -> Palette.effortColor
 }
 
-@Composable
-private fun RingTile(ring: TodayRingUi, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val name = stringResource(ringNameRes(ring.kind))
-    val value = ring.value
-    val description = if (value != null) {
-        stringResource(R.string.oura_today_ring_desc, name, value)
-    } else {
-        stringResource(R.string.oura_today_ring_desc_none, name)
-    }
-    val caption = when {
-        ring.state == OuraScoreState.BUILDING_BASELINE ->
-            stringResource(R.string.oura_today_ring_building, ring.availableInputs, ring.requiredInputs)
-        value == null -> stringResource(R.string.oura_today_ring_no_data)
-        ring.bandLabel != null -> ring.bandLabel
-        ring.kind == TodayRingKind.ACTIVITY -> stringResource(R.string.oura_today_ring_effort)
-        else -> ""
-    }
-    NoopCard(
-        modifier = modifier
-            .clip(RoundedCornerShape(Metrics.cardRadius))
-            .semantics { contentDescription = description }
-            .clickable(role = Role.Button, onClick = onClick),
-        padding = Metrics.space8,
-        tint = if (selected) ringColor(ring.kind) else null,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Metrics.space6),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                GlowRing(
-                    fraction = (value ?: 0) / 100f,
-                    value = (value ?: 0).toDouble(),
-                    color = ringColor(ring.kind),
-                    diameter = 88.dp,
-                    lineWidth = 8.dp,
-                    showsLabel = value != null,
-                )
-                if (value == null) Text("—", style = NoopType.number(28f), color = Palette.textTertiary)
-            }
-            Text(name, style = NoopType.footnote, color = Palette.textPrimary)
-            if (caption.isNotEmpty()) Text(caption, style = NoopType.footnote, color = Palette.textTertiary)
-        }
-    }
-}
-
 // MARK: - Contributors for the selected ring
 
 @Composable
-private fun ContributorsCard(state: OuraTodayUiState, kind: TodayRingKind, onOpenDetails: () -> Unit) {
-    val title = when (kind) {
-        TodayRingKind.SLEEP -> stringResource(R.string.oura_today_contrib_sleep)
-        TodayRingKind.READINESS -> stringResource(R.string.oura_today_contrib_readiness)
-        TodayRingKind.ACTIVITY -> stringResource(R.string.oura_today_contrib_activity)
-    }
-    val ring = state.ring(kind)
-    NoopCard {
-        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
-            Overline(title)
-            when (kind) {
-                TodayRingKind.SLEEP -> ContributorRows(state.sleepContributors, Palette.restColor, ring)
-                TodayRingKind.READINESS -> {
-                    ContributorRows(state.readinessContributors, Palette.accent, ring)
-                    state.readinessConfidence?.let {
-                        Text(
-                            stringResource(R.string.oura_today_confidence, it),
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
-                        )
-                    }
-                }
-                TodayRingKind.ACTIVITY -> ActivityRows(state.activityFacts)
-            }
-            Text(
-                stringResource(R.string.oura_today_details),
-                style = NoopType.subhead,
-                color = Palette.accent,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(Metrics.cornerXs))
-                    .clickable(role = Role.Button, onClick = onOpenDetails)
-                    .padding(vertical = Metrics.space6),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ContributorRows(rows: List<ContributorUi>, barColor: Color, ring: TodayRingUi?) {
+internal fun ContributorRows(rows: List<ContributorUi>, barColor: Color, ring: TodayRingUi?) {
     if (rows.isEmpty()) {
         val text = if (ring != null && ring.state == OuraScoreState.BUILDING_BASELINE) {
             stringResource(R.string.oura_today_ring_building, ring.availableInputs, ring.requiredInputs)
@@ -509,7 +354,7 @@ private fun contributorValue(c: ContributorUi): String = when {
 }
 
 @Composable
-private fun ActivityRows(facts: List<ActivityFactUi>) {
+internal fun ActivityRows(facts: List<ActivityFactUi>) {
     facts.forEach { f ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -553,49 +398,11 @@ private fun activityFactValue(f: ActivityFactUi): String {
 // MARK: - Key stats
 
 @Composable
-private fun StatsRow(
-    stats: TodayStatsUi?,
-    tempUnit: TemperatureUnit,
-    onOpenHeartRate: () -> Unit,
-    onOpenTemperature: () -> Unit,
-) {
-    if (stats == null) return
-    val none = "—"
-    val lowest = stats.lowestBpm?.let { stringResource(R.string.oura_today_bpm, it) } ?: none
-    val asleep = stats.timeAsleepMin?.let { durationText(it) } ?: none
-    val dev = stats.tempDeviationC
-    val temp = if (dev != null) signed(UnitFormatter.temperatureDeltaFromCelsius(abs(dev), tempUnit), dev) else none
-    val tempCaption = if (stats.tempState == OuraScoreState.BUILDING_BASELINE) {
-        stringResource(R.string.oura_today_temp_building, stats.tempBaselineNights, stats.tempNightsNeeded)
-    } else {
-        null
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
-        StatTile(
-            stringResource(R.string.oura_today_stat_lowest),
-            lowest,
-            Modifier.weight(1f)
-                .clip(RoundedCornerShape(Metrics.cardRadius))
-                .clickable(role = Role.Button, onClick = onOpenHeartRate),
-        )
-        StatTile(
-            stringResource(R.string.oura_today_stat_temp),
-            temp,
-            Modifier.weight(1f)
-                .clip(RoundedCornerShape(Metrics.cardRadius))
-                .clickable(role = Role.Button, onClick = onOpenTemperature),
-            caption = tempCaption,
-        )
-        StatTile(stringResource(R.string.oura_today_stat_asleep), asleep, Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun durationText(totalMin: Int): String =
+internal fun durationText(totalMin: Int): String =
     stringResource(R.string.oura_today_duration, totalMin / 60, totalMin % 60)
 
 /** Prefix the sign of the underlying deviation onto an already-formatted magnitude. */
-private fun signed(magnitude: String, deviation: Double): String = when {
+internal fun signed(magnitude: String, deviation: Double): String = when {
     deviation > 0.0 -> "+$magnitude"
     deviation < 0.0 -> "−$magnitude"
     else -> magnitude
@@ -604,7 +411,7 @@ private fun signed(magnitude: String, deviation: Double): String = when {
 // MARK: - Not from ring + footer
 
 @Composable
-private fun NotFromRingCard() {
+internal fun NotFromRingCard() {
     NoopCard {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
             Overline(stringResource(R.string.oura_sleep_nfr_title))
@@ -627,7 +434,7 @@ private fun NotFromRingRow(name: String, reason: String) {
 }
 
 @Composable
-private fun TodayFooter(configVersion: String) {
+internal fun TodayFooter(configVersion: String) {
     val base = stringResource(R.string.oura_sleep_footer)
     Text(
         if (configVersion.isBlank()) base else "$base $configVersion",
