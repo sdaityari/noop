@@ -45,6 +45,8 @@ data class OuraSleepInputs(
     val dayKeyOf: (Long) -> String,
     /** Display label for a night's date, given its wake timestamp. */
     val dateLabelOf: (Long) -> String,
+    /** Sessions stored in the window BEFORE the minimum-length filter; null when the caller did not count. */
+    val rawSessionCount: Int? = null,
 )
 
 object OuraSleepMapper {
@@ -72,7 +74,12 @@ object OuraSleepMapper {
     fun build(inputs: OuraSleepInputs): OuraSleepUiState {
         val nights = inputs.nights
         if (nights.isEmpty()) {
-            return noRingData(NightSelectorUi("", 0, canGoOlder = false, canGoNewer = false, nightCount = 0))
+            val reason = if ((inputs.rawSessionCount ?: 0) > 0) {
+                OuraSleepEmptyReason.NO_USABLE_STAGES
+            } else {
+                OuraSleepEmptyReason.NO_SESSION
+            }
+            return noRingData(NightSelectorUi("", 0, canGoOlder = false, canGoNewer = false, nightCount = 0), reason)
         }
         val idx = inputs.selectedOffset.coerceIn(0, nights.lastIndex)
         val night = nights[idx]
@@ -223,9 +230,13 @@ object OuraSleepMapper {
         weightPercent = (c.weight * 100.0).roundToInt(),
     )
 
-    private fun noRingData(selector: NightSelectorUi) = OuraSleepUiState(
+    private fun noRingData(
+        selector: NightSelectorUi,
+        reason: OuraSleepEmptyReason = OuraSleepEmptyReason.NO_SESSION,
+    ) = OuraSleepUiState(
         status = OuraSleepStatus.NO_RING_DATA,
         selector = selector,
         score = null,
+        emptyReason = reason,
     )
 }

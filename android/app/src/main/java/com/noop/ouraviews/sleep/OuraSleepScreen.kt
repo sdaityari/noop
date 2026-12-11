@@ -140,9 +140,17 @@ fun OuraSleepContent(
 
             OuraSleepStatus.NO_RING_DATA -> {
                 if (sel.nightCount > 0) NightSelector(sel, onOlderNight, onNewerNight)
+                val (emptyTitle, emptyBody) = when (state.emptyReason) {
+                    OuraSleepEmptyReason.NO_SESSION ->
+                        R.string.oura_sleep_no_data_title to R.string.oura_sleep_no_data_body
+                    OuraSleepEmptyReason.READ_FAILED ->
+                        R.string.oura_sleep_read_failed_title to R.string.oura_sleep_read_failed_body
+                    OuraSleepEmptyReason.NO_USABLE_STAGES ->
+                        R.string.oura_sleep_no_stages_title to R.string.oura_sleep_no_stages_body
+                }
                 DataPendingNote(
-                    title = stringResource(R.string.oura_sleep_no_data_title),
-                    body = stringResource(R.string.oura_sleep_no_data_body),
+                    title = stringResource(emptyTitle),
+                    body = stringResource(emptyBody),
                 )
                 NotFromRingCard()
                 EstimateFooter(state.configVersion)

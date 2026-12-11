@@ -2958,6 +2958,10 @@
     <string name="oura_sleep_ring_desc_none">Sleep score not available yet</string>
     <string name="oura_sleep_no_data_title">No ring data for this night</string>
     <string name="oura_sleep_no_data_body">Sync your ring, or pick another night with the arrows or a swipe.</string>
+    <string name="oura_sleep_read_failed_title">Couldn\'t read your sleep</string>
+    <string name="oura_sleep_read_failed_body">Reading the stored nights failed, so the data may still be on this phone. Reopen this screen; if it keeps happening, share the strap log from Settings.</string>
+    <string name="oura_sleep_no_stages_title">No full night recorded yet</string>
+    <string name="oura_sleep_no_stages_body">Sleep is stored for this ring, but none of it is long enough to show as a night. The ring writes its own sleep record only while it is worn and not held in live heart-rate mode.</string>
     <string name="oura_sleep_partial_title">Partial night</string>
     <string name="oura_sleep_partial_short">The ring recorded only part of the night, so these figures cover what it captured.</string>
     <string name="oura_sleep_partial_sparse">The ring\'s sleep staging was sparse, so REM and deep are not scored.</string>

@@ -102,6 +102,7 @@ class OuraSleepViewModel internal constructor(
                 utcOffsetSec = night?.let { zone.getOffset(it.endTs * 1000L) / 1000 } ?: (zone.rawOffset / 1000),
                 dayKeyOf = dayKeyOf,
                 dateLabelOf = ::dateLabel,
+                rawSessionCount = sessions.size,
             ),
         )
     } catch (e: CancellationException) {
@@ -113,6 +114,7 @@ class OuraSleepViewModel internal constructor(
             status = OuraSleepStatus.NO_RING_DATA,
             selector = NightSelectorUi("", 0, canGoOlder = false, canGoNewer = false, nightCount = 0),
             score = null,
+            emptyReason = OuraSleepEmptyReason.READ_FAILED,
         )
     }
 

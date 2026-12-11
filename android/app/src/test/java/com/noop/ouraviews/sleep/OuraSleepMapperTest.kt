@@ -256,4 +256,32 @@ class OuraSleepMapperTest {
         assertNull(t.deviationC)
         assertNull(t.tonightC)
     }
+    // MARK: - empty reasons
+
+    @Test
+    fun noSessionsAtAll_isNoSession() {
+        val s = OuraSleepMapper.build(inputs(emptyList()).copy(rawSessionCount = 0))
+        assertEquals(OuraSleepStatus.NO_RING_DATA, s.status)
+        assertEquals(OuraSleepEmptyReason.NO_SESSION, s.emptyReason)
+    }
+
+    @Test
+    fun uncountedCaller_staysNoSession() {
+        val s = OuraSleepMapper.build(inputs(emptyList()))
+        assertEquals(OuraSleepEmptyReason.NO_SESSION, s.emptyReason)
+    }
+
+    @Test
+    fun sessionsStoredButAllTooShort_isNoUsableStages() {
+        val s = OuraSleepMapper.build(inputs(emptyList()).copy(rawSessionCount = 3))
+        assertEquals(OuraSleepStatus.NO_RING_DATA, s.status)
+        assertEquals(OuraSleepEmptyReason.NO_USABLE_STAGES, s.emptyReason)
+    }
+
+    @Test
+    fun aRealNight_isReadyAndIgnoresTheReason() {
+        val nights = listOf(night(10), night(9), night(8), night(7))
+        val s = OuraSleepMapper.build(inputs(nights, hr = hrFor(nights[0])).copy(rawSessionCount = 4))
+        assertEquals(OuraSleepStatus.READY, s.status)
+    }
 }

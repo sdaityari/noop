@@ -54,3 +54,18 @@ Suggested targets after this change, to be confirmed by a log rather than assume
 2 per hour while the ring is in range; database writes under 150 per hour with NOOP in the background; a
 history pass at connect, when the app is opened, and every 3 h, each ending with
 `history pass end - completed=true`; ring drain well under the 3.8 %/h seen on 2026-12-10.
+
+## History diagnostics (Settings > Diagnostics)
+
+Added to answer "did the ring send a sleep record that NOOP ignored, or none at all?". Every switch is
+reversible without a new build.
+
+| Control | Default | Effect |
+|---|---|---|
+| Log what the ring sends (tag histogram) | On | One `pass detail` line and one `tag histogram` line per history pass; a `undecoded tag 0x.. xN lengths=[..] sample=..` line for any record type NOOP produced nothing for. Read-only. |
+| Send flush_buffer before history reads | On | Current behaviour: flush before each pass, with a no-flush comparison pass at the first pass of a connect. Off: no flush and no comparison pass. Applies at the next pass. |
+| Capture raw ring records | Off | Appends the undecoded history frames (hex) to `diagnostics/oura-raw-<id>.jsonl`, same line shape as the Swift capture (`schema,deviceId,utc,iso,hex`). The GetProductInfo reply (ops 0x18/0x19, the ring serial) is never written. Share it with "Share raw capture". |
+| Sync now | n/a | Asks the connected ring for a history pass (ignored if one is running). |
+
+Reading the log: `tag histogram - 0x50 x412 len14 ok | 0x6A x3 len20 UNDECODED` means the ring sent three
+`0x6A` records that NOOP decoded to nothing. No sleep-like tags at all means the ring sent no sleep record.

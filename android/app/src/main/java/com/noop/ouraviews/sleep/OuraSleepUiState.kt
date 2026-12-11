@@ -26,6 +26,21 @@ enum class OuraSleepStatus {
     READY,
 }
 
+/**
+ * Why the Sleep screen has nothing to show, so each cause reads differently instead of one generic line.
+ * Only meaningful while [OuraSleepStatus.NO_RING_DATA].
+ */
+enum class OuraSleepEmptyReason {
+    /** No sleep session at all is stored for this ring in the lookback window. */
+    NO_SESSION,
+
+    /** Reading the stored sessions failed; the data may well be there. */
+    READ_FAILED,
+
+    /** Sessions are stored but none is long enough to show as a night. */
+    NO_USABLE_STAGES,
+}
+
 /** Why a night is flagged "partial". A night can carry several. */
 enum class PartialReason {
     /** Time in bed is short (the ring was removed or the session was cut). */
@@ -150,6 +165,8 @@ data class OuraSleepUiState(
     val hr: OvernightHrUi? = null,
     val skinTemp: SkinTempUi? = null,
     val configVersion: String = "",
+    /** Why [status] is [OuraSleepStatus.NO_RING_DATA]; ignored otherwise. */
+    val emptyReason: OuraSleepEmptyReason = OuraSleepEmptyReason.NO_SESSION,
 ) {
     companion object {
         /** The state before the first read lands. */

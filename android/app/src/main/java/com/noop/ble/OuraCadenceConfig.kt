@@ -40,6 +40,23 @@ data class OuraCadenceConfig(
      * a sleep burst restarts from cursor 0 on every pass.
      */
     val advanceCursorFromStoredSamples: Boolean = true,
+    /**
+     * Log a per-pass tag histogram (every record tag the ring sent, with counts, payload lengths and which
+     * tags NOOP could not decode) plus a per-pass detail line. Read-only; default ON because it is the
+     * evidence that tells "the ring sent no sleep record" from "the ring sent one NOOP ignores".
+     */
+    val tagHistogramLogging: Boolean = true,
+    /**
+     * Send `flush_buffer` before history reads. Default ON (the behaviour before this switch, including the
+     * connect-time A/B probe). OFF sends no flush and skips the probe, for isolating whether the flush
+     * changes what the ring serves.
+     */
+    val sendFlushBuffer: Boolean = true,
+    /**
+     * Append every undecoded history record (hex) to an app-private JSONL file that the user can share for
+     * offline review. Default OFF: it writes a few MB per full drain and is only needed for investigation.
+     */
+    val rawCapture: Boolean = false,
 ) {
     /** Clamp every field into a safe range so a corrupt pref can never produce a 0 ms loop. */
     fun sanitized(): OuraCadenceConfig = copy(
@@ -121,5 +138,19 @@ object OuraLiveHrPolicy {
         if (c.liveHrMode == OuraLiveHrMode.ALWAYS) return null
         val since = backgroundedAtMs ?: return null
         return (c.liveHrGraceMs - (nowMs - since)).coerceAtLeast(0L)
+    }
+}
+
+/**
+ * Whether a history pass sends `flush_buffer`, and whether it is the connect-time comparison ("probe") pass.
+ * One pure function so the switch and the probe cannot disagree: with flush disabled there is no probe.
+ */
+object OuraFlushPolicy {
+    /** [skipFlush] = do not send `28 01 00` on this pass; [probePass] = a flushed comparison pass should follow. */
+    data class Plan(val skipFlush: Boolean, val probePass: Boolean)
+
+    fun plan(sendFlushBuffer: Boolean, probePending: Boolean): Plan {
+        val probe = probePending && sendFlushBuffer
+        return Plan(skipFlush = probe || !sendFlushBuffer, probePass = probe)
     }
 }

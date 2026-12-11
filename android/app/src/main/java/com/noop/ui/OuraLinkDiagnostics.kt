@@ -1,5 +1,9 @@
 package com.noop.ui
 
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
+import androidx.core.content.FileProvider
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +27,9 @@ import com.noop.ble.OuraCadenceConfig
 import com.noop.ble.OuraCadencePrefs
 import com.noop.ble.OuraLinkStats
 import com.noop.ble.OuraLiveHrMode
+import com.noop.ble.OuraRawCapture
+import com.noop.ble.OuraSyncNow
+import java.io.File
 import kotlinx.coroutines.delay
 
 /**
@@ -88,6 +95,53 @@ internal fun OuraLinkDiagnostics() {
                 cfg = OuraCadencePrefs.read(ctx)
             },
         )
+        SettingsToggleRow(
+            title = "Log what the ring sends (tag histogram)",
+            detail = "On (default): after each history pass the strap log gets one line per record type with counts " +
+                "and lengths, and flags types NOOP does not decode. Read-only; use it to tell \"the ring sent no " +
+                "sleep record\" from \"NOOP ignored one\".",
+            checked = cfg.tagHistogramLogging,
+            onCheckedChange = {
+                OuraCadencePrefs.setTagHistogramLogging(ctx, it)
+                cfg = OuraCadencePrefs.read(ctx)
+            },
+        )
+        SettingsToggleRow(
+            title = "Send flush_buffer before history reads",
+            detail = "On (default, current behaviour): asks the ring to flush its buffer first, with a one-off " +
+                "no-flush comparison pass at each connect. Off: never sends it and skips the comparison. Applies at the next pass.",
+            checked = cfg.sendFlushBuffer,
+            onCheckedChange = {
+                OuraCadencePrefs.setSendFlushBuffer(ctx, it)
+                cfg = OuraCadencePrefs.read(ctx)
+            },
+        )
+        SettingsToggleRow(
+            title = "Capture raw ring records",
+            detail = "Off (default). On: saves the undecoded history records (hex) on this phone so they can be " +
+                "reviewed offline; a full drain is a few MB. Nothing leaves the phone unless you share the file below.",
+            checked = cfg.rawCapture,
+            onCheckedChange = {
+                OuraCadencePrefs.setRawCapture(ctx, it)
+                cfg = OuraCadencePrefs.read(ctx)
+            },
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            TextButton(onClick = {
+                val ok = OuraSyncNow.requestSync()
+                Toast.makeText(
+                    ctx,
+                    if (ok) "Asked the ring for a history pass" else "The ring is not connected",
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }) { Text("Sync now", style = NoopType.subhead, color = Palette.accent) }
+            TextButton(onClick = { shareRawCapture(ctx) }) {
+                Text("Share raw capture", style = NoopType.subhead, color = Palette.accent)
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -116,3 +170,29 @@ internal fun OuraLinkDiagnostics() {
 }
 
 private val INTERVAL_CHOICES_H = listOf(1, 3, 6, 12)
+
+/** Copy the raw capture file(s) to the shared cache and open the share sheet. Nothing is sent anywhere else. */
+private fun shareRawCapture(ctx: Context) {
+    runCatching {
+        val files = OuraRawCapture.existingFiles(ctx).take(2)
+        if (files.isEmpty()) {
+            Toast.makeText(ctx, "No raw capture yet. Turn the switch on, then run a sync.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val dir = File(ctx.cacheDir, "exports").apply { mkdirs() }
+        val uris = ArrayList<android.net.Uri>()
+        for (f in files) {
+            val copy = File(dir, f.name).also { f.copyTo(it, overwrite = true) }
+            uris.add(FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", copy))
+        }
+        val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "application/octet-stream"
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            putExtra(Intent.EXTRA_SUBJECT, "NOOP Oura raw capture")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        ctx.startActivity(Intent.createChooser(send, "Share raw capture").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.onFailure {
+        Toast.makeText(ctx, "Couldn't share the capture: ${it.message}", Toast.LENGTH_LONG).show()
+    }
+}

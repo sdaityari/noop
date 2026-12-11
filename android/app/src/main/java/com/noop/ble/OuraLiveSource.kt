@@ -38,6 +38,9 @@ import com.noop.oura.OuraHistoryDrain
 import com.noop.oura.OuraHypnogramAssembler
 import com.noop.oura.OuraHypnogramBurst
 import com.noop.oura.OuraOuterFrame
+import com.noop.oura.OuraPassStats
+import com.noop.oura.OuraRawDumpLine
+import com.noop.oura.OuraTagHistogram
 import com.noop.oura.OuraReassembler
 import com.noop.oura.OuraRingGen
 import com.noop.oura.OuraSleepSession
@@ -464,6 +467,14 @@ class OuraLiveSource(
     /** Supplies "is a NOOP screen on" to [OuraLiveHrPolicy]; registered on connect, released in [stop]. */
     private val liveHrDemand = OuraLiveHrDemand(appContext) { foregrounded -> onLiveHrDemandChanged(foregrounded) }
 
+    /** Per-pass census of every history record tag (0002 diagnostics; logged at pass end when enabled). */
+    private val tagHist = OuraTagHistogram()
+    private var passStats = OuraPassStats()
+
+    /** Opt-in raw record capture (Diagnostics switch). Null without a device id. */
+    private val rawCapture: OuraRawCapture? =
+        if (deviceId.isNotEmpty()) OuraRawCapture(appContext, deviceId, log) else null
+
     /** When the last history pass began (null = none this process); gates the on-foreground sync. */
     @Volatile
     private var lastPassStartMs: Long? = null
@@ -833,6 +844,7 @@ class OuraLiveSource(
     /** Flush A/B probe: first pass of each connection reads WITHOUT `28 01 00`, then a flushed pass follows. */
     private var flushProbePending = true
     private var lastFetchSkippedFlush = false
+    private var lastFetchWasProbe = false
     private val flushedPassRunnable = Runnable { fetchHistoryIfIdle() }
 
     private fun fetchHistoryIfIdle(): Unit = guardedCallback("history-fetch") {
@@ -848,10 +860,27 @@ class OuraLiveSource(
         lastRequestCursor = historyCursor
         pendingContinuation = false
         handler.removeCallbacks(batchQuietRunnable)
-        val skipFlush = flushProbePending
+        // Pick up Diagnostics switches changed since connect (a cheap SharedPreferences read, once per pass).
+        cadence = OuraCadencePrefs.read(appContext)
+        // The probe (first pass of a connect reads without flush, a flushed pass follows) only makes sense
+        // while flush is enabled; with the switch off no pass sends `28 01 00` and no probe is scheduled.
+        val flushPlan = OuraFlushPolicy.plan(cadence.sendFlushBuffer, flushProbePending)
+        val probePass = flushPlan.probePass
+        val skipFlush = flushPlan.skipFlush
         flushProbePending = false
         lastFetchSkippedFlush = skipFlush
-        log("Oura: fetching history from cursor $historyCursor [cursor-fix] flush=${if (skipFlush) "SKIPPED (probe pass 1)" else "sent"}")
+        lastFetchWasProbe = probePass
+        tagHist.reset()
+        passStats = OuraPassStats().also {
+            it.startCursor = historyCursor
+            it.flushSent = !skipFlush
+        }
+        log("Oura: fetching history from cursor $historyCursor [cursor-fix] flush=" +
+            when {
+                !cadence.sendFlushBuffer -> "OFF (Diagnostics switch)"
+                probePass -> "SKIPPED (probe pass 1)"
+                else -> "sent"
+            })
         advance(OuraTransition.StartHistoryFetch(cursor = historyCursor, skipFlush = skipFlush))
     }
 
@@ -877,6 +906,7 @@ class OuraLiveSource(
         val elapsed = drainStartedAtMs?.let { (System.currentTimeMillis() - it) / 1000.0 } ?: 0.0
         log("Oura: history summary events_received=${summary.eventsReceived} bytes_left=${summary.bytesLeft} " +
             "(request flush=${if (lastFetchSkippedFlush) "skipped" else "sent"}, +${"%.1f".format(elapsed)}s)")
+        passStats.onSummary(summary.eventsReceived, summary.bytesLeft.toLong())
         val continueDrain = drain.onSummary(summary.bytesLeft, summary.moreData, elapsed)
         if (summary.moreData && !continueDrain) {
             val reason = if (elapsed > OuraHistoryDrain.MAX_DRAIN_SECONDS) {
@@ -945,10 +975,17 @@ class OuraLiveSource(
         rearmHistoryFetch()
         // One line per pass: cursor before/after and the link counters, so a log answers "is this looping?"
         // and "how often did we connect/write?" without adb. Rare (once per pass), never per record.
+        if (cadence.tagHistogramLogging) {
+            log(passStats.line(tagHist))
+            log("Oura: tag histogram - ${tagHist.summaryLine()}")
+            // Rare-event evidence, always worth having: a tag the ring sent that NOOP produced nothing for.
+            tagHist.undecodedDetailLines().forEach { log("Oura: undecoded $it") }
+        }
         log("Oura: history pass end - completed=$completed cursor $resumeCursorAtFetchStart -> $historyCursor " +
             "backlog=$lastDrainHadBacklog | ${OuraLinkStats.logLine()}")
         advance(OuraTransition.HistoryCursorAdvanced(cursor = historyCursor, moreData = false))
-        if (completed && lastFetchSkippedFlush) {
+        if (completed && lastFetchWasProbe) {
+            lastFetchWasProbe = false
             lastFetchSkippedFlush = false
             log("Oura: probe pass 1 (no flush) done - flushed pass 2 in 3 s")
             handler.postDelayed(flushedPassRunnable, 3_000L)
@@ -1412,6 +1449,7 @@ class OuraLiveSource(
         lastDevice = device   // remembered so a status-133 disconnect can auto-retry the same ring
         cadence = OuraCadencePrefs.read(appContext)   // pick up Diagnostics changes at every connect
         liveHrDemand.register()                       // idempotent; released in stop()
+        OuraSyncNow.register { handler.post { fetchHistoryIfIdle() } }
         OuraLinkStats.record(OuraLinkEvent.CONNECT)
         log("Oura: connecting to ${device.address}")
         _linkPhase.value = LinkPhase.CONNECTING
@@ -1549,6 +1587,7 @@ class OuraLiveSource(
         disableLiveHR()
         liveHrArmed = false
         liveHrDemand.unregister()   // no screen/foreground callbacks once the source is torn down
+        OuraSyncNow.unregister()
         driver?.stop()
         gatt?.let { runCatching { it.disconnect(); it.close() } }
         gatt = null
@@ -2103,6 +2142,7 @@ class OuraLiveSource(
         // Split any packed outer frames; route 0x2F secure sub-frames through the driver's secure handler
         // and feed all other bytes to the TLV reassembler.
         val nonSecure = ArrayList<Int>()
+        val rawBytes = ArrayList<Int>()
         for (frame in OuraFraming.parseOuterFrames(bytes)) {
             // #771/#772 capture: log each DISTINCT GetProductInfo reply (serial + hardware pages) raw, once
             // per op+body per session. Peek only — like the 0x11 summary / 0x0D battery below, a product-info
@@ -2173,7 +2213,16 @@ class OuraLiveSource(
                 nonSecure.add(frame.op)
                 nonSecure.add(frame.body.size)
                 for (b in frame.body) nonSecure.add(b)
+                // Raw capture keeps everything except the product-info reply (it carries the serial).
+                if (frame.op !in OuraRawDumpLine.REDACTED_OPS) {
+                    rawBytes.add(frame.op)
+                    rawBytes.add(frame.body.size)
+                    for (b in frame.body) rawBytes.add(b)
+                }
             }
+        }
+        if (cadence.rawCapture && rawBytes.isNotEmpty()) {
+            rawCapture?.record(IntArray(rawBytes.size) { rawBytes[it] })
         }
         if (nonSecure.isNotEmpty()) {
             val records = reassembler.feed(IntArray(nonSecure.size) { nonSecure[it] })
@@ -2183,6 +2232,9 @@ class OuraLiveSource(
                 // drain_events tracks the max timestamp of EVERY batch event), and while a continuation
                 // is pending the batch-quiet window stays open as long as records keep arriving.
                 val events = d.ingest(rec)
+                if (cadence.tagHistogramLogging) {
+                    tagHist.observe(rec.type, rec.ringTimestamp, rec.payload, events.size)
+                }
                 for (e in events) {
                     e.envelopeRingTimestamp?.let { drain.noteSeenRingTime(it) }
                 }
@@ -2627,6 +2679,7 @@ class OuraLiveSource(
     private fun noteStoredHistoryRingTime(ringTimestamp: Long) {
         if (!cadence.advanceCursorFromStoredSamples) return
         drain.noteStoredRingTime(ringTimestamp, resumeCursorAtFetchStart)
+        passStats.onStored(ringTimestamp)
     }
 
     private fun handleBattery(pct: Int) = guardedCallback("battery") {
