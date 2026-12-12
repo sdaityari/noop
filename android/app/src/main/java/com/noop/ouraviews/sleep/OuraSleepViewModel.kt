@@ -6,7 +6,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.noop.NoopApplication
 import com.noop.analytics.AnalyticsEngine
+import com.noop.analytics.oura.EstimatedHypnogram
+import com.noop.analytics.oura.EstimatorInputsDump
 import com.noop.analytics.oura.HrPoint
+import com.noop.analytics.oura.MotionDedup
+import com.noop.analytics.oura.MotionRow
 import com.noop.analytics.oura.MotionWindow
 import com.noop.data.OuraStreamMapping
 import com.noop.data.SleepSession
@@ -91,6 +95,8 @@ class OuraSleepViewModel internal constructor(
 
         val hr = night?.let { readHr(deviceId, it) }.orEmpty()
         val motion = night?.let { readMotion(deviceId, it) }
+        val cfg = com.noop.ble.OuraCadencePrefs.read(getApplication())
+        if (cfg.estimatedHypnogram && night != null) dumpEstimatorInputs(night, hr, motion)
 
         OuraSleepMapper.build(
             OuraSleepInputs(
@@ -119,6 +125,25 @@ class OuraSleepViewModel internal constructor(
         )
     }
 
+    /** Raw 0x47 rows from the last [readMotion], before de-duplication, for the inputs dump. */
+    private var lastMotionRaw: List<MotionRow> = emptyList()
+
+    /**
+     * Write what the estimator sees for [night] to `<filesDir>/diagnostics/oura-hypno-inputs.json` (private,
+     * leaves the phone only through the user's own "Share raw capture"). Best effort; never throws.
+     */
+    private fun dumpEstimatorInputs(night: SleepSession, hr: List<HrPoint>, motion: List<MotionWindow>?) {
+        runCatching {
+            val est = EstimatedHypnogram.estimate(night.effectiveStartTs, night.endTs, hr, motion)
+            val json = EstimatorInputsDump.json(
+                night.effectiveStartTs, night.endTs, hr, lastMotionRaw, motion.orEmpty(),
+                est?.let { EstimatorInputsDump.stageLetters(it.segments) },
+            )
+            val dir = java.io.File(getApplication<android.app.Application>().filesDir, "diagnostics").apply { mkdirs() }
+            java.io.File(dir, "oura-hypno-inputs.json").writeText(json)
+        }
+    }
+
     private suspend fun readHr(deviceId: String, night: SleepSession): List<HrPoint> =
         repo.hrSamplesForDevice(deviceId, night.effectiveStartTs, night.endTs).map { HrPoint(it.ts, it.bpm) }
 
@@ -133,10 +158,15 @@ class OuraSleepViewModel internal constructor(
             .filter { it.kind == OuraStreamMapping.EVENT_MOTION }
             .mapNotNull { row ->
                 val seconds = runCatching { JSONObject(row.payloadJSON).optInt("motion_seconds", -1) }.getOrDefault(-1)
-                if (seconds < 0) null else MotionWindow(row.ts, seconds)
+                if (seconds < 0) null else MotionRow(row.ts, seconds, row.payloadJSON)
             }
             .toList()
-        return windows.ifEmpty { null }
+        val collapsed = MotionDedup.collapse(windows)
+        if (collapsed.size != windows.size) {
+            Log.i(TAG, "Oura motion: collapsed ${windows.size - collapsed.size} duplicate 0x47 rows (${windows.size} -> ${collapsed.size})")
+        }
+        lastMotionRaw = windows
+        return MotionDedup.toWindows(collapsed).ifEmpty { null }
     }
 
     /**

@@ -193,7 +193,9 @@ private val INTERVAL_CHOICES_H = listOf(1, 3, 6, 12)
 /** Copy the raw capture file(s) to the shared cache and open the share sheet. Nothing is sent anywhere else. */
 private fun shareRawCapture(ctx: Context) {
     runCatching {
-        val files = OuraRawCapture.existingFiles(ctx).take(2)
+        val inputs = File(File(ctx.applicationContext.filesDir, "diagnostics"), "oura-hypno-inputs.json")
+            .takeIf { it.length() > 0 }
+        val files = OuraRawCapture.existingFiles(ctx).take(2) + listOfNotNull(inputs)
         if (files.isEmpty()) {
             Toast.makeText(ctx, "No raw capture yet. Turn the switch on, then run a sync.", Toast.LENGTH_LONG).show()
             return

@@ -8,6 +8,8 @@ import com.noop.NoopApplication
 import com.noop.analytics.AnalyticsEngine
 import com.noop.analytics.oura.DailyLoad
 import com.noop.analytics.oura.HrPoint
+import com.noop.analytics.oura.MotionDedup
+import com.noop.analytics.oura.MotionRow
 import com.noop.analytics.oura.MotionWindow
 import com.noop.analytics.oura.TsRange
 import com.noop.ble.OuraLiveSource
@@ -298,9 +300,10 @@ class OuraTodayViewModel internal constructor(
             .filter { it.kind == OuraStreamMapping.EVENT_MOTION }
             .mapNotNull { row ->
                 val seconds = runCatching { JSONObject(row.payloadJSON).optInt("motion_seconds", -1) }.getOrDefault(-1)
-                if (seconds < 0) null else MotionWindow(row.ts, seconds)
+                if (seconds < 0) null else MotionRow(row.ts, seconds, row.payloadJSON)
             }
             .toList()
+            .let { MotionDedup.toWindows(MotionDedup.collapse(it)) }
 
     /** Null (unavailable) when no window exists, so an empty read is not scored as a perfectly still night. */
     private suspend fun readMotionNight(deviceId: String, night: SleepSession): List<MotionWindow>? =
