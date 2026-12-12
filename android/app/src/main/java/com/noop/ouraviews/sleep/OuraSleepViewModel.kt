@@ -183,7 +183,8 @@ class OuraSleepViewModel internal constructor(
         val fromDay = dayKeyOf(from)
         val toDay = dayKeyOf(to)
         val out = HashMap<String, Double>()
-        for (id in listOf(deviceId, "$deviceId-noop")) {
+        // Includes my-whoop-noop, where the engine banks scores if the ring was not active at launch.
+        for (id in listOf(deviceId) + repo.computedSourceIds(deviceId).asReversed()) {
             for (m in repo.dailyMetrics(id, fromDay, toDay)) m.skinTempC?.let { out[m.day] = it }
         }
         return out

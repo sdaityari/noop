@@ -256,6 +256,18 @@ class OuraStreamMappingTest {
     }
 
     @Test
+    fun sleepTempSamplesGetDistinctSeconds() {
+        val s = OuraStreamMapping.streams(
+            (0 until 3).map {
+                OuraEvent.Temp(OuraTemp(ringTimestamp = 4, celsius = 35.0, index = it, count = 3))
+            },
+            anchor,
+        )
+        assertEquals(listOf(base + 4 - 60, base + 4 - 30, base + 4).map { it.toLong() },
+            s.skinTemp.map { it.ts.toLong() })
+    }
+
+    @Test
     fun tempPersistsAsHundredthsOfDegree() {
         val s = OuraStreamMapping.streams(
             listOf(OuraEvent.Temp(OuraTemp(ringTimestamp = 4, celsius = 33.27))),

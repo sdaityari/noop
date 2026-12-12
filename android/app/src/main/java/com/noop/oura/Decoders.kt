@@ -439,7 +439,7 @@ object OuraDecoders {
         var i = 0
         while (i + 1 < b.size) {
             val c = u16le(b, i).toDouble() / 100.0        // unsigned for sleep temp
-            out.add(OuraTemp(ringTimestamp = rec.ringTimestamp, celsius = c))
+            out.add(OuraTemp(ringTimestamp = rec.ringTimestamp, celsius = c, index = out.size, count = b.size / 2))
             i += 2
         }
         return if (out.isEmpty()) null else out

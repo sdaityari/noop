@@ -1136,7 +1136,11 @@ object IntelligenceEngine {
                 val stored = repo.sleepSessionsForDevice(owner, from, to, 4000)
                     .mapNotNull { AnalyticsEngine.sleepSessionFromProvided(it) }
                 when {
-                    owner != importedDeviceId && stored.isNotEmpty() -> {
+                    // A ring that is the ACTIVE device is also `importedDeviceId`; its stored night is
+                    // still its own hypnogram, not an import. Without it the night has no session and
+                    // every in-bed metric (skin temp first) scores null.
+                    (owner != importedDeviceId || com.noop.data.DeviceBrandCatalog.isOura(owner)) &&
+                        stored.isNotEmpty() -> {
                         dayDiag(SleepStagerTrace.hrOnlyGateLine(
                             day = day, attempted = false, reason = "stored-hypnogram",
                             gravRows = grav.size, storedNights = stored.size,

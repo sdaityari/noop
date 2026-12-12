@@ -216,7 +216,13 @@ enum class OuraSpO2Channel {
 val OuraSpO2.channel: OuraSpO2Channel get() = OuraSpO2Channel.forUnit(unit)
 
 /** One decoded skin-temperature sample in degrees C (value already / 100). */
-data class OuraTemp(val ringTimestamp: Long, val celsius: Double)
+data class OuraTemp(
+    val ringTimestamp: Long,
+    val celsius: Double,
+    /** Position within a time series record (0x75 only); the record ts marks the LAST sample. */
+    val index: Int = 0,
+    val count: Int = 1,
+)
 
 /**
  * One decoded battery reading (OURA_PROTOCOL.md s6.10). `percent` is read at body[0]; `voltageMv`

@@ -156,7 +156,10 @@ object OuraStreamMapping {
                     // reader divides by), so persist celsius * 100 and tag the unit. PARITY: the Swift
                     // twin stores the IDENTICAL celsius * 100, so the same decoded celsius yields the same
                     // raw integer on both platforms.
-                    val ts = anchor(ev.value.ringTimestamp) ?: continue
+                    val base = anchor(ev.value.ringTimestamp) ?: continue
+                    // 0x75 samples are 30 s apart, ending at the record time (OURA_PROTOCOL.md s6.8).
+                    // Without the offset they collide on (deviceId, ts) and only the first survives.
+                    val ts = base - (ev.value.count - 1 - ev.value.index) * 30
                     out.skinTemp.add(
                         SkinTempSample(
                             ts = ts,

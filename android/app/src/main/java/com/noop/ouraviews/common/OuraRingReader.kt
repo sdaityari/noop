@@ -47,7 +47,8 @@ class OuraRingReader(
         val skin = HashMap<String, Double>()
         val strain = HashMap<String, Double>()
         val kcal = HashMap<String, Double>()
-        for (id in listOf(deviceId, "$deviceId-noop")) {
+        // Includes my-whoop-noop, where the engine banks scores if the ring was not active at launch.
+        for (id in listOf(deviceId) + repo.computedSourceIds(deviceId).asReversed()) {
             for (m in repo.dailyMetrics(id, days.key(from), days.key(to))) {
                 m.skinTempC?.let { skin[m.day] = it }
                 m.strain?.let { strain[m.day] = it }
