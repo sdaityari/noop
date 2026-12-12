@@ -202,6 +202,7 @@ class OuraTodayViewModel internal constructor(
             dateLabel = r.dateLabel,
             needsPairing = l.needsPairing,
             ring = ring,
+            estimateStages = com.noop.ble.OuraCadencePrefs.read(getApplication()).estimatedHypnogram,
         )
     }
 

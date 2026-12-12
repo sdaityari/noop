@@ -303,15 +303,14 @@ class OuraSleepMapperTest {
     }
 
     @Test
-    fun theSwitchOnGivesAnEstimatedHypnogramWithNoScore() {
+    fun theSwitchOnGivesAnEstimatedHypnogramThroughTheNormalScoring() {
         val n = windowOnly(10)
-        val s = OuraSleepMapper.build(inputs(listOf(n), hr = hrFor(n)).copy(estimateStages = true))
+        val s = OuraSleepMapper.build(inputs(listOf(n, night(9), night(8), night(7)), hr = hrFor(n)).copy(estimateStages = true))
         assertEquals(OuraSleepStatus.READY, s.status)
         assertTrue(s.stagesEstimated)
-        assertNull(s.score)
-        assertTrue(s.contributors.isEmpty())
         assertNotNull(s.stages)
         assertEquals(480, s.summary!!.timeInBedMin)
+        assertTrue(s.contributors.isNotEmpty())
     }
 
     @Test

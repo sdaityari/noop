@@ -65,6 +65,8 @@ data class OuraTodayInputs(
     val dateLabel: String,
     val needsPairing: Boolean,
     val ring: RingStatusUi,
+    /** The Diagnostics "estimated hypnogram" switch, so Today builds the same sleep state as the Sleep tab. */
+    val estimateStages: Boolean = false,
 )
 
 object OuraTodayMapper {
@@ -91,7 +93,9 @@ object OuraTodayMapper {
         val sleepRing = sleepRing(sleepUi, fresh)
 
         val temp = latest?.let { tempFor(i, it) }
-        val readiness = readinessFor(i, latest, sleepRing.value.takeIf { fresh }, temp)
+        // An ESTIMATED sleep score (experimental switch) is shown on the ring but never feeds Readiness.
+        val sleepForReadiness = sleepRing.value.takeIf { fresh && sleepUi?.stagesEstimated != true }
+        val readiness = readinessFor(i, latest, sleepForReadiness, temp)
 
         val rings = listOf(
             sleepRing,
@@ -134,6 +138,7 @@ object OuraTodayMapper {
                 utcOffsetSec = i.utcOffsetSec,
                 dayKeyOf = i.dayKeyOf,
                 dateLabelOf = { "" },
+                estimateStages = i.estimateStages,
             ),
         )
         return s.takeIf { it.status == OuraSleepStatus.READY }
