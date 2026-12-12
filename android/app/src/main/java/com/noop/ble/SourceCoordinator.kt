@@ -662,6 +662,10 @@ class SourceCoordinator(
         (activeSource as? OuraLiveSource)?.requestRssiRead()
     }
 
+    /** Send the explicit one-shot SpO2 automatic-mode experiment to the currently active Oura ring only. */
+    fun requestOuraSpO2AutomaticMode(): Boolean =
+        (activeSource as? OuraLiveSource)?.requestSpO2AutomaticMode() ?: false
+
     /**
      * #771 (twin of Swift's `SourceCoordinator.adoptOuraSerial`): the live Oura source read the ring's stable
      * SERIAL on connect. Re-point this device from its transient address-based id ([currentId]) onto its

@@ -23,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -108,20 +110,47 @@ internal fun SettingsCard(
     blurb: String,
     content: @Composable () -> Unit,
 ) {
+    // Deliberately not rememberSaveable: tab navigation restores saved state, which would reopen cards.
+    var expanded by remember(title) { mutableStateOf(false) }
+    val chevronRotation by animateFloatAsState(targetValue = if (expanded) 0f else -90f)
     NoopCard(padding = 20.dp, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Overline("Settings")
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Icon(icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(18.dp))
-                    Text(title, style = NoopType.title2, color = Palette.textPrimary)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { expanded = !expanded }
+                    .semantics {
+                        contentDescription = title
+                        stateDescription = uiString(
+                            if (expanded) R.string.settings_disclosure_expanded
+                            else R.string.settings_disclosure_collapsed,
+                        )
+                    }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Overline("Settings")
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(18.dp))
+                        Text(title, style = NoopType.title2, color = Palette.textPrimary)
+                    }
+                }
+                Icon(
+                    Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = Palette.textTertiary,
+                    modifier = Modifier.size(22.dp).rotate(chevronRotation),
+                )
+            }
+            if (expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(blurb, style = NoopType.subhead, color = Palette.textSecondary)
+                    content()
                 }
             }
-            Text(blurb, style = NoopType.subhead, color = Palette.textSecondary)
-            content()
         }
     }
 }

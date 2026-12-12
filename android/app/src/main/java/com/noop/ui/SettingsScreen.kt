@@ -540,6 +540,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val live by vm.live.collectAsStateWithLifecycle()
+    val ouraLinkPhase by vm.ouraLinkPhase.collectAsStateWithLifecycle()
     // #2338: the read-only advertising-name probe result. Its own flow on the BLE client rather than a
     // LiveState field, matching the other opcode probes.
     val advertisingNameProbe by vm.advertisingNameProbe.collectAsStateWithLifecycle()
@@ -594,6 +595,7 @@ fun SettingsScreen(
     // part the reader can act on. A Toast truncated it, so what survived was the SQLite banner and
     // nothing else. Held here and shown in a dialog instead.
     var backupFailure by remember { mutableStateOf<String?>(null) }
+    var showSpO2ModeConfirm by remember { mutableStateOf(false) }
 
     // #646/#651: LogExport's zip build + file read now run on Dispatchers.IO instead of blocking the
     // caller, so these buttons no longer freeze the UI — but nothing else stopped a second tap mid-export
@@ -942,7 +944,11 @@ fun SettingsScreen(
         // Day streak (#569): consecutive days with a Charge score, computed on-device from your own
         // history. Uses NoopCard directly (not SettingsSection) to keep the wiring self-contained.
         val streaks by vm.streaks.collectAsStateWithLifecycle()
-        NoopCard(tint = Palette.chargeColor) {
+        SettingsCard(
+            icon = Icons.Filled.Bolt,
+            title = uiString(R.string.settings_streaks_card_title),
+            blurb = uiString(R.string.settings_streaks_card_blurb),
+        ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(uiString(R.string.settings_streak_title), style = NoopType.subhead, color = Palette.textPrimary)
                 Text(
@@ -2670,6 +2676,63 @@ fun SettingsScreen(
             }
         }
 
+
+        SettingsCard(
+            icon = Icons.Filled.Sensors,
+            title = uiString(R.string.oura_spo2_card_title),
+            blurb = uiString(R.string.oura_spo2_card_blurb),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    if (ouraLinkPhase == com.noop.ble.OuraLiveSource.LinkPhase.AUTHENTICATED)
+                        uiString(R.string.oura_spo2_connected)
+                    else
+                        uiString(R.string.oura_spo2_not_connected),
+                    style = NoopType.footnote,
+                    color = Palette.textSecondary,
+                )
+                NoopButton(
+                    text = uiString(R.string.oura_spo2_request),
+                    leadingIcon = Icons.Filled.Science,
+                    kind = NoopButtonKind.Secondary,
+                    fullWidth = true,
+                    enabled = ouraLinkPhase == com.noop.ble.OuraLiveSource.LinkPhase.AUTHENTICATED,
+                    onClick = { showSpO2ModeConfirm = true },
+                )
+            }
+        }
+
+        if (showSpO2ModeConfirm) {
+            AlertDialog(
+                onDismissRequest = { showSpO2ModeConfirm = false },
+                containerColor = Palette.surfaceOverlay,
+                title = { Text(uiString(R.string.oura_spo2_confirm_title), style = NoopType.title2, color = Palette.textPrimary) },
+                text = {
+                    Text(
+                        uiString(R.string.oura_spo2_confirm_body),
+                        style = NoopType.subhead,
+                        color = Palette.textSecondary,
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showSpO2ModeConfirm = false
+                        val queued = vm.requestOuraSpO2AutomaticMode()
+                        Toast.makeText(
+                            context,
+                            if (queued) uiString(R.string.oura_spo2_queued)
+                            else uiString(R.string.oura_spo2_not_idle),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }) { Text(uiString(R.string.oura_spo2_send_once), style = NoopType.body, color = Palette.accent) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showSpO2ModeConfirm = false }) {
+                        Text(uiString(R.string.l10n_settings_screen_cancel_77dfd213), style = NoopType.body, color = Palette.textSecondary)
+                    }
+                },
+            )
+        }
 
         // Lower-frequency sections collapse behind a single default-closed disclosure (S3) so the
         // screen opens at the everyday handful instead of the full wall of cards. Nothing is removed;

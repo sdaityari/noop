@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_streaks_card_title">Серии</string>
+    <string name="settings_streaks_card_blurb">Текущая и самая длинная серии дней с оценкой Charge.</string>
+    <string name="oura_spo2_card_title">Кольцо Oura · SpO₂</string>
+    <string name="oura_spo2_card_blurb">Экспериментальный разовый запрос. Отправляет локальную BLE-команду с просьбой включить автоматический режим SpO₂ и затем считывает состояние функции. Не обращается к облаку Oura и не меняет подписку. Кольцо может отклонить запрос.</string>
+    <string name="oura_spo2_connected">Кольцо Oura подключено и прошло проверку.</string>
+    <string name="oura_spo2_not_connected">Подключите кольцо Oura и дождитесь проверки подлинности перед отправкой запроса.</string>
+    <string name="oura_spo2_request">Запросить автоматический режим SpO₂ один раз</string>
+    <string name="oura_spo2_confirm_title">Запросить автоматический режим SpO₂?</string>
+    <string name="oura_spo2_confirm_body">NOOP отправит одну экспериментальную команду записи режима (2f 03 22 04 01) и затем заново запросит состояние функции. Результат не гарантирован. Не повторяйте запрос, пока проверяется первый.</string>
+    <string name="oura_spo2_send_once">Отправить один раз</string>
+    <string name="oura_spo2_queued">Запрос SpO₂ в очереди. Проверьте состояние в журнале Oura.</string>
+    <string name="oura_spo2_not_idle">Кольцо Oura не подключено или занято. Подключите его и повторите попытку.</string>
+</resources>

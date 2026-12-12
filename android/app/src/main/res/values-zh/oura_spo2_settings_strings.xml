@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_streaks_card_title">连续记录</string>
+    <string name="settings_streaks_card_blurb">当前和最长的连续有 Charge 评分的天数。</string>
+    <string name="oura_spo2_card_title">Oura 戒指 · SpO₂</string>
+    <string name="oura_spo2_card_blurb">实验性的一次性请求。向戒指发送本地 BLE 命令，请求使用自动 SpO₂ 模式，然后读回功能状态。不会连接 Oura 云端，也不会更改您的会员资格。戒指可能会拒绝。</string>
+    <string name="oura_spo2_connected">Oura 戒指已连接并通过认证。</string>
+    <string name="oura_spo2_not_connected">请先连接 Oura 戒指并等待认证完成，再发送此请求。</string>
+    <string name="oura_spo2_request">请求一次自动 SpO₂ 模式</string>
+    <string name="oura_spo2_confirm_title">请求自动 SpO₂ 模式？</string>
+    <string name="oura_spo2_confirm_body">NOOP 将发送一次实验性模式写入 (2f 03 22 04 01)，然后重新请求功能状态。结果无法保证。在第一次请求检查完成前请勿重复发送。</string>
+    <string name="oura_spo2_send_once">发送一次</string>
+    <string name="oura_spo2_queued">SpO₂ 请求已排队。请在 Oura 日志中查看读回的状态。</string>
+    <string name="oura_spo2_not_idle">Oura 戒指未连接或未就绪。请连接后重试。</string>
+</resources>

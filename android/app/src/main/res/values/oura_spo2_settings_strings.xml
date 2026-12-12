@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_streaks_card_title">Streaks</string>
+    <string name="settings_streaks_card_blurb">Your current and longest runs of days with a Charge score.</string>
+    <string name="oura_spo2_card_title">Oura ring · SpO₂</string>
+    <string name="oura_spo2_card_blurb">Experimental one-time request. This sends a local BLE command asking the ring to use automatic SpO₂ mode, then reads the feature status back. It does not contact Oura\'s cloud or change your membership. The ring may reject it.</string>
+    <string name="oura_spo2_connected">Oura ring connected and authenticated.</string>
+    <string name="oura_spo2_not_connected">Connect your Oura ring and wait for authentication before making this request.</string>
+    <string name="oura_spo2_request">Request automatic SpO₂ mode once</string>
+    <string name="oura_spo2_confirm_title">Request SpO₂ automatic mode?</string>
+    <string name="oura_spo2_confirm_body">NOOP will send one experimental mode-write (2f 03 22 04 01), then request a fresh feature-status readback. The result is not guaranteed. Do not repeat the request while the first one is being checked.</string>
+    <string name="oura_spo2_send_once">Send once</string>
+    <string name="oura_spo2_queued">SpO₂ request queued. Check the Oura strap log for the status readback.</string>
+    <string name="oura_spo2_not_idle">The Oura ring is not connected and idle. Connect it and try again.</string>
+</resources>

@@ -148,7 +148,7 @@ fun OuraTodayContent(
     Box(modifier = modifier.fillMaxSize().nestedScroll(pull.nestedScrollConnection)) {
         ScreenScaffold(
             title = stringResource(R.string.nav_today),
-            trailing = { FindRingTopIconButton(onClick = onOpenFindRing) },
+            trailing = { FindRingTopIconButton(onClick = onOpenFindRing, onSync = onPullToSync, syncing = state.ring.syncing) },
         ) {
             HeaderBlock(state, nowMs)
             // First-run explainer (dismissible): what the ring provides, what it cannot, scores are estimates.

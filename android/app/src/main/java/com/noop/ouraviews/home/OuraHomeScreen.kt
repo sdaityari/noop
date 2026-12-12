@@ -49,7 +49,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.noop.R
 import com.noop.analytics.oura.OuraScoreState
-import com.noop.findring.FindRingHomeCard
 import com.noop.ouraviews.common.OuraSeriesChart
 import com.noop.ouraviews.today.ActivityFactKey
 import com.noop.ouraviews.today.ActivityRows
@@ -151,11 +150,6 @@ fun OuraHomeBlock(
             }
         },
     )
-
-    Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space8), verticalAlignment = Alignment.CenterVertically) {
-        FindRingHomeCard(onClick = onOpenFindRing, modifier = Modifier.weight(1f))
-        SyncButton(syncing = state.ring.syncing, onClick = onPullToSync)
-    }
 
     Overline(stringResource(R.string.oura_home_right_now))
     RightNowGrid(state, home, tempUnit, nowMs, onOpenHeartRate, onOpenTemperature)

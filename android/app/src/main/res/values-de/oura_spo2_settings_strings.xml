@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_streaks_card_title">Serien</string>
+    <string name="settings_streaks_card_blurb">Deine aktuelle und längste Folge von Tagen mit einem Charge-Wert.</string>
+    <string name="oura_spo2_card_title">Oura-Ring · SpO₂</string>
+    <string name="oura_spo2_card_blurb">Experimentelle einmalige Anfrage. Sie sendet einen lokalen BLE-Befehl, der den Ring bittet, den automatischen SpO₂-Modus zu verwenden, und liest dann den Funktionsstatus zurück. Die Oura-Cloud wird nicht kontaktiert und deine Mitgliedschaft nicht geändert. Der Ring kann die Anfrage ablehnen.</string>
+    <string name="oura_spo2_connected">Oura-Ring verbunden und authentifiziert.</string>
+    <string name="oura_spo2_not_connected">Verbinde deinen Oura-Ring und warte auf die Authentifizierung, bevor du diese Anfrage sendest.</string>
+    <string name="oura_spo2_request">Automatischen SpO₂-Modus einmal anfordern</string>
+    <string name="oura_spo2_confirm_title">Automatischen SpO₂-Modus anfordern?</string>
+    <string name="oura_spo2_confirm_body">NOOP sendet einen experimentellen Modus-Schreibbefehl (2f 03 22 04 01) und fragt dann den Funktionsstatus neu ab. Das Ergebnis ist nicht garantiert. Wiederhole die Anfrage nicht, während die erste geprüft wird.</string>
+    <string name="oura_spo2_send_once">Einmal senden</string>
+    <string name="oura_spo2_queued">SpO₂-Anfrage eingereiht. Den zurückgelesenen Status findest du im Strap-Protokoll von Oura.</string>
+    <string name="oura_spo2_not_idle">Der Oura-Ring ist nicht verbunden und bereit. Verbinde ihn und versuche es erneut.</string>
+</resources>

@@ -216,6 +216,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  coordinator so it can only ever reach the ring that is the live source. */
     fun reconnectOuraRing() = noopApp.sourceCoordinator.reconnectActiveRing()
 
+    /** One-time, explicitly requested SpO2 automatic-mode experiment for the active Oura ring. */
+    fun requestOuraSpO2AutomaticMode(): Boolean =
+        noopApp.sourceCoordinator.requestOuraSpO2AutomaticMode()
+
     /** WHOOP-style day streak (#569): consecutive local days that carry a Charge score, computed on
      *  device from the merged daily metrics. A day "qualifies" when its [com.noop.data.DailyMetric] has a
      *  non-null `recovery`. Pure math lives in [com.noop.analytics.StreakCalculator] (Swift/Kotlin twin). */

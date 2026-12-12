@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_streaks_card_title">Serie</string>
+    <string name="settings_streaks_card_blurb">Twoja bieżąca i najdłuższa seria dni z wynikiem Charge.</string>
+    <string name="oura_spo2_card_title">Pierścień Oura · SpO₂</string>
+    <string name="oura_spo2_card_blurb">Eksperymentalne jednorazowe żądanie. Wysyła lokalne polecenie BLE z prośbą o włączenie automatycznego trybu SpO₂, a następnie odczytuje stan funkcji. Nie łączy się z chmurą Oura i nie zmienia subskrypcji. Pierścień może je odrzucić.</string>
+    <string name="oura_spo2_connected">Pierścień Oura połączony i uwierzytelniony.</string>
+    <string name="oura_spo2_not_connected">Połącz pierścień Oura i poczekaj na uwierzytelnienie przed wysłaniem tego żądania.</string>
+    <string name="oura_spo2_request">Poproś raz o automatyczny tryb SpO₂</string>
+    <string name="oura_spo2_confirm_title">Poprosić o automatyczny tryb SpO₂?</string>
+    <string name="oura_spo2_confirm_body">NOOP wyśle jeden eksperymentalny zapis trybu (2f 03 22 04 01), a następnie ponownie odczyta stan funkcji. Wynik nie jest gwarantowany. Nie powtarzaj żądania, dopóki pierwsze jest sprawdzane.</string>
+    <string name="oura_spo2_send_once">Wyślij raz</string>
+    <string name="oura_spo2_queued">Żądanie SpO₂ w kolejce. Sprawdź odczytany stan w dzienniku Oura.</string>
+    <string name="oura_spo2_not_idle">Pierścień Oura nie jest połączony i gotowy. Połącz go i spróbuj ponownie.</string>
+</resources>

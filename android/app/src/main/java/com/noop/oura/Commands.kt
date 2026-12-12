@@ -184,6 +184,13 @@ object OuraCommands {
         OuraCommand("spo2_status", intArrayOf(0x2F, 0x02, 0x20, featureSpO2))
 
     /**
+     * Experimental one-shot request for automatic SpO2 mode: `2f 03 22 04 01`.
+     * Whether this overrides a cloud-gated OFF state is not yet validated on a gated ring.
+     */
+    fun spo2SetAutomatic(): OuraCommand =
+        OuraCommand("spo2_set_automatic", intArrayOf(0x2F, 0x03, 0x22, featureSpO2, 0x01))
+
+    /**
      * Read the real-steps feature status, `2f 02 20 0b` (READ verb, not enable). The `0x21` reply reports
      * the ring's own real_steps gate state - NOT reliably "off" for an offline ring: on-device
      * 2026-08-25 this read back status=1 (enabled) from NOOP's own unauthenticated connection, matching

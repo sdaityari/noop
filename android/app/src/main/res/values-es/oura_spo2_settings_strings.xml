@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_streaks_card_title">Rachas</string>
+    <string name="settings_streaks_card_blurb">Tus rachas actual y más larga de días con puntuación de Charge.</string>
+    <string name="oura_spo2_card_title">Anillo Oura · SpO₂</string>
+    <string name="oura_spo2_card_blurb">Solicitud experimental de un solo uso. Envía un comando BLE local que pide al anillo usar el modo SpO₂ automático y luego lee el estado de la función. No contacta con la nube de Oura ni cambia tu suscripción. El anillo puede rechazarla.</string>
+    <string name="oura_spo2_connected">Anillo Oura conectado y autenticado.</string>
+    <string name="oura_spo2_not_connected">Conecta tu anillo Oura y espera a que se autentique antes de hacer esta solicitud.</string>
+    <string name="oura_spo2_request">Solicitar modo SpO₂ automático una vez</string>
+    <string name="oura_spo2_confirm_title">¿Solicitar el modo SpO₂ automático?</string>
+    <string name="oura_spo2_confirm_body">NOOP enviará una escritura de modo experimental (2f 03 22 04 01) y después pedirá de nuevo el estado de la función. El resultado no está garantizado. No repitas la solicitud mientras se comprueba la primera.</string>
+    <string name="oura_spo2_send_once">Enviar una vez</string>
+    <string name="oura_spo2_queued">Solicitud de SpO₂ en cola. Consulta el estado en el registro de Oura.</string>
+    <string name="oura_spo2_not_idle">El anillo Oura no está conectado y disponible. Conéctalo e inténtalo de nuevo.</string>
+</resources>

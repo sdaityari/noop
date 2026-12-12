@@ -264,6 +264,33 @@ class OuraLiveSource(
         }
     }
 
+    /**
+     * Experimental, user-initiated one-shot request to put SpO2 in automatic mode.
+     * Never runs on connect. Requires the existing authenticated, idle ring session and
+     * sends a feature-status read immediately after the mode write so the ring's readback
+     * (rather than the write ACK alone) is the evidence of whether it took effect.
+     */
+    fun requestSpO2AutomaticMode(): Boolean {
+        if (_linkPhase.value != LinkPhase.AUTHENTICATED ||
+            driver?.phase != OuraDriverPhase.Streaming
+        ) return false
+
+        handler.post {
+            val activeDriver = driver ?: return@post
+            if (_linkPhase.value != LinkPhase.AUTHENTICATED ||
+                activeDriver.phase != OuraDriverPhase.Streaming
+            ) {
+                log("Oura: SpO2 automatic-mode request skipped - ring is not authenticated and idle")
+                return@post
+            }
+            pendingSpO2StatusReadback = true
+            write(OuraCommands.spo2SetAutomatic())
+            write(OuraCommands.spo2ReadStatus())
+            log("Oura: one-time SpO2 automatic-mode request queued; waiting for feature-status readback")
+        }
+        return true
+    }
+
     private val _needsPairing = MutableStateFlow<String?>(null)
     /** Set to an HONEST explanation when the ring needs a key install / pairing the live flow can't do
      *  (no app key, or the ring is in factory reset). null otherwise; cleared on scan/connect/stop. The
@@ -413,6 +440,8 @@ class OuraLiveSource(
     /** Feature ids whose status we have already logged this session (SpO2 0x04 / real_steps 0x0b), so the
      *  read-only feature-status diagnostic prints once per feature, not on every reconnect. */
     private val loggedFeatureStatuses = mutableSetOf<Int>()
+    /** True only between an explicit Settings request and its following SpO2 status readback. */
+    private var pendingSpO2StatusReadback = false
     /** Product-info replies already logged this session, keyed by op+body so the #771/#772 serial/hardware
      *  capture prints each DISTINCT reply once — get_serial and get_hardware both answer under op 0x19, so a
      *  per-op guard would swallow the second (observed on-device: only the serial reached the log). Twin of
@@ -1555,6 +1584,7 @@ class OuraLiveSource(
         pendingSyncTime = null
         loggedTierBKinds.clear()
         loggedFeatureStatuses.clear()
+        pendingSpO2StatusReadback = false
         loggedProductInfo.clear()
         pendingAnchorEvents.clear()
         // Per-drain / per-session protocol state starts clean (twin of Swift's connect-setup reset).
@@ -2358,7 +2388,9 @@ class OuraLiveSource(
      * honest "not a bug, it's a gate" reading. Never scored, never stored.
      */
     private fun logFeatureStatus(st: com.noop.oura.OuraFeatureStatus) {
-        if (!loggedFeatureStatuses.add(st.feature)) return
+        val requestedSpO2Readback = st.feature == OuraCommands.featureSpO2 && pendingSpO2StatusReadback
+        if (!loggedFeatureStatuses.add(st.feature) && !requestedSpO2Readback) return
+        if (requestedSpO2Readback) pendingSpO2StatusReadback = false
         val name = when (st.feature) {
             OuraCommands.featureSpO2 -> "SpO2 (0x04)"
             OuraCommands.featureRealSteps -> "real_steps (0x0b)"

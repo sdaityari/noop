@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_streaks_card_title">Séries</string>
+    <string name="settings_streaks_card_blurb">Vos séries actuelle et la plus longue de jours avec un score Charge.</string>
+    <string name="oura_spo2_card_title">Bague Oura · SpO₂</string>
+    <string name="oura_spo2_card_blurb">Demande expérimentale unique. Elle envoie une commande BLE locale demandant à la bague d’utiliser le mode SpO₂ automatique, puis relit l’état de la fonction. Elle ne contacte pas le cloud d’Oura et ne modifie pas votre abonnement. La bague peut la refuser.</string>
+    <string name="oura_spo2_connected">Bague Oura connectée et authentifiée.</string>
+    <string name="oura_spo2_not_connected">Connectez votre bague Oura et attendez l’authentification avant d’envoyer cette demande.</string>
+    <string name="oura_spo2_request">Demander une fois le mode SpO₂ automatique</string>
+    <string name="oura_spo2_confirm_title">Demander le mode SpO₂ automatique ?</string>
+    <string name="oura_spo2_confirm_body">NOOP enverra une écriture de mode expérimentale (2f 03 22 04 01), puis redemandera l’état de la fonction. Le résultat n’est pas garanti. Ne répétez pas la demande pendant la vérification de la première.</string>
+    <string name="oura_spo2_send_once">Envoyer une fois</string>
+    <string name="oura_spo2_queued">Demande SpO₂ mise en file. Consultez l’état relu dans le journal Oura.</string>
+    <string name="oura_spo2_not_idle">La bague Oura n’est pas connectée et disponible. Connectez-la et réessayez.</string>
+</resources>
