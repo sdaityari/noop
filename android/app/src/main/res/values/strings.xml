@@ -2962,6 +2962,9 @@
     <string name="oura_sleep_read_failed_body">Reading the stored nights failed, so the data may still be on this phone. Reopen this screen; if it keeps happening, share the strap log from Settings.</string>
     <string name="oura_sleep_no_stages_title">No full night recorded yet</string>
     <string name="oura_sleep_no_stages_body">Sleep is stored for this ring, but none of it is long enough to show as a night. The ring writes its own sleep record only while it is worn and not held in live heart-rate mode.</string>
+    <string name="oura_sleep_window_only_title">Sleep window recorded, no stages</string>
+    <string name="oura_sleep_window_only_body">Your ring recorded you in bed from %1$s to %2$s (%3$s). It did not send sleep stages for this night, so there is no sleep score. An estimated hypnogram can be turned on under Settings, Diagnostics (experimental).</string>
+    <string name="oura_sleep_stages_estimated">Estimated on this phone from heart rate and motion. This is not the ring\'s own staging and has not been validated. It does not feed any score.</string>
     <string name="oura_sleep_partial_title">Partial night</string>
     <string name="oura_sleep_partial_short">The ring recorded only part of the night, so these figures cover what it captured.</string>
     <string name="oura_sleep_partial_sparse">The ring\'s sleep staging was sparse, so REM and deep are not scored.</string>

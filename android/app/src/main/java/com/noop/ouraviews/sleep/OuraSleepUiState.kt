@@ -39,6 +39,9 @@ enum class OuraSleepEmptyReason {
 
     /** Sessions are stored but none is long enough to show as a night. */
     NO_USABLE_STAGES,
+
+    /** The ring recorded a sleep window (bedtime and wake time) but sent no stages, so there is no score. */
+    WINDOW_ONLY,
 }
 
 /** Why a night is flagged "partial". A night can carry several. */
@@ -119,6 +122,10 @@ data class StagesUi(
     val remMin: Double,
 )
 
+/** The ring's own sleep window for a night that has no stages. Unix seconds. */
+@Immutable
+data class SleepWindowUi(val startTs: Long, val endTs: Long, val timeInBedMin: Int)
+
 /** One 5-minute median heart-rate bucket. */
 @Immutable
 data class HrBucketUi(val ts: Long, val bpm: Double)
@@ -167,6 +174,13 @@ data class OuraSleepUiState(
     val configVersion: String = "",
     /** Why [status] is [OuraSleepStatus.NO_RING_DATA]; ignored otherwise. */
     val emptyReason: OuraSleepEmptyReason = OuraSleepEmptyReason.NO_SESSION,
+    /** Set with [OuraSleepEmptyReason.WINDOW_ONLY]: the ring's bedtime and wake time. */
+    val window: SleepWindowUi? = null,
+    /**
+     * True when [stages] were estimated on this phone (experimental switch), not supplied by the ring. An
+     * estimated night carries no score and no contributors.
+     */
+    val stagesEstimated: Boolean = false,
 ) {
     companion object {
         /** The state before the first read lands. */

@@ -16,6 +16,7 @@ object OuraCadencePrefs {
     private const val KEY_TAG_HISTOGRAM = "tag_histogram_logging"
     private const val KEY_SEND_FLUSH = "send_flush_buffer"
     private const val KEY_RAW_CAPTURE = "raw_capture"
+    private const val KEY_ESTIMATED_HYPNOGRAM = "estimated_hypnogram"
 
     private fun prefs(ctx: Context): SharedPreferences =
         ctx.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
@@ -31,6 +32,7 @@ object OuraCadencePrefs {
                 tagHistogramLogging = p.getBoolean(KEY_TAG_HISTOGRAM, d.tagHistogramLogging),
                 sendFlushBuffer = p.getBoolean(KEY_SEND_FLUSH, d.sendFlushBuffer),
                 rawCapture = p.getBoolean(KEY_RAW_CAPTURE, d.rawCapture),
+                estimatedHypnogram = p.getBoolean(KEY_ESTIMATED_HYPNOGRAM, d.estimatedHypnogram),
             ).sanitized()
         }.getOrDefault(d)
     }
@@ -57,5 +59,9 @@ object OuraCadencePrefs {
 
     fun setRawCapture(ctx: Context, on: Boolean) {
         runCatching { prefs(ctx).edit().putBoolean(KEY_RAW_CAPTURE, on).apply() }
+    }
+
+    fun setEstimatedHypnogram(ctx: Context, on: Boolean) {
+        runCatching { prefs(ctx).edit().putBoolean(KEY_ESTIMATED_HYPNOGRAM, on).apply() }
     }
 }

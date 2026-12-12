@@ -1,6 +1,7 @@
 package com.noop.ouraviews.sleep
 
 import com.noop.analytics.oura.Contributor
+import com.noop.analytics.oura.EstimatedHypnogram
 import com.noop.analytics.oura.HrPoint
 import com.noop.analytics.oura.MotionWindow
 import com.noop.analytics.oura.NightTiming
@@ -47,6 +48,8 @@ data class OuraSleepInputs(
     val dateLabelOf: (Long) -> String,
     /** Sessions stored in the window BEFORE the minimum-length filter; null when the caller did not count. */
     val rawSessionCount: Int? = null,
+    /** Experimental switch: estimate stages for a night the ring sent without any. Default off. */
+    val estimateStages: Boolean = false,
 )
 
 object OuraSleepMapper {
@@ -94,6 +97,7 @@ object OuraSleepMapper {
         val start = night.effectiveStartTs
         val end = night.endTs
         val segments = hypnogram(night, start, end)
+        if (segments.isEmpty()) return stageless(inputs, night, selector, start, end)
 
         // Older nights, oldest first, tonight excluded: timing regularity and the temperature baseline.
         val older = nights.drop(idx + 1)
@@ -165,6 +169,79 @@ object OuraSleepMapper {
             ),
             skinTemp = temp,
             configVersion = score.configVersion,
+        )
+    }
+
+    /**
+     * A night with a ring-recorded window and no stages. Default: show the window only. With the experimental
+     * switch on and enough heart rate: show an ESTIMATED hypnogram, with no score (nothing is derived from it).
+     */
+    private fun stageless(
+        inputs: OuraSleepInputs,
+        night: SleepSession,
+        selector: NightSelectorUi,
+        start: Long,
+        end: Long,
+    ): OuraSleepUiState {
+        val est = if (inputs.estimateStages) {
+            EstimatedHypnogram.estimate(start, end, inputs.hr, inputs.motion)
+        } else null
+        val window = SleepWindowUi(start, end, ((end - start) / 60L).toInt())
+        if (est == null) {
+            return noRingData(selector, OuraSleepEmptyReason.WINDOW_ONLY).copy(window = window)
+        }
+        val older = inputs.nights.drop(inputs.nights.indexOf(night) + 1)
+        var awake = 0L; var light = 0L; var deep = 0L; var rem = 0L
+        for (s in est.segments) {
+            val len = s.endTs - s.startTs
+            when (s.stage) {
+                SleepStage.WAKE -> awake += len
+                SleepStage.LIGHT -> light += len
+                SleepStage.DEEP -> deep += len
+                SleepStage.REM -> rem += len
+            }
+        }
+        val asleep = light + deep + rem
+        val rhr = RestingHr.compute(RestingHrInput(start, end, inputs.hr))
+        val reasons = buildList {
+            if (end - start < PARTIAL_TIME_IN_BED_SEC) add(PartialReason.SHORT_SESSION)
+            if (rhr.state == OuraScoreState.NO_DATA_YET) add(PartialReason.LOW_HR_COVERAGE)
+        }
+        return OuraSleepUiState(
+            status = OuraSleepStatus.READY,
+            selector = selector,
+            score = null,
+            partialReasons = reasons,
+            summary = SleepSummaryUi(
+                totalSleepMin = (asleep / 60L).toInt(),
+                timeInBedMin = window.timeInBedMin,
+                efficiencyPercent = if (asleep + awake > 0) (asleep * 100.0 / (asleep + awake)).roundToInt() else null,
+                latencyMin = null,
+                awakenings = est.segments.count { it.stage == SleepStage.WAKE && it.startTs > start },
+            ),
+            stages = StagesUi(
+                onsetTs = start,
+                wakeTs = end,
+                segments = est.segments.map { StageSegmentUi(it.startTs, it.endTs, it.stage) },
+                awakeMin = awake / 60.0,
+                lightMin = light / 60.0,
+                deepMin = deep / 60.0,
+                remMin = rem / 60.0,
+            ),
+            hr = OvernightHrUi(
+                state = rhr.state,
+                buckets = hrBuckets(inputs.hr, start, end),
+                windowStartTs = start,
+                windowEndTs = end,
+                lowestBpm = rhr.lowestHr?.roundToInt(),
+                lowestTs = rhr.lowestHrTs,
+                restingBpm = rhr.restingHr?.roundToInt(),
+                coveragePercent = (rhr.coverage * 100.0).roundToInt(),
+                note = rhr.note,
+            ),
+            skinTemp = tempDeviation(inputs, older, end),
+            configVersion = ScoringConfig.VERSION,
+            stagesEstimated = true,
         )
     }
 

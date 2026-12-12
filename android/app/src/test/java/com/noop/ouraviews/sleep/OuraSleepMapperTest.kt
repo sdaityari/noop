@@ -284,4 +284,48 @@ class OuraSleepMapperTest {
         val s = OuraSleepMapper.build(inputs(nights, hr = hrFor(nights[0])).copy(rawSessionCount = 4))
         assertEquals(OuraSleepStatus.READY, s.status)
     }
+
+    // MARK: - ring window without stages
+
+    private fun windowOnly(wakeDay: Long, hours: Double = 8.0) = night(wakeDay, hours, json = "[]")
+
+    @Test
+    fun aRingWindowWithNoStagesShowsTheWindowAndNoScore() {
+        val n = windowOnly(10)
+        val s = OuraSleepMapper.build(inputs(listOf(n), hr = hrFor(n)).copy(rawSessionCount = 1))
+        assertEquals(OuraSleepStatus.NO_RING_DATA, s.status)
+        assertEquals(OuraSleepEmptyReason.WINDOW_ONLY, s.emptyReason)
+        assertEquals(n.startTs, s.window!!.startTs)
+        assertEquals(n.endTs, s.window!!.endTs)
+        assertEquals(480, s.window!!.timeInBedMin)
+        assertFalse(s.stagesEstimated)
+        assertNull(s.stages)
+    }
+
+    @Test
+    fun theSwitchOnGivesAnEstimatedHypnogramWithNoScore() {
+        val n = windowOnly(10)
+        val s = OuraSleepMapper.build(inputs(listOf(n), hr = hrFor(n)).copy(estimateStages = true))
+        assertEquals(OuraSleepStatus.READY, s.status)
+        assertTrue(s.stagesEstimated)
+        assertNull(s.score)
+        assertTrue(s.contributors.isEmpty())
+        assertNotNull(s.stages)
+        assertEquals(480, s.summary!!.timeInBedMin)
+    }
+
+    @Test
+    fun theSwitchOnButNoHeartRateFallsBackToTheWindow() {
+        val s = OuraSleepMapper.build(inputs(listOf(windowOnly(10))).copy(estimateStages = true))
+        assertEquals(OuraSleepEmptyReason.WINDOW_ONLY, s.emptyReason)
+        assertFalse(s.stagesEstimated)
+    }
+
+    @Test
+    fun ringSuppliedStagesAreNeverReplacedByTheEstimate() {
+        val n = night(10)
+        val s = OuraSleepMapper.build(inputs(listOf(n, night(9), night(8)), hr = hrFor(n)).copy(estimateStages = true))
+        assertEquals(OuraSleepStatus.READY, s.status)
+        assertFalse(s.stagesEstimated)
+    }
 }

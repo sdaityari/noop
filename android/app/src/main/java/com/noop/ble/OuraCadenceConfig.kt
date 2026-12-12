@@ -57,6 +57,12 @@ data class OuraCadenceConfig(
      * offline review. Default OFF: it writes a few MB per full drain and is only needed for investigation.
      */
     val rawCapture: Boolean = false,
+    /**
+     * EXPERIMENTAL. Show an estimated hypnogram on the Oura Sleep screen for a night where the ring sent a
+     * sleep window but no stages. Estimated on this phone from heart rate and motion, not validated, never
+     * feeds a score. Default OFF.
+     */
+    val estimatedHypnogram: Boolean = false,
 ) {
     /** Clamp every field into a safe range so a corrupt pref can never produce a 0 ms loop. */
     fun sanitized(): OuraCadenceConfig = copy(

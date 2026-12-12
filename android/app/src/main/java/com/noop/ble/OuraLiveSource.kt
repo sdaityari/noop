@@ -25,6 +25,7 @@ import com.noop.data.StreamBatch
 import com.noop.data.StreamPersistence
 import com.noop.oura.OuraAuth
 import com.noop.oura.OuraAuthWatchdog
+import com.noop.oura.OuraBedtimePeriod
 import com.noop.oura.OuraCommand
 import com.noop.oura.OuraDriver
 import com.noop.oura.OuraDriverPhase
@@ -42,6 +43,7 @@ import com.noop.oura.OuraPassStats
 import com.noop.oura.OuraRawDumpLine
 import com.noop.oura.OuraTagHistogram
 import com.noop.oura.OuraReassembler
+import com.noop.oura.OuraRecord
 import com.noop.oura.OuraRingGen
 import com.noop.oura.OuraSleepSession
 import com.noop.oura.OuraSpO2Channel
@@ -1258,6 +1260,46 @@ class OuraLiveSource(
         }
     }
 
+    /** 0x76 sleep windows decoded before a UTC anchor existed; bounded, retried when the anchor lands. */
+    private val pendingBedtime = ArrayList<OuraBedtimePeriod.Ticks>()
+
+    /** (start, end) ring-time pairs already banked this connection, so a re-serve does not re-write them. */
+    private val bankedBedtime = HashSet<Pair<Long, Long>>()
+
+    /**
+     * The ring's own sleep window (0x76 bedtime_period) banked as a stage-less night under the ring's id,
+     * so the Sleep screen has a real bedtime and wake time. The ring re-emits it with a growing end while the
+     * window is open; the session key is (deviceId, startTs), so the later, longer window replaces the earlier.
+     * No stages are claimed: the stages string is the empty array.
+     */
+    private fun noteBedtimePeriod(d: OuraDriver, rec: OuraRecord) {
+        val t = OuraBedtimePeriod.decode(rec.type, rec.payload)
+        if (t == null) {
+            log("Oura: 0x76 sleep window not decodable (payload ${rec.payload.size} bytes) - skipped")
+            return
+        }
+        if (!bankBedtime(d, t) && pendingBedtime.size < PENDING_BEDTIME_CAP) pendingBedtime.add(t)
+    }
+
+    /** True when banked (or already banked); false while no UTC anchor exists. */
+    private fun bankBedtime(d: OuraDriver, t: OuraBedtimePeriod.Ticks): Boolean {
+        val key = t.startRt to t.endRt
+        if (key in bankedBedtime) return true
+        val w = OuraBedtimePeriod.toWindow(t) { d.unixSeconds(forRingTimestamp = it) } ?: return false
+        bankedBedtime.add(key)
+        persistSleepSession(OuraSleepSession(w.startTs, w.endTs, null, "[]"), deviceId)
+        log("Oura: ring sleep window (0x76) banked [${w.startTs} -> ${w.endTs}] ${(w.endTs - w.startTs) / 60} min, no stages")
+        return true
+    }
+
+    private fun drainPendingBedtime() {
+        if (pendingBedtime.isEmpty()) return
+        val d = driver ?: return
+        val held = ArrayList(pendingBedtime)
+        pendingBedtime.clear()
+        for (t in held) bankBedtime(d, t)
+    }
+
     /** Re-try bursts parked while unanchored (called right after an anchor lands). */
     private fun drainPendingHypnogramBursts() {
         if (pendingUnanchoredBursts.isEmpty()) return
@@ -1272,6 +1314,7 @@ class OuraLiveSource(
      * persist, so the ring re-serves the same records on the next drain.
      */
     private fun dropUnanchoredHypnogramBursts() {
+        pendingBedtime.clear()
         if (pendingUnanchoredBursts.isEmpty()) return
         val codes = pendingUnanchoredBursts.sumOf { it.totalCodes }
         log("Oura: dropping ${pendingUnanchoredBursts.size} unanchored hypnogram burst(s) ($codes codes)" +
@@ -2256,6 +2299,7 @@ class OuraLiveSource(
                 // drain_events tracks the max timestamp of EVERY batch event), and while a continuation
                 // is pending the batch-quiet window stays open as long as records keep arriving.
                 val events = d.ingest(rec)
+                if (rec.type == OuraBedtimePeriod.TAG) noteBedtimePeriod(d, rec)
                 if (cadence.tagHistogramLogging) {
                     tagHist.observe(rec.type, rec.ringTimestamp, rec.payload, events.size)
                 }
@@ -2497,6 +2541,7 @@ class OuraLiveSource(
                 // Anything parked while unanchored gets its real time retroactively the moment it lands.
                 drainPendingAnchorEvents()
                 drainPendingHypnogramBursts()
+                drainPendingBedtime()
             }
             is OuraEvent.RtcBeaconEvent -> {
                 // #91: the 0x85 beacon is the SECONDARY anchor (fills the gap only until a 0x42 arrives). A
@@ -2921,6 +2966,7 @@ class OuraLiveSource(
 
         /** Bound on the #1284 duplicate-generation window list (twin of Swift's). */
         private const val RECENT_PERSISTED_SESSIONS_CAP = 16
+        private const val PENDING_BEDTIME_CAP = 16
 
         /**
          * The 0x49 window in [windows] whose envelope ring-time is nearest [rt] and within [tolerance]

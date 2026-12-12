@@ -140,18 +140,32 @@ fun OuraSleepContent(
 
             OuraSleepStatus.NO_RING_DATA -> {
                 if (sel.nightCount > 0) NightSelector(sel, onOlderNight, onNewerNight)
-                val (emptyTitle, emptyBody) = when (state.emptyReason) {
-                    OuraSleepEmptyReason.NO_SESSION ->
-                        R.string.oura_sleep_no_data_title to R.string.oura_sleep_no_data_body
-                    OuraSleepEmptyReason.READ_FAILED ->
-                        R.string.oura_sleep_read_failed_title to R.string.oura_sleep_read_failed_body
-                    OuraSleepEmptyReason.NO_USABLE_STAGES ->
-                        R.string.oura_sleep_no_stages_title to R.string.oura_sleep_no_stages_body
+                val win = state.window
+                if (state.emptyReason == OuraSleepEmptyReason.WINDOW_ONLY && win != null) {
+                    DataPendingNote(
+                        title = stringResource(R.string.oura_sleep_window_only_title),
+                        body = stringResource(
+                            R.string.oura_sleep_window_only_body,
+                            clockText(win.startTs, use24Hour),
+                            clockText(win.endTs, use24Hour),
+                            durationText(win.timeInBedMin),
+                        ),
+                    )
+                } else {
+                    val (emptyTitle, emptyBody) = when (state.emptyReason) {
+                        OuraSleepEmptyReason.WINDOW_ONLY,
+                        OuraSleepEmptyReason.NO_SESSION ->
+                            R.string.oura_sleep_no_data_title to R.string.oura_sleep_no_data_body
+                        OuraSleepEmptyReason.READ_FAILED ->
+                            R.string.oura_sleep_read_failed_title to R.string.oura_sleep_read_failed_body
+                        OuraSleepEmptyReason.NO_USABLE_STAGES ->
+                            R.string.oura_sleep_no_stages_title to R.string.oura_sleep_no_stages_body
+                    }
+                    DataPendingNote(
+                        title = stringResource(emptyTitle),
+                        body = stringResource(emptyBody),
+                    )
                 }
-                DataPendingNote(
-                    title = stringResource(emptyTitle),
-                    body = stringResource(emptyBody),
-                )
                 NotFromRingCard()
                 EstimateFooter(state.configVersion)
             }
@@ -174,7 +188,7 @@ private fun ReadyContent(
     if (state.partialReasons.isNotEmpty()) PartialNightNote(state.partialReasons)
     ContributorsCard(state.contributors)
     state.summary?.let { SummaryCard(it) }
-    state.stages?.let { StagesCard(it) }
+    state.stages?.let { StagesCard(it, state.stagesEstimated) }
     state.hr?.let { OvernightHrCard(it, use24Hour) }
     state.skinTemp?.let { SkinTempChip(it, tempUnit) }
     NotFromRingCard()
@@ -434,7 +448,7 @@ private fun durationText(min: Int): String =
 // MARK: - Hypnogram
 
 @Composable
-private fun StagesCard(st: StagesUi) {
+private fun StagesCard(st: StagesUi, estimated: Boolean = false) {
     val persisted = st.segments.map { PersistedSegment(it.startTs, it.endTs, it.stage.token()) }
     NoopCard {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
@@ -443,7 +457,9 @@ private fun StagesCard(st: StagesUi) {
             // The breakdown rows carry a swatch, the stage name and the minutes, so they are the legend.
             StageBreakdownRows(Stages(awake = st.awakeMin, light = st.lightMin, deep = st.deepMin, rem = st.remMin))
             Text(
-                stringResource(R.string.oura_sleep_stages_source),
+                stringResource(
+                    if (estimated) R.string.oura_sleep_stages_estimated else R.string.oura_sleep_stages_source,
+                ),
                 style = NoopType.footnote,
                 color = Palette.textTertiary,
             )

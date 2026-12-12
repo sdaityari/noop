@@ -126,6 +126,17 @@ internal fun OuraLinkDiagnostics() {
                 cfg = OuraCadencePrefs.read(ctx)
             },
         )
+        SettingsToggleRow(
+            title = "Experimental: estimated hypnogram",
+            detail = "Off (default). On: when the ring sends a sleep window but no sleep stages, the Oura Sleep " +
+                "screen shows stages estimated on this phone from heart rate and motion. Not validated against " +
+                "any reference and not the ring's own staging; it never feeds a score.",
+            checked = cfg.estimatedHypnogram,
+            onCheckedChange = {
+                OuraCadencePrefs.setEstimatedHypnogram(ctx, it)
+                cfg = OuraCadencePrefs.read(ctx)
+            },
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

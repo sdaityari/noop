@@ -103,6 +103,7 @@ class OuraSleepViewModel internal constructor(
                 dayKeyOf = dayKeyOf,
                 dateLabelOf = ::dateLabel,
                 rawSessionCount = sessions.size,
+                estimateStages = com.noop.ble.OuraCadencePrefs.read(getApplication()).estimatedHypnogram,
             ),
         )
     } catch (e: CancellationException) {

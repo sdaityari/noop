@@ -12,6 +12,12 @@ class OuraDiagnosticsConfigTest {
         assertTrue(c.tagHistogramLogging)
         assertTrue(c.sendFlushBuffer)
         assertFalse(c.rawCapture)
+        assertFalse(c.estimatedHypnogram)
+    }
+
+    @Test
+    fun theEstimatedHypnogramSurvivesSanitizing() {
+        assertTrue(OuraCadenceConfig(estimatedHypnogram = true).sanitized().estimatedHypnogram)
     }
 
     @Test
