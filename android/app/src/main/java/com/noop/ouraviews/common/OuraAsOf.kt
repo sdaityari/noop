@@ -28,6 +28,7 @@ class OuraAsOf(
     private val allNights: List<SleepSession>,
     private val skinTempByDay: Map<String, Double>,
     private val maxHrBpm: Double,
+    private val estimateStages: Boolean = false,
 ) {
     private val resting = HashMap<Long, Double?>()
     private val loads = HashMap<Pair<Long, Double?>, Double?>()
@@ -102,6 +103,7 @@ class OuraAsOf(
             dateLabel = "",
             needsPairing = false,
             ring = RingStatusUi(),
+            estimateStages = estimateStages,
         )
     }
 

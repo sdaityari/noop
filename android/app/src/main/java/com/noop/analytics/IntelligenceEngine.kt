@@ -296,13 +296,15 @@ object IntelligenceEngine {
     private suspend fun spo2CandidateMean(
         repo: WhoopRepository,
         owner: String,
-        sessions: List<DetectedSleep>,
+        night: DayResult,
         spo2: List<com.noop.data.Spo2Sample>,
         from: Long,
         to: Long,
     ): Int? {
+        val sessions = night.sleepSessions
         if (DeviceBrandCatalog.isOura(owner)) {
-            return AnalyticsEngine.nightlySpo2CeilingMean(sessions, spo2)?.first
+            // A ring night with no stages is not a sleep session, but its in-bed window still bounds SpO2.
+            return AnalyticsEngine.nightlySpo2CeilingMean(night.inBedWindows.ifEmpty { sessions }, spo2)?.first
         }
         val auxSamples = repo.v18AuxSamples(owner, from, to, STREAM_LIMIT)
         if (auxSamples.isEmpty()) return null
@@ -1463,7 +1465,7 @@ object IntelligenceEngine {
                 // bytes of the JVM's 64 KB per-method ceiling, and this block plus the #1575 trace recorders
                 // put the JaCoCo-instrumented size 30 bytes OVER the budget #1524 guards. Neither change
                 // exceeded it alone — only together, which no single PR's CI could see.
-                spo2CandidateMean(repo, owner, res.sleepSessions, spo2, from, to)?.let {
+                spo2CandidateMean(repo, owner, res, spo2, from, to)?.let {
                     spo2CandidateByDay[res.daily.day] = it
                 }
             }

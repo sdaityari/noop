@@ -98,6 +98,7 @@ class OuraHomeViewModel(app: Application) : OuraDayViewModel(app) {
             days = days,
             day = day,
             maxHrBpm = ProfileStore.from(getApplication()).hrMax.toDouble(),
+            estimateStages = com.noop.ble.OuraCadencePrefs.read(getApplication()).estimatedHypnogram,
         )
         cached = CachedSeries(id, day.startTs, day.nowSec, loaded)
         // Cleared only after a successful load, so a load that was cancelled mid-way does not lose the request.

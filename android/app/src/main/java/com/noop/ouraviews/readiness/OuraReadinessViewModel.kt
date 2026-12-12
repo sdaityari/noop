@@ -28,6 +28,7 @@ class OuraReadinessViewModel(app: Application) : OuraDayViewModel(app) {
             allNights = nights,
             skinTempByDay = reader.daily(from, day.asOfTs).skinTempByDay,
             maxHrBpm = ProfileStore.from(getApplication()).hrMax.toDouble(),
+            estimateStages = com.noop.ble.OuraCadencePrefs.read(getApplication()).estimatedHypnogram,
         )
         val history = (OuraReadinessMapper.TREND_DAYS - 1 downTo 0).map { ago ->
             val d = days.day(day.offset + ago, day.nowSec)

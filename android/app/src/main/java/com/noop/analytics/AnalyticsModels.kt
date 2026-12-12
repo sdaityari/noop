@@ -335,4 +335,6 @@ data class DayResult(
      * defaulted so every existing construction site is unchanged. Mirrors Swift `DayResult.mainNightBlocks`.
      */
     val mainNightBlocks: List<SleepStageTotals.NightBlock> = emptyList(),
+    /** A ring's stage-less in-bed windows for this day (empty for every other source). */
+    val inBedWindows: List<DetectedSleep> = emptyList(),
 )

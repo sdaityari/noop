@@ -7,6 +7,7 @@ import com.noop.analytics.oura.Contributor
 import com.noop.analytics.oura.DailyLoad
 import com.noop.analytics.oura.HrPoint
 import com.noop.analytics.oura.HrvFreeReadiness
+import com.noop.analytics.oura.ReadinessConfidence
 import com.noop.analytics.oura.MotionWindow
 import com.noop.analytics.oura.NightSleepTotal
 import com.noop.analytics.oura.NightTiming
@@ -93,9 +94,10 @@ object OuraTodayMapper {
         val sleepRing = sleepRing(sleepUi, fresh)
 
         val temp = latest?.let { tempFor(i, it) }
-        // An ESTIMATED sleep score (experimental switch) is shown on the ring but never feeds Readiness.
-        val sleepForReadiness = sleepRing.value.takeIf { fresh && sleepUi?.stagesEstimated != true }
-        val readiness = readinessFor(i, latest, sleepForReadiness, temp)
+        // An ESTIMATED sleep score (experimental switch) does feed Readiness, at Low confidence: a ring that
+        // sends no stages has no other previous-night score, so Readiness would never show a number.
+        val readiness = readinessFor(i, latest, sleepRing.value.takeIf { fresh }, temp)
+            .cappedIfEstimated(sleepUi?.stagesEstimated == true)
 
         val rings = listOf(
             sleepRing,
@@ -169,6 +171,10 @@ object OuraTodayMapper {
         }
         return TempDeviation.compute(TempDeviationInput(tonight, prior))
     }
+
+    /** A score resting on estimated sleep stages is never better than Low confidence. */
+    internal fun ReadinessResult.cappedIfEstimated(estimated: Boolean): ReadinessResult =
+        if (estimated) copy(confidence = ReadinessConfidence.LOW) else this
 
     internal fun readinessFor(
         i: OuraTodayInputs,

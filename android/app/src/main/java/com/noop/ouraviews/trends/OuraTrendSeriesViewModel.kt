@@ -28,6 +28,7 @@ abstract class OuraTrendSeriesViewModel(app: Application) : OuraDayViewModel(app
                 days = days,
                 day = day,
                 maxHrBpm = ProfileStore.from(getApplication()).hrMax.toDouble(),
+                estimateStages = com.noop.ble.OuraCadencePrefs.read(getApplication()).estimatedHypnogram,
             ),
         )
     }

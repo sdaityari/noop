@@ -1091,6 +1091,7 @@ object AnalyticsEngine {
         }
 
         return DayResult(
+            inBedWindows = inBedWindows,
             daily = daily,
             sleepSessions = matched,
             workouts = workouts,

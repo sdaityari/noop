@@ -41,10 +41,12 @@ object OuraReadinessMapper {
                 utcOffsetSec = i.utcOffsetSec,
                 dayKeyOf = i.dayKeyOf,
                 dateLabelOf = { "" },
+                estimateStages = i.estimateStages,
             ),
         ).takeIf { it.status == OuraSleepStatus.READY }
         val previousNight = sleep?.score?.value.takeIf { fresh }
-        return OuraTodayMapper.readinessFor(i, latest, previousNight, OuraTodayMapper.tempFor(i, latest))
+        val result = OuraTodayMapper.readinessFor(i, latest, previousNight, OuraTodayMapper.tempFor(i, latest))
+        return with(OuraTodayMapper) { result.cappedIfEstimated(sleep?.stagesEstimated == true) }
     }
 
     /** [history] is oldest first and ends on the selected day. */

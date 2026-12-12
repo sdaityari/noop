@@ -36,6 +36,7 @@ object OuraTrendsLoader {
         days: OuraDays,
         day: OuraDay,
         maxHrBpm: Double,
+        estimateStages: Boolean = false,
     ): OuraTrendSeries {
         val span = TrendRange.QUARTER.days
         val oldest = OuraTodayMapper.addDays(day.startTs, -(span - 1), days.zone)
@@ -44,7 +45,7 @@ object OuraTrendsLoader {
 
         val nights = reader.nights(from, day.asOfTs).filter { it.endTs <= day.asOfTs }
         val skin = reader.daily(from, day.asOfTs).skinTempByDay
-        val asOf = OuraAsOf(reader, days, nights, skin, maxHrBpm)
+        val asOf = OuraAsOf(reader, days, nights, skin, maxHrBpm, estimateStages)
         val nightByKey = nights.associateBy { days.key(it.endTs) }
 
         // Deviation per day from the Temperature screen's own mapper (its 90-day line, oldest first).
