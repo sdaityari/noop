@@ -460,6 +460,9 @@ object AnalyticsEngine {
         // Threaded rather than read from a global so this stays a pure function, and defaulted so every
         // existing caller and test is byte-identical.
         effortMethod: StrainScorer.Method = StrainScorer.Method.EDWARDS,
+        // In-bed (start, end) spans a ring reported WITHOUT a hypnogram. Used for skin temperature only:
+        // with no stages they cannot be sleep sessions, but they are still when the wearer was in bed.
+        skinTempWindows: List<Pair<Long, Long>> = emptyList(),
     ): DayResult {
 
         // Precompute the day's UTC bounds ONCE (#996). isoDay is a FIXED-UTC formatter, so
@@ -783,7 +786,12 @@ object AnalyticsEngine {
         // mean is harvested; IntelligenceEngine seeds the baseline from those means and re-derives the
         // deviation in pass 2 (mirrors avgHrv→recovery). Computed BEFORE Charge so the Charge skin-temp
         // penalty can read it. APPROXIMATE. (PR #85)
-        val nightlySkinTempC = wornNightlySkinTempC(matched, hr, skinTemp, skinTempFamily, skinTempAnchorRaw,
+        val inBedWindows = skinTempWindows.filter { tsInDay(it.second) }.map {
+            DetectedSleep(start = it.first, end = it.second, efficiency = 0.0, stages = emptyList(),
+                restingHR = null, avgHRV = null)
+        }
+        val nightlySkinTempC = wornNightlySkinTempC(inBedWindows.ifEmpty { matched }, hr, skinTemp,
+            skinTempFamily, skinTempAnchorRaw,
             wornToleranceSec = skinTempWornToleranceSec)
         val skinTempDevC: Double? = nightlySkinTempC?.let { v ->
             baselines.skinTemp?.takeIf { it.usable }?.let { round2(Baselines.deviation(v, it).delta) }

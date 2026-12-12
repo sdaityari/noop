@@ -2,6 +2,7 @@ package com.noop.analytics
 
 import com.noop.data.HrSample
 import com.noop.data.RrInterval
+import com.noop.data.SkinTempSample
 import com.noop.protocol.DeviceFamily
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,6 +67,20 @@ class AnalyticsEngineProvidedSleepTest {
         assertNotNull("avgHrv must be derived from rr over the provided window", res.daily.avgHrv)
         assertNotNull("avgSdnn must be derived from rr inside matched sleep", res.daily.avgSdnn)
         assertNotNull(res.daily.restingHr)
+    }
+
+    @Test
+    fun stagelessRingWindowStillGivesSkinTemp() {
+        val start = dayStart - 3600
+        val end = dayStart + 6 * 3600
+        val (hr, _) = nightStreams(start, end)
+        val temp = hr.map { SkinTempSample("t", it.ts, 3520) }
+
+        val res = AnalyticsEngine.analyzeDay(day = day, hr = hr, skinTemp = temp, profile = profile,
+            skinTempWindows = listOf(start to end))
+
+        assertEquals(35.2, res.daily.skinTempC!!, 0.001)
+        assertNull("a window with no stages is not scored as sleep", res.daily.totalSleepMin)
     }
 
     @Test

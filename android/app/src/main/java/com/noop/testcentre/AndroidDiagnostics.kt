@@ -455,7 +455,9 @@ object AndroidDiagnostics {
             )
             // Unknown still resolves to WHOOP4 here: this one picks an analysis default, it does not
             // report an observation, and every prior export took that branch.
-            val family = if (reportedModel(context) == com.noop.ble.WhoopModel.WHOOP5_MG)
+            // A ring stores centi-degrees like a 5/MG; the WHOOP 4.0 ADC map reads it as ~169 °C.
+            val isRing = com.noop.data.DeviceBrandCatalog.isOura(id)
+            val family = if (isRing || reportedModel(context) == com.noop.ble.WhoopModel.WHOOP5_MG)
                 com.noop.protocol.DeviceFamily.WHOOP5 else com.noop.protocol.DeviceFamily.WHOOP4
             // Mirror the real per-device anchor (#404): learn it from the WHOLE recent window's raws — not
             // just this night — so a single sparse night (<100 in-band) can't misreport under the global
@@ -463,7 +465,10 @@ object AndroidDiagnostics {
             val windowSkin = repo.skinTempSamples(id, nowSec - 14L * 86400L, nowSec, Int.MAX_VALUE)
             val devAnchor = if (family == com.noop.protocol.DeviceFamily.WHOOP4)
                 com.noop.protocol.Whoop4SkinTemp.deviceAnchorRaw(windowSkin.map { it.raw }) else null
-            add(com.noop.analytics.AnalyticsEngine.skinTempFunnel(listOf(det), hr, skin, family, devAnchor).summary)
+            add(com.noop.analytics.AnalyticsEngine.skinTempFunnel(
+                listOf(det), hr, skin, family, devAnchor,
+                wornToleranceSec = if (isRing) com.noop.analytics.AnalyticsEngine.DEFAULT_OURA_WORN_TOLERANCE_SEC else 0,
+            ).summary)
 
             // #112/#103 — the 5/MG SpO2 CANDIDATE (@82), as one number a wearer can check against the
             // figure the WHOOP app reports for the same night. The candidate cannot be promoted while two

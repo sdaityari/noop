@@ -1176,6 +1176,14 @@ object IntelligenceEngine {
                 emptyList()
             }
 
+            // A ring night can be banked as a bedtime window with no stages (0x76, stagesJSON "[]"), which
+            // sleepSessionFromProvided rejects. Hand the raw spans over for skin temperature.
+            val ringWindows = if (com.noop.data.DeviceBrandCatalog.isOura(owner)) {
+                repo.sleepSessionsForDevice(owner, from, to, 4000).map { it.effectiveStartTs to it.endTs }
+            } else {
+                emptyList()
+            }
+
             val tScore0 = System.nanoTime()
             dayPrepNanos += tScore0 - tPrep0
             val res = AnalyticsEngine.analyzeDay(
@@ -1218,6 +1226,7 @@ object IntelligenceEngine {
                 useMotionAwareWake = useMotionAwareWake,
                 // #804 Fix A: the owner's own device-provided hypnogram (empty for WHOOP/non-ring days).
                 providedSleep = providedSleep,
+                skinTempWindows = ringWindows,
                 // Sleep & Rest test mode (Test Centre E5): thread the trace sink straight through. null (the
                 // default) keeps analyzeDay's byte-identical untraced path; when the caller passed a non-null
                 // sink (mode on), detectSleep's gate trace + the Rest sub-score line route to the .sleep-tagged
