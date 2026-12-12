@@ -59,7 +59,8 @@ class OuraTagHistogramTest {
     @Test
     fun distinctTagsAreBoundedAndTheOverflowIsCounted() {
         val h = OuraTagHistogram()
-        for (t in 0 until OuraTagHistogram.MAX_TAGS + 5) h.observe(t, t.toLong(), p(), 1)
+        // Start above 0x19 so the redacted product-info ops are not in the range.
+        for (t in 0x20 until 0x20 + OuraTagHistogram.MAX_TAGS + 5) h.observe(t, t.toLong(), p(), 1)
         assertEquals(OuraTagHistogram.MAX_TAGS, h.tags().size)
         assertEquals(5, h.untrackedRecords)
         assertEquals(OuraTagHistogram.MAX_TAGS + 5, h.total)
@@ -132,6 +133,21 @@ class OuraTagHistogramTest {
                 "\"hex\":\"50020a0bff\"}",
             OuraRawDumpLine.encode("oura-x", 1796645546L, "2026-12-07T10:12:26Z", intArrayOf(0x50, 0x02, 0x0A, 0x0B, 0xFF)),
         )
+    }
+
+    @Test
+    fun productInfoRepliesAreNeverCountedOrSampled() {
+        val h = OuraTagHistogram()
+        h.observe(0x19, 858797312L, intArrayOf(0x38, 0x30, 0x5f), eventCount = 0)
+        h.observe(0x18, 1L, intArrayOf(0x38), eventCount = 0)
+        h.observe(0x50, 100L, p(1), eventCount = 1)
+        assertEquals(1, h.total)
+        assertEquals(null, h.entry(0x19))
+        assertEquals(null, h.entry(0x18))
+        assertTrue(h.undecodedDetailLines().isEmpty())
+        assertEquals("0x50 x1 len1 ok", h.summaryLine())
+        assertEquals(100L, h.minRingTs)
+        assertEquals(100L, h.maxRingTs)
     }
 
     @Test

@@ -57,6 +57,9 @@ class OuraTagHistogram {
      * [payload] is only sampled (as hex, capped) when the record produced nothing.
      */
     fun observe(tag: Int, ringTs: Long, payload: IntArray, eventCount: Int) {
+        // The GetProductInfo reply (op 0x18/0x19) carries the ring's serial / hardware string and is not a
+        // history record at all: never count it, and never sample its bytes into a log line.
+        if (tag in OuraRawDumpLine.REDACTED_OPS) return
         total++
         if (minRingTs < 0 || ringTs < minRingTs) minRingTs = ringTs
         if (ringTs > maxRingTs) maxRingTs = ringTs

@@ -142,7 +142,7 @@ internal fun OuraLinkDiagnostics() {
                 val ok = OuraSyncNow.requestFullReread()
                 Toast.makeText(
                     ctx,
-                    if (ok) "Re-read requested (about 15-20 min). The strap log says if it was declined." else "The ring is not connected",
+                    if (ok) "Re-read requested. A few days of history takes about 30-40 min: keep NOOP open and the screen on until the log says history caught up." else "The ring is not connected",
                     Toast.LENGTH_LONG,
                 ).show()
             }) { Text("Re-read all", style = NoopType.subhead, color = Palette.accent) }
