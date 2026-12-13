@@ -110,11 +110,28 @@ class EstimatedHypnogramTest {
         assertNotNull(a)
     }
 
+    @Test
+    fun aLongLateWakeEndsTheNight() {
+        val h = hr { e -> if (e in 38..44) 76 else 60 }
+        val m = motion(*(38..44).map { it to 80 }.toTypedArray())
+        val r = EstimatedHypnogram.estimate(start, end, h, m)!!
+        // One epoch before the movement: the 1-2-1 motion smoothing reaches it at the window edge.
+        assertEquals(start + 37 * 300L, r.wakeTs)
+        assertEquals(r.wakeTs, r.segments.last().endTs)
+    }
+
+    @Test
+    fun aShortLateWakeDoesNotEndTheNight() {
+        val h = hr { e -> if (e in 38..40) 76 else 60 }
+        val r = EstimatedHypnogram.estimate(start, end, h, motion(38 to 80, 39 to 80, 40 to 80))!!
+        assertEquals(end, r.wakeTs)
+        assertEquals(SleepStage.WAKE, at(r, 39))
+    }
+
     /**
      * Golden: the per-epoch median heart rate and motion seconds of one real Ring 5 night (Fri 11 Dec 2026,
-     * the ring's own 00:25-08:12 window). The expected string came from the offline prototype the thresholds
-     * were tuned on, so this pins the Kotlin port to it. It guards the port, not the accuracy: there is no
-     * reference staging for this night.
+     * the ring's own 00:25-08:12 window). It pins the current output so a threshold change is
+     * visible in review. It guards behaviour, not accuracy: there is no reference staging for this night.
      */
     @Test
     fun realNightGolden() {
@@ -131,6 +148,6 @@ class EstimatedHypnogramTest {
             mo.add(MotionWindow(s0 + i * 300L, mot[i]))
         }
         val r = EstimatedHypnogram.estimate(s0, s0 + 28_020L, hrPts, mo)!!
-        assertEquals("WWWLLLLLLLLLLLLLLLLLRRLLLLLLLLLRRLLLLLLLLRRRRRRDDLLLLRRLLLLLLLLLLLLLLLLLLLDDLLLRRRRRRRLLLWWWL", letters(r, med.size))
+        assertEquals("WWLLLDDDDDDDLLLLLDDRRRDDLLLDDDDRRLLLLLLLLRRRRRRLLLLLLRRLLLLLLLLLLLLLLLLLLDDLLLLRRRRRRRLLLWWWL", letters(r, med.size))
     }
 }

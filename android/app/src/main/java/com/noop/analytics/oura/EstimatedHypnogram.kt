@@ -1,27 +1,25 @@
 package com.noop.analytics.oura
 
+import kotlin.math.abs
+
 /**
  * EXPERIMENTAL, default-off, NOT validated. An on-phone estimate of a hypnogram for a night where the ring
- * sent a sleep window but no stage records (the Ring 5 behaviour seen so far). Every threshold below is a
- * generic physiology heuristic chosen by the author by looking at ONE real night; none is fitted to or
- * checked against ground truth (no polysomnography, no ring staging to compare with). It is shown only
- * behind a Diagnostics switch and labelled "estimated"; an estimated sleep score is never fed to Readiness.
+ * sent a sleep window but no stage records. The v3 thresholds were tuned against ONE night that also had a
+ * wrist-worn Garmin's staging (itself an estimate, not polysomnography). Shown only behind a Diagnostics
+ * switch and labelled "estimated".
  *
- * Inputs: the heart-rate samples and 0x47 motion windows NOOP already stores for the ring, inside the
- * ring's own sleep window. 5-minute epochs. Android-only; no Swift twin by design (AGENTS.md: a derived
- * signal stays instrumentation until validated).
+ * Inputs: stored heart-rate samples and 0x47 motion windows inside the ring's own sleep window, in
+ * 5-minute epochs. Android-only; no Swift twin by design.
  *
- * Method (v2; v1 called almost every epoch REM because heart rate inside a 5-minute epoch is noisy):
- *  1. Per epoch: median heart rate (gaps carry the previous value) and seconds of motion. HR is smoothed with
- *     a 15-minute rolling median, motion with a 1-2-1 kernel over neighbouring epochs.
- *  2. WAKE: smoothed motion high, or heart rate far above the night's median with some motion. A bout needs
- *     two consecutive epochs (10 min) or one burst of [STRONG_MOTION_SEC]; in the MIDDLE of the night it also
- *     needs heart rate at or above its local 2-hour trend (a position change with a calm heart is not an
- *     awakening). A bout touching either end of the window needs motion alone.
- *  3. Non-wake epochs are judged against a 2-hour rolling median of smoothed HR, and only while still:
- *     DEEP = at least [STAGE_DEV_BPM] below it; REM = at least that far above it and at least
- *     [REM_AFTER_ONSET_MIN] minutes after sleep onset; otherwise LIGHT.
- *  4. DEEP/REM runs shorter than [MIN_STAGE_EPOCHS] become LIGHT; the epoch right after a wake bout is never REM.
+ *  1. Per epoch: median heart rate (gaps carry the previous value) and seconds of motion.
+ *  2. WAKE: a lot of motion ([STRONG_MOTION_SEC]), or some motion WITH a heart rate well above the night's
+ *     median. Movement with a calm heart is restlessness, not waking. At either end of the window, two
+ *     epochs of motion alone are enough.
+ *  3. FINAL WAKE: a long wake late in the night with little window left afterwards ends the night
+ *     ([Result.wakeTs]); the ring's window can run on through getting up and lying back down.
+ *  4. REM: fairly still, heart rate above its 2-hour trend, at least an hour after onset.
+ *     DEEP: still, and either early in the night with an unusually steady heart rate, or well below trend.
+ *  5. DEEP/REM runs shorter than [MIN_STAGE_EPOCHS] become LIGHT; the epoch after a wake is never REM.
  */
 object EstimatedHypnogram {
     const val EPOCH_SEC: Long = 300L
@@ -29,17 +27,26 @@ object EstimatedHypnogram {
     const val MIN_HR_COVERAGE: Double = 0.5
 
     const val WAKE_MOTION_SEC: Double = 14.0
-    const val WAKE_HR_MARGIN_BPM: Double = 12.0
-    const val WAKE_HR_MOTION_SEC: Double = 6.0
-    const val STRONG_MOTION_SEC: Int = 30
-    const val MIN_WAKE_EPOCHS: Int = 2
-    const val STILL_MOTION_SEC: Double = 5.0
-    const val STAGE_DEV_BPM: Double = 1.0
+    const val WAKE_HR_MARGIN_BPM: Double = 10.0
+    const val STRONG_MOTION_SEC: Int = 60
+    const val MIN_EDGE_WAKE_EPOCHS: Int = 2
+    const val FINAL_WAKE_MIN_EPOCHS: Int = 6           // 30 min
+    const val FINAL_WAKE_AFTER_ONSET_EPOCHS: Int = 36  // 3 h
+    const val FINAL_WAKE_MAX_REMAINDER_EPOCHS: Int = 24 // 2 h
+    const val REM_MOTION_SEC: Double = 10.0
+    const val REM_DEV_BPM: Double = 1.0
     const val REM_AFTER_ONSET_MIN: Int = 60
+    const val STILL_MOTION_SEC: Double = 8.0
+    const val DEEP_AFTER_ONSET_MIN: Int = 10
+    const val DEEP_EARLY_MIN: Int = 150
+    const val DEEP_STEADY_BPM: Double = 1.5
+    const val DEEP_EARLY_MAX_DEV_BPM: Double = 3.0
+    const val DEEP_DROP_BPM: Double = 3.0
     const val MIN_STAGE_EPOCHS: Int = 2
     private const val TREND_HALF_WIDTH: Int = 12      // +-12 epochs = a 2-hour window
 
-    data class Result(val segments: List<SleepSegment>, val hrCoverage: Double)
+    /** [wakeTs] is where the estimated night ends; earlier than the window end after a final wake. */
+    data class Result(val segments: List<SleepSegment>, val hrCoverage: Double, val wakeTs: Long)
 
     private const val W = 0
     private const val L = 1
@@ -83,64 +90,80 @@ object EstimatedHypnogram {
             0.25 * prev + 0.5 * motionSec[i] + 0.25 * next
         }
         val night = median(hrS.toList())
-        val trendAll = DoubleArray(n) { i -> median(window(hrS, i, TREND_HALF_WIDTH)) }
 
-        val wakeCand = BooleanArray(n) { i ->
-            ms[i] >= WAKE_MOTION_SEC || (hrS[i] >= night + WAKE_HR_MARGIN_BPM && ms[i] >= WAKE_HR_MOTION_SEC)
+        val wake = BooleanArray(n) { i ->
+            motionSec[i] >= STRONG_MOTION_SEC ||
+                (ms[i] >= WAKE_MOTION_SEC && hrS[i] >= night + WAKE_HR_MARGIN_BPM)
         }
-        val stage = IntArray(n) { L }
         var i = 0
         while (i < n) {
-            if (!wakeCand[i]) { i++; continue }
+            if (ms[i] < WAKE_MOTION_SEC) { i++; continue }
             var j = i
-            while (j < n && wakeCand[j]) j++
-            var strong = false
-            var hrOk = false
-            for (k in i until j) {
-                if (motionSec[k] >= STRONG_MOTION_SEC) strong = true
-                if (hrS[k] - trendAll[k] >= 0.0) hrOk = true
-            }
-            val edge = i <= 1 || j >= n - 2
-            if ((j - i >= MIN_WAKE_EPOCHS || strong) && (edge || hrOk)) for (k in i until j) stage[k] = W
+            while (j < n && ms[j] >= WAKE_MOTION_SEC) j++
+            if (j - i >= MIN_EDGE_WAKE_EPOCHS && (i <= 1 || j >= n - 2)) for (k in i until j) wake[k] = true
             i = j
         }
-        val onset = (0 until n).firstOrNull { stage[it] != W } ?: 0
+        val onset = (0 until n).firstOrNull { !wake[it] } ?: 0
 
-        val trend = DoubleArray(n) { k ->
-            val a = ArrayList<Double>()
-            for (x in maxOf(0, k - TREND_HALF_WIDTH)..minOf(n - 1, k + TREND_HALF_WIDTH)) if (stage[x] != W) a.add(hrS[x])
-            if (a.isEmpty()) night else median(a)
+        var last = n
+        i = 0
+        while (i < n) {
+            if (!wake[i]) { i++; continue }
+            var j = i
+            while (j < n && wake[j]) j++
+            if (j - i >= FINAL_WAKE_MIN_EPOCHS && i - onset >= FINAL_WAKE_AFTER_ONSET_EPOCHS &&
+                n - j <= FINAL_WAKE_MAX_REMAINDER_EPOCHS
+            ) {
+                last = i
+                break
+            }
+            i = j
         }
-        for (k in 0 until n) {
-            if (stage[k] == W) continue
-            val dev = hrS[k] - trend[k]
-            val still = ms[k] <= STILL_MOTION_SEC
+
+        // How much the epoch medians jump around their neighbours: low means a steady heart.
+        val rough = DoubleArray(n) { k ->
+            window(med, k, 2).zipWithNext { x, y -> abs(x - y) }.average()
+        }
+        val typicalRough = median(rough.toList())
+
+        val epochMin = (EPOCH_SEC / 60).toInt()
+        val stage = IntArray(last) { L }
+        for (k in 0 until last) {
+            if (wake[k]) { stage[k] = W; continue }
+            val near = (maxOf(0, k - TREND_HALF_WIDTH)..minOf(last - 1, k + TREND_HALF_WIDTH))
+                .filter { !wake[it] }.map { hrS[it] }
+            val dev = hrS[k] - if (near.isEmpty()) night else median(near)
+            val since = (k - onset) * epochMin
+            val steadyEarly = since < DEEP_EARLY_MIN && rough[k] <= DEEP_STEADY_BPM &&
+                rough[k] < typicalRough && dev <= DEEP_EARLY_MAX_DEV_BPM
             stage[k] = when {
-                still && dev <= -STAGE_DEV_BPM -> D
-                still && dev >= STAGE_DEV_BPM && (k - onset) * (EPOCH_SEC / 60).toInt() >= REM_AFTER_ONSET_MIN -> R
+                since >= REM_AFTER_ONSET_MIN && ms[k] <= REM_MOTION_SEC && dev >= REM_DEV_BPM -> R
+                ms[k] <= STILL_MOTION_SEC && since >= DEEP_AFTER_ONSET_MIN &&
+                    (steadyEarly || dev <= -DEEP_DROP_BPM) -> D
                 else -> L
             }
         }
         var a = 0
-        while (a < n) {
+        while (a < last) {
             var b = a
-            while (b < n && stage[b] == stage[a]) b++
+            while (b < last && stage[b] == stage[a]) b++
             if ((stage[a] == D || stage[a] == R) && b - a < MIN_STAGE_EPOCHS) for (k in a until b) stage[k] = L
             a = b
         }
-        for (k in 1 until n) if (stage[k] == R && stage[k - 1] == W) stage[k] = L
+        for (k in 1 until last) if (stage[k] == R && stage[k - 1] == W) stage[k] = L
 
+        val wakeTs = if (last == n) endTs else startTs + last * EPOCH_SEC
         val segs = ArrayList<SleepSegment>()
         var runStart = 0
-        for (k in 1..n) {
-            if (k == n || stage[k] != stage[runStart]) {
+        for (k in 1..last) {
+            if (k == last || stage[k] != stage[runStart]) {
                 val s = startTs + runStart * EPOCH_SEC
-                val e = if (k == n) endTs else startTs + k * EPOCH_SEC
+                val e = if (k == last) wakeTs else startTs + k * EPOCH_SEC
                 segs.add(SleepSegment(s, e, toStage(stage[runStart])))
                 runStart = k
             }
         }
-        return Result(segs, coverage)
+        return Result(segs, coverage, wakeTs)
     }
 
     private fun toStage(c: Int): SleepStage = when (c) {

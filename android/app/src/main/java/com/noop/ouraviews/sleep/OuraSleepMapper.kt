@@ -95,7 +95,7 @@ object OuraSleepMapper {
         )
 
         val start = night.effectiveStartTs
-        val end = night.endTs
+        var end = night.endTs
         var segments = hypnogram(night, start, end)
         var estimated = false
         if (segments.isEmpty()) {
@@ -107,6 +107,7 @@ object OuraSleepMapper {
             } else null
             if (est == null) return windowOnly(selector, start, end)
             segments = est.segments
+            end = est.wakeTs
             estimated = true
         }
 
