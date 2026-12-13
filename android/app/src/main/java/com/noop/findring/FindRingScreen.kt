@@ -23,7 +23,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.PlaceOutlined
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -288,7 +288,7 @@ private fun LastSeenCard(
                 }
             } else if (showTitle) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
-                    Icon(Icons.Outlined.PlaceOutlined, contentDescription = null, tint = Palette.textSecondary, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Place, contentDescription = null, tint = Palette.textSecondary, modifier = Modifier.size(18.dp))
                     Overline(stringResource(R.string.find_ring_last_seen))
                 }
             }
