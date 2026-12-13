@@ -56,6 +56,7 @@ import com.noop.ui.NoopCard
 import com.noop.ui.NoopType
 import com.noop.ui.Overline
 import com.noop.ui.Palette
+import com.noop.ouraviews.trends.TrendMetric
 import com.noop.ui.ScreenScaffold
 import com.noop.ui.ouraBackdropFullBleed
 import com.noop.ui.ouraBackdropSlot
@@ -87,6 +88,7 @@ fun OuraTodayRoute(
     onOpenActivity: () -> Unit = {},
     onOpenHeartRate: () -> Unit = {},
     onOpenTemperature: () -> Unit = {},
+    onOpenTrend: (TrendMetric) -> Unit = {},
     moreContent: @Composable () -> Unit = {},
     vm: OuraTodayViewModel = viewModel(),
     homeVm: OuraHomeViewModel = viewModel(),
@@ -113,6 +115,7 @@ fun OuraTodayRoute(
         onOpenActivity = onOpenActivity,
         onOpenHeartRate = onOpenHeartRate,
         onOpenTemperature = onOpenTemperature,
+        onOpenTrend = onOpenTrend,
         moreContent = moreContent,
         tempUnit = UnitPrefs.temperature(context),
         nowMs = System.currentTimeMillis(),
@@ -134,6 +137,7 @@ fun OuraTodayContent(
     onOpenActivity: () -> Unit = {},
     onOpenHeartRate: () -> Unit = {},
     onOpenTemperature: () -> Unit = {},
+    onOpenTrend: (TrendMetric) -> Unit = {},
     moreContent: @Composable () -> Unit = {},
     home: OuraHomeUiState = OuraHomeUiState.Loading,
     onSelectRange: (HomeRange) -> Unit = {},
@@ -178,11 +182,11 @@ fun OuraTodayContent(
                     )
                     // Heart rate, battery and the rest can arrive before any score, so the tiles still show.
                     OuraHomeBlock(state, home, tempUnit, nowMs, onSelectRange, onPullToSync, onOpenFindRing, onOpenSleep,
-                        onOpenReadiness, onOpenActivity, onOpenHeartRate, onOpenTemperature, moreContent, initialOpen)
+                        onOpenReadiness, onOpenActivity, onOpenHeartRate, onOpenTemperature, moreContent, initialOpen, onOpenTrend)
                 }
 
                 OuraTodayStatus.READY -> OuraHomeBlock(state, home, tempUnit, nowMs, onSelectRange, onPullToSync, onOpenFindRing,
-                    onOpenSleep, onOpenReadiness, onOpenActivity, onOpenHeartRate, onOpenTemperature, moreContent, initialOpen)
+                    onOpenSleep, onOpenReadiness, onOpenActivity, onOpenHeartRate, onOpenTemperature, moreContent, initialOpen, onOpenTrend)
             }
         }
         // Compose the indicator only while a pull is in progress, as the original Today does, so an idle

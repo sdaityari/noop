@@ -40,6 +40,7 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.noop.ouraviews.common.OuraEstimateBadge
 import com.noop.ouraviews.common.OuraTile
+import com.noop.ouraviews.trends.TrendMetric
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Sync
@@ -129,6 +130,8 @@ fun OuraHomeBlock(
     moreContent: @Composable () -> Unit = {},
     /** Collapsed on launch; only previews and tests pass a ring here. */
     initialOpen: TodayRingKind? = null,
+    /** Opens the Trends screen on this metric. Tiles with a trend (resting HR, temperature, sleep) use it. */
+    onOpenTrend: (TrendMetric) -> Unit = {},
 ) {
     var openCode by rememberSaveable { mutableStateOf(RingAccordionState(initialOpen).code) }
     val accordion = RingAccordionState.fromCode(openCode)
@@ -165,7 +168,7 @@ fun OuraHomeBlock(
         },
     )
 
-    HomeGroups(state, home, tempUnit, nowMs, onOpenHeartRate, onOpenTemperature)
+    HomeGroups(state, home, tempUnit, nowMs, onOpenHeartRate, onOpenTemperature, onOpenTrend)
 
     Overline(stringResource(R.string.oura_home_trends))
     OuraPillRow(
@@ -398,6 +401,7 @@ private fun HomeGroups(
     nowMs: Long,
     onOpenHeartRate: () -> Unit,
     onOpenTemperature: () -> Unit,
+    onOpenTrend: (TrendMetric) -> Unit,
 ) {
     val ring = state.ring
     val stats = state.stats
@@ -433,7 +437,8 @@ private fun HomeGroups(
             { m ->
                 OuraTile(
                     Icons.Outlined.Thermostat, stringResource(R.string.oura_vr_skin_temp),
-                    home.skinTempAbsC?.let { UnitFormatter.temperatureFromCelsius(it, tempUnit) } ?: NO_VALUE, m,
+                    home.skinTempAbsC?.let { UnitFormatter.temperatureFromCelsius(it, tempUnit) } ?: NO_VALUE,
+                    m.tap { onOpenTrend(TrendMetric.TEMP_DEVIATION) },
                 )
             },
         ),
@@ -441,18 +446,6 @@ private fun HomeGroups(
 
     // ---- Last night: everything derived from the night's data.
     GroupTitle(stringResource(R.string.oura_vr_group_last_night))
-    val spo2 = home.spo2
-    val spo2Value = when (spo2.availability) {
-        HomeSpo2Availability.AVAILABLE -> stringResource(R.string.oura_d_percent, spo2.percent ?: 0)
-        HomeSpo2Availability.LOADING -> NO_VALUE
-        else -> notAvailable
-    }
-    val spo2Caption = when (spo2.availability) {
-        HomeSpo2Availability.AVAILABLE -> spo2.dayStartTs?.let { dayText(it) }
-        HomeSpo2Availability.OFF -> stringResource(R.string.oura_home_spo2_off)
-        HomeSpo2Availability.NO_DATA -> stringResource(R.string.oura_d_no_data)
-        HomeSpo2Availability.LOADING -> null
-    }
     val tempCaption = when {
         stats != null && stats.tempState == OuraScoreState.BUILDING_BASELINE ->
             stringResource(R.string.oura_today_temp_building, stats.tempBaselineNights, stats.tempNightsNeeded)
@@ -463,14 +456,14 @@ private fun HomeGroups(
             { m ->
                 OuraTile(
                     Icons.Outlined.Thermostat, stringResource(R.string.oura_vr_temp_dev),
-                    tempDeviationText(stats?.tempDeviationC, tempUnit), m.tap(onOpenTemperature),
+                    tempDeviationText(stats?.tempDeviationC, tempUnit), m.tap { onOpenTrend(TrendMetric.TEMP_DEVIATION) },
                     caption = tempCaption,
                 )
             },
             { m ->
                 OuraTile(
                     Icons.Outlined.FavoriteBorder, stringResource(R.string.oura_vr_resting_hr),
-                    home.restingHr?.bpm?.toString() ?: NO_VALUE, m.tap(onOpenHeartRate),
+                    home.restingHr?.bpm?.toString() ?: NO_VALUE, m.tap { onOpenTrend(TrendMetric.RESTING_HR) },
                     unit = if (home.restingHr != null) bpmUnit else null,
                     caption = home.restingHr?.let { dayText(it.dayStartTs) },
                     estimate = true,
@@ -486,14 +479,8 @@ private fun HomeGroups(
             { m ->
                 OuraTile(
                     Icons.Outlined.Bedtime, stringResource(R.string.oura_vr_time_asleep),
-                    stats?.timeAsleepMin?.let { durationText(it) } ?: NO_VALUE, m, caption = lastNight,
-                )
-            },
-            // Left empty on purpose until the SpO2 fix lands: still shown, never hidden.
-            { m ->
-                OuraTile(
-                    Icons.Outlined.Air, stringResource(R.string.oura_vr_blood_oxygen),
-                    spo2Value, m, caption = spo2Caption,
+                    stats?.timeAsleepMin?.let { durationText(it) } ?: NO_VALUE, m.tap { onOpenTrend(TrendMetric.TIME_ASLEEP) },
+                    caption = lastNight,
                 )
             },
         ),

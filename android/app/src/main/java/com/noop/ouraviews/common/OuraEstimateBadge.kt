@@ -45,15 +45,19 @@ fun OuraEstimateBadge(modifier: Modifier = Modifier, compact: Boolean = false) {
             .background(Palette.surfaceInset, RoundedCornerShape(Metrics.cornerPill))
             .let { if (open != null) it.clickable(onClick = open) else it }
             .semantics { contentDescription = description }
-            .padding(horizontal = if (compact) Metrics.space8 else Metrics.space12, vertical = if (compact) Metrics.space4 else Metrics.space6),
+            .padding(horizontal = if (compact) Metrics.space6 else Metrics.space12, vertical = if (compact) Metrics.space6 else Metrics.space6),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Metrics.space6),
     ) {
         Icon(Icons.Outlined.Info, contentDescription = null, tint = Palette.textSecondary, modifier = Modifier.size(14.dp))
-        Text(
-            stringResource(if (compact) R.string.oura_vr_est_short else R.string.ring_est_badge),
-            style = NoopType.footnote,
-            color = Palette.textSecondary,
-        )
+        // The compact chip is the icon alone: the word "est." beside the glyph said the same thing twice.
+        // It keeps the full description for screen readers and still opens Methods on tap.
+        if (!compact) {
+            Text(
+                stringResource(R.string.ring_est_badge),
+                style = NoopType.footnote,
+                color = Palette.textSecondary,
+            )
+        }
     }
 }

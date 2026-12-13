@@ -246,7 +246,7 @@ internal data class DrawerGroup(
     val defaultExpanded: Boolean,
 )
 
-// Mirrors the iOS RootTabView `moreTab` grouping + order one-for-one. Today / Trends / Sleep / Coach
+// Mirrors the iOS RootTabView `moreTab` grouping + order, except that Trends and Health swapped places here. Today / Health / Sleep / Coach
 // are NOT listed (they're bottom-bar tabs, exactly as on iOS). Android-only screens (Vital Signs, Wake
 // Window, Notifications, Devices) are slotted into the matching iOS group.
 internal val drawerGroups: List<DrawerGroup> = listOf(
@@ -255,11 +255,12 @@ internal val drawerGroups: List<DrawerGroup> = listOf(
         // promoted to a top-level tab — no longer listed under More." Leaving it would have put the
         // same destination in two places at once, which is the duplication the note above says this
         // list exists to avoid. (#2218)
-        Destination.InsightsHub, Destination.Intelligence,
+        // Trends moved here from the bar: Health took its slot, and each Today card now opens its own trend.
+        Destination.Trends, Destination.InsightsHub, Destination.Intelligence,
         Destination.Insights, Destination.Explore, Destination.Compare,
     ), defaultExpanded = true),
     DrawerGroup("Body", R.string.more_group_body, listOf(
-        Destination.Live, Destination.Workouts, Destination.Health, Destination.VitalSigns,
+        Destination.Live, Destination.Workouts, Destination.VitalSigns,
         Destination.LabBook, Destination.Stress, Destination.Breathe, Destination.Intervals,
         Destination.Rhythm,
     ), defaultExpanded = true),
@@ -668,6 +669,10 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                             onOpenActivity = { nav.navigate(Destination.OuraActivity.route) },
                             onOpenHeartRate = { nav.navigate(Destination.OuraHeartRate.route) },
                             onOpenTemperature = { nav.navigate(Destination.OuraTemperature.route) },
+                            onOpenTrend = { metric ->
+                                com.noop.ouraviews.trends.OuraTrendsLaunch.request(metric)
+                                nav.navigate(Destination.OuraTrends.route)
+                            },
                             moreContent = {
                                 com.noop.ouraviews.trends.OuraMoreLinksHost(
                                     onTrends = { nav.navigate(Destination.OuraTrends.route) },
@@ -696,7 +701,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         // #706/#684: the dashboard cards draw a tappable chevron; wire each to its detail,
                         // matching iOS. Stress + the vitals are pushes; Sleep is a top-level tab switch.
                         onOpenStress = { nav.navigate(Destination.Stress.route) },
-                        onOpenHealth = { nav.navigate(Destination.Health.route) },
+                        onOpenHealth = { nav.navigateTopLevel(Destination.Health.route) },
                         // Every metric/vital card opens its OWN focused detail trend (vital_detail/<key>),
                         // not the shared Health hub (2026-07-03). Mirrors the iOS liquidCard metricDetail.
                         onOpenMetric = { key -> nav.navigate("vital_detail/$key") },
@@ -1176,12 +1181,13 @@ private fun MoreRow(dest: Destination, onClick: () -> Unit) {
 /** A single bottom-bar nav slot: the destination it switches to, plus the bar-specific icon/label. */
 internal data class BarTab(val dest: Destination, val icon: ImageVector, @StringRes val labelRes: Int)
 
-/** The nav slots in iOS order: Today · Trends · Sleep · Coach · More.
+/** The nav slots: Today · Health · Sleep · Coach · More (Trends lives in More now).
  *  More is special-cased (it opens the sheet rather than a route), so it is appended at the call site. */
 internal val barLeadingTabs = listOf(
     BarTab(Destination.Today, Icons.Outlined.GridView, R.string.nav_today),
-    // chart.line.uptrend.xyaxis on iOS — the rising-trend glyph, not a flat bar chart.
-    BarTab(Destination.Trends, Icons.AutoMirrored.Filled.TrendingUp, R.string.nav_trends),
+    // Health holds the slot Trends had: every Today card now opens its own trend, so the generic Trends
+    // screen moved into More. The glyph is the one Health already shows in the More list.
+    BarTab(Destination.Health, Icons.Filled.MonitorHeart, R.string.nav_health),
 )
 /**
  * The trailing tabs, as shipped. [barTrailingTabsFor] is what the bar actually draws: Coach is

@@ -27,13 +27,19 @@ class BottomBarTabsTest {
         assertTrue("a bar tab must not also appear in the More sheet, found $both", both.isEmpty())
     }
 
-    /** Matching iOS: Today, Trends, Sleep, Coach, then More, which the bar appends itself. */
+    /** Today, Health, Sleep, Coach, then More, which the bar appends itself. Health took Trends' slot. */
     @Test
-    fun theBarCarriesTheSameFourNamedTabsAsIOS() {
+    fun theBarCarriesTodayHealthSleepAndCoach() {
         assertEquals(
-            listOf(Destination.Today, Destination.Trends, Destination.Sleep, Destination.Coach),
+            listOf(Destination.Today, Destination.Health, Destination.Sleep, Destination.Coach),
             barTabs.map { it.dest },
         )
+    }
+
+    /** Trends left the bar for More, so it must be reachable there. */
+    @Test
+    fun trendsIsListedInTheMoreSheet() {
+        assertTrue(Destination.Trends in drawerGroups.flatMap { it.items })
     }
 
     /** A destination cannot occupy two slots; the More slot's selected state derives from this list. */

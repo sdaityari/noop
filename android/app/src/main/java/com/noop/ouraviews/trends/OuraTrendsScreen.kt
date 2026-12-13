@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,6 +35,8 @@ import kotlin.math.roundToInt
 fun OuraTrendsRoute(vm: OuraTrendsViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    // A Today tile may have asked for a specific metric; apply it once on arrival.
+    LaunchedEffect(vm) { OuraTrendsLaunch.consume()?.let(vm::selectMetric) }
     LifecycleResumeEffect(vm) {
         vm.refresh()
         onPauseOrDispose { }
