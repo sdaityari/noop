@@ -8,13 +8,20 @@ import com.noop.analytics.MarkerCatalog
 import com.noop.analytics.SseDeltas
 import com.noop.analytics.SseProvider
 import com.noop.analytics.StressIndex
+import com.noop.ble.OuraCadencePrefs
 import com.noop.data.DailyMetric
+import com.noop.data.DeviceBrandCatalog
 import com.noop.data.JournalEntry
 import com.noop.data.LabMarkerRow
 import com.noop.data.WhoopRepository
 import com.noop.ingest.ActivityFileImporter
 import com.noop.ingest.LiftingImporter
+import com.noop.ouraviews.coach.OuraCoachContext
+import com.noop.ouraviews.coach.OuraCoachReader
+import com.noop.ouraviews.coach.OuraCoachSnapshot
+import com.noop.ouraviews.coach.OuraCoachSuggestions
 import com.noop.ui.NoopPrefs
+import com.noop.ui.ProfileStore
 import com.noop.data.WorkoutRow
 import com.noop.ui.UnitFormatter
 import com.noop.ui.UnitSystem
@@ -128,8 +135,12 @@ class AiCoach(
             // like the blocks around it; a read that throws leaves the day table standing rather than
             // failing the send. Matches where Swift appends it in `buildFullContext`.
             val workouts = runCatching { recentWorkoutsBlock(ctx) }.getOrNull()
+            // An Oura ring's Sleep and Today screens compute their scores on the phone and store none of
+            // them, so the day table above cannot carry them. Null for any other device. Best-effort.
+            val oura = runCatching { ouraContextBlock(ctx) }.getOrNull()
             val full = buildString {
                 append(buildContext(days))
+                if (!oura.isNullOrBlank()) append("\n\n").append(oura)
                 if (!workouts.isNullOrBlank()) append("\n\n").append(workouts)
                 if (!stress.isNullOrBlank()) append("\n\n").append(stress)
                 if (!signals.isNullOrBlank()) append("\n\n").append(signals)
@@ -210,8 +221,12 @@ class AiCoach(
             // like the blocks around it; a read that throws leaves the day table standing rather than
             // failing the send. Matches where Swift appends it in `buildFullContext`.
             val workouts = runCatching { recentWorkoutsBlock(ctx) }.getOrNull()
+            // An Oura ring's Sleep and Today screens compute their scores on the phone and store none of
+            // them, so the day table above cannot carry them. Null for any other device. Best-effort.
+            val oura = runCatching { ouraContextBlock(ctx) }.getOrNull()
             val full = buildString {
                 append(buildContext(days))
+                if (!oura.isNullOrBlank()) append("\n\n").append(oura)
                 if (!workouts.isNullOrBlank()) append("\n\n").append(workouts)
                 if (!stress.isNullOrBlank()) append("\n\n").append(stress)
                 if (!signals.isNullOrBlank()) append("\n\n").append(signals)
@@ -355,12 +370,33 @@ class AiCoach(
      * builder uses, so a live strap's scores under "my-whoop-noop" are not missed); pure,
      * byte-identical to the Swift twin `AICoachEngine.suggestions`. Returns the stable generic
      * fallback when there is no usable data. Best-effort: a repo failure yields the fallback,
-     * never throws.
+     * never throws. With a [ctx] and an Oura ring active, the chips come from the ring's own sleep
+     * score and Readiness (est.) instead ([OuraCoachSuggestions]).
      */
-    suspend fun suggestions(): List<String> = withContext(Dispatchers.IO) {
-        val days = runCatching { repo.daysMerged(activeStrapId()) }.getOrDefault(emptyList())
+    suspend fun suggestions(ctx: Context? = null): List<String> = withContext(Dispatchers.IO) {
+        // An Oura ring has no charge, HRV or Effort band for the chips below to key off, so it gets chips
+        // built from its own sleep score and Readiness (est.). Android-only: Swift has no Oura views.
+        val id = activeStrapId()
+        if (ctx != null && DeviceBrandCatalog.isOura(id)) {
+            return@withContext OuraCoachSuggestions.suggestions(runCatching { ouraSnapshot(ctx, id) }.getOrNull())
+        }
+        val days = runCatching { repo.daysMerged(id) }.getOrDefault(emptyList())
         CoachSuggestions.suggestions(days.lastOrNull(), days)
     }
+
+    /**
+     * The Oura views' own figures as a text block, or null when the active device is not an Oura ring.
+     * See [OuraCoachContext] for what the text says and [OuraCoachReader] for how it is read.
+     */
+    private suspend fun ouraContextBlock(ctx: Context): String? {
+        val id = activeStrapId()
+        if (!DeviceBrandCatalog.isOura(id)) return null
+        return ouraSnapshot(ctx, id)?.let { OuraCoachContext.format(it) }
+    }
+
+    private suspend fun ouraSnapshot(ctx: Context, deviceId: String): OuraCoachSnapshot? =
+        OuraCoachReader(repo, maxHrBpm = ProfileStore.from(ctx).hrMax)
+            .snapshot(deviceId, estimateStages = OuraCadencePrefs.read(ctx).estimatedHypnogram)
 
     // K7: Follow-up suggestion chips shown after each assistant reply. These are generic
     // conversational follow-ups (not data-derived) so the user can dig deeper without typing.

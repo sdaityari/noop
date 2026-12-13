@@ -47,7 +47,10 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         // #1304/#512: thread the active strap id (resolved lazily by NoopApplication) so the coach reasons
         // off the active strap's data — daysMerged/R-R/Lab markers union active ∪ canonical — instead of a
         // hardcoded "my-whoop" that misses a strap banked under "whoop-<uuid>".
-        activeStrapId = { (app as NoopApplication).activeDeviceId },
+        // The source coordinator's id first, as the Oura screens and AppViewModel read it: switching the
+        // active device updates the coordinator but only moves NoopApplication.activeDeviceId on a serial
+        // adoption, so the cached id alone could keep the coach on the previous device until a cold start.
+        activeStrapId = { (app as NoopApplication).let { it.sourceCoordinator.activeDeviceId.value ?: it.activeDeviceId } },
     )
 
     // PRD-K2: persisted conversation history (Room `coachMessage` table).
@@ -142,7 +145,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
     /** Recompute the contextual chips from the current on-device days. Best-effort; never throws. */
     fun refreshSuggestions() {
         viewModelScope.launch {
-            _suggestions.value = runCatching { aiCoach.suggestions() }
+            _suggestions.value = runCatching { aiCoach.suggestions(getApplication<Application>().applicationContext) }
                 .getOrDefault(com.noop.analytics.CoachSuggestions.fallback)
         }
     }
