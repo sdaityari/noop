@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="find_ring_v2_in_range">Within Bluetooth range of this phone</string>
+    <string name="find_ring_v2_nearby_range">Seen nearby, not connected</string>
+    <string name="find_ring_v2_trend_closer">Getting closer</string>
+    <string name="find_ring_v2_trend_farther">Getting farther</string>
+    <string name="find_ring_v2_trend_steady">Holding steady</string>
+    <string name="find_ring_v2_dbm_caption">Latest %1$d dBm · average %2$d dBm</string>
+    <string name="find_ring_v2_last_seen_connected_title">Where your phone was when the ring last connected</string>
+    <string name="find_ring_v2_show_location">Show last location</string>
+    <string name="find_ring_v2_hide_location">Hide last location</string>
+    <string name="find_ring_v2_fix_age">Your phone\'s location was %1$s old when this was saved, so the spot may be off.</string>
+    <string name="find_ring_v2_accuracy_chip">±%1$d m</string>
+    <string name="find_ring_v2_coords">%1$s, %2$s</string>
+    <string name="find_ring_v2_copy_coords">Copy coordinates</string>
+    <string name="find_ring_v2_privacy_title">Privacy</string>
+</resources>

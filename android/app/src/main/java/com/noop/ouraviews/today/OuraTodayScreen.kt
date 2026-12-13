@@ -57,6 +57,8 @@ import com.noop.ui.NoopType
 import com.noop.ui.Overline
 import com.noop.ui.Palette
 import com.noop.ui.ScreenScaffold
+import com.noop.ui.ouraBackdropFullBleed
+import com.noop.ui.ouraBackdropSlot
 import com.noop.ui.StatTile
 import com.noop.ouraviews.home.HomeRange
 import com.noop.ouraviews.home.OuraHomeBlock
@@ -148,6 +150,8 @@ fun OuraTodayContent(
     Box(modifier = modifier.fillMaxSize().nestedScroll(pull.nestedScrollConnection)) {
         ScreenScaffold(
             title = stringResource(R.string.nav_today),
+            topBackground = ouraBackdropSlot(),
+            fullBleedBackground = ouraBackdropFullBleed(),
             trailing = { FindRingTopIconButton(onClick = onOpenFindRing, onSync = onPullToSync, syncing = state.ring.syncing) },
         ) {
             HeaderBlock(state, nowMs)
@@ -193,32 +197,9 @@ fun OuraTodayContent(
 
 @Composable
 private fun HeaderBlock(state: OuraTodayUiState, nowMs: Long) {
-    val ring = state.ring
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
-        if (state.dateLabel.isNotBlank()) {
-            Text(state.dateLabel, style = NoopType.headline, color = Palette.textPrimary)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space8), verticalAlignment = Alignment.CenterVertically) {
-            StatusChip(batteryText(ring))
-            if (ring.wear == RingWearUi.CHARGING || ring.charging) {
-                StatusChip(stringResource(R.string.oura_today_charging))
-            } else {
-                StatusChip(wearText(ring.wear))
-            }
-            StatusChip(linkText(ring.link))
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
-            if (ring.syncing) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(14.dp),
-                    strokeWidth = 2.dp,
-                    color = Palette.accent,
-                )
-                Text(stringResource(R.string.oura_today_syncing), style = NoopType.footnote, color = Palette.textSecondary)
-            } else {
-                Text(lastDataText(ring.lastDataTs, nowMs), style = NoopType.footnote, color = Palette.textTertiary)
-            }
-        }
+    // Connection, wear, battery and last sync moved into the "Right now" status card on the home block.
+    if (state.dateLabel.isNotBlank()) {
+        Text(state.dateLabel, style = NoopType.headline, color = Palette.textPrimary)
     }
 }
 

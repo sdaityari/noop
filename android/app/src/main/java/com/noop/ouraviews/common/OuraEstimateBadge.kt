@@ -32,11 +32,12 @@ val LocalOpenOuraMethods = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 /**
  * The one "this is an on-device estimate" marker every ring screen shows under its title, so the
- * treatment is the same everywhere. Tapping it opens the About / Methods page.
+ * treatment is the same everywhere. Tapping it opens the About / Methods page. [compact] shrinks it to an
+ * "est." chip for use beside a single value or ring.
  * Android-only (no Swift twin): the ring-first screens exist on Android only.
  */
 @Composable
-fun OuraEstimateBadge(modifier: Modifier = Modifier) {
+fun OuraEstimateBadge(modifier: Modifier = Modifier, compact: Boolean = false) {
     val open = LocalOpenOuraMethods.current
     val description = stringResource(R.string.ring_est_badge_desc)
     Row(
@@ -44,11 +45,15 @@ fun OuraEstimateBadge(modifier: Modifier = Modifier) {
             .background(Palette.surfaceInset, RoundedCornerShape(Metrics.cornerPill))
             .let { if (open != null) it.clickable(onClick = open) else it }
             .semantics { contentDescription = description }
-            .padding(horizontal = Metrics.space12, vertical = Metrics.space6),
+            .padding(horizontal = if (compact) Metrics.space8 else Metrics.space12, vertical = if (compact) Metrics.space4 else Metrics.space6),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Metrics.space6),
     ) {
         Icon(Icons.Outlined.Info, contentDescription = null, tint = Palette.textSecondary, modifier = Modifier.size(14.dp))
-        Text(stringResource(R.string.ring_est_badge), style = NoopType.footnote, color = Palette.textSecondary)
+        Text(
+            stringResource(if (compact) R.string.oura_vr_est_short else R.string.ring_est_badge),
+            style = NoopType.footnote,
+            color = Palette.textSecondary,
+        )
     }
 }

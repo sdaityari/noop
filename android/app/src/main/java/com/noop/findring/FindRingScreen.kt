@@ -6,13 +6,45 @@ import android.content.Intent
 import android.net.Uri
 import android.text.format.DateUtils
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.BluetoothSearching
+import androidx.compose.material.icons.filled.TrendingDown
+import androidx.compose.material.icons.filled.TrendingFlat
+import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.PlaceOutlined
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.noop.ui.ouraBackdropFullBleed
+import com.noop.ui.ouraBackdropSlot
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -85,7 +117,13 @@ private fun openInMaps(context: Context, record: FindRingRecord) {
 /** State in, events out. [nowMs] is a parameter so the relative "x min ago" is deterministic in previews. */
 @Composable
 fun FindRingScreen(state: FindRingScreenState, events: FindRingEvents, nowMs: Long, modifier: Modifier = Modifier) {
-    ScreenScaffold(title = stringResource(R.string.find_ring_title), subtitle = state.ringName, modifier = modifier) {
+    ScreenScaffold(
+        title = stringResource(R.string.find_ring_title),
+        subtitle = state.ringName,
+        modifier = modifier,
+        topBackground = ouraBackdropSlot(),
+        fullBleedBackground = ouraBackdropFullBleed(),
+    ) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             MainCard(state, events, nowMs)
             if (state.ui !is FindRingUiState.PermissionNeeded && state.ui !is FindRingUiState.NoRing) {
@@ -93,7 +131,7 @@ fun FindRingScreen(state: FindRingScreenState, events: FindRingEvents, nowMs: Lo
                 BackgroundBanner(state, events.permissions)
             }
             if (state.ui is FindRingUiState.Connected && state.latestRecord != null) {
-                LastSeenCard(state.latestRecord, nowMs, events, scan = ScanOutcome.NOT_RUN, showTitle = true)
+                LastSeenCard(state.latestRecord, nowMs, events, scan = ScanOutcome.NOT_RUN, showTitle = true, collapsible = true)
             }
             FootnoteCard(state, events)
         }
@@ -146,18 +184,30 @@ private fun MainCard(state: FindRingScreenState, events: FindRingEvents, nowMs: 
 @Composable
 private fun ConnectedCard(ui: FindRingUiState.Connected, events: FindRingEvents) {
     NoopCard {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
             val isLink = ui.source == SignalSource.LINK
-            StatePill(
-                title = stringResource(if (isLink) R.string.find_ring_connected_label else R.string.find_ring_nearby_label),
-                tone = if (ui.stale) StrandTone.Neutral else StrandTone.Positive,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+                Box(
+                    modifier = Modifier.size(48.dp).clip(CircleShape).background(ui.strength.tint().copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        if (isLink) Icons.Filled.Bluetooth else Icons.Filled.BluetoothSearching,
+                        contentDescription = null,
+                        tint = if (ui.stale) Palette.textTertiary else ui.strength.tint(),
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
+                    Text(ui.strength.label(), style = NoopType.title1, color = ui.strength.tint())
+                    Text(
+                        stringResource(if (isLink) R.string.find_ring_v2_in_range else R.string.find_ring_v2_nearby_range),
+                        style = NoopType.subhead, color = Palette.textSecondary,
+                    )
+                }
+            }
             SignalStrengthBar(ui.strength, dimmed = ui.stale)
-            Text(ui.strength.label(), style = NoopType.headline, color = ui.strength.tint())
-            Text(
-                stringResource(R.string.find_ring_dbm_detail, ui.rssi, ui.averageRssi),
-                style = NoopType.captionNumber, color = Palette.textSecondary,
-            )
+            if (!ui.stale) TrendRow(proximityTrend(ui.rssi, ui.averageRssi))
             if (ui.strength == Strength.WEAK && !ui.stale) {
                 Text(stringResource(R.string.find_ring_weak_hint), style = NoopType.subhead, color = Palette.textPrimary)
             }
@@ -168,10 +218,23 @@ private fun ConnectedCard(ui: FindRingUiState.Connected, events: FindRingEvents)
                 )
             }
             Text(
-                stringResource(if (isLink) R.string.find_ring_source_link else R.string.find_ring_source_advert),
-                style = NoopType.caption, color = Palette.textTertiary,
+                stringResource(R.string.find_ring_v2_dbm_caption, ui.rssi, ui.averageRssi),
+                style = NoopType.captionNumber, color = Palette.textTertiary,
             )
         }
+    }
+}
+
+@Composable
+private fun TrendRow(trend: ProximityTrend) {
+    val (icon, textRes, color) = when (trend) {
+        ProximityTrend.CLOSER -> Triple(Icons.Filled.TrendingUp, R.string.find_ring_v2_trend_closer, Palette.statusPositive)
+        ProximityTrend.FARTHER -> Triple(Icons.Filled.TrendingDown, R.string.find_ring_v2_trend_farther, Palette.statusWarning)
+        ProximityTrend.STEADY -> Triple(Icons.Filled.TrendingFlat, R.string.find_ring_v2_trend_steady, Palette.textSecondary)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+        Text(stringResource(textRes), style = NoopType.headline, color = color)
     }
 }
 
@@ -190,6 +253,8 @@ private fun NotConnectedHeader(scan: ScanOutcome, events: FindRingEvents) {
                 ScanOutcome.NOT_RUN -> Unit
             }
             Button(onClick = events.onSearchNearby, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(Metrics.space8))
                 Text(stringResource(R.string.find_ring_search_nearby))
             }
             Text(stringResource(R.string.find_ring_limit), style = NoopType.caption, color = Palette.textTertiary)
@@ -204,49 +269,95 @@ private fun LastSeenCard(
     events: FindRingEvents,
     scan: ScanOutcome,
     showTitle: Boolean,
+    /** True while the ring is connected: the card is collapsed behind a toggle and titled for the phone's place. */
+    collapsible: Boolean = false,
 ) {
+    var expanded by rememberSaveable { mutableStateOf(!collapsible) }
     NoopCard {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (showTitle) Overline(stringResource(R.string.find_ring_last_seen))
-            val relative = DateUtils.getRelativeTimeSpanString(
-                record.timestampMs, nowMs, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE,
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+            if (collapsible) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+                    Icon(Icons.Outlined.History, contentDescription = null, tint = Palette.textSecondary, modifier = Modifier.size(18.dp))
+                    Text(
+                        stringResource(R.string.find_ring_v2_last_seen_connected_title),
+                        style = NoopType.subhead, color = Palette.textPrimary, modifier = Modifier.weight(1f),
+                    )
+                }
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(stringResource(if (expanded) R.string.find_ring_v2_hide_location else R.string.find_ring_v2_show_location))
+                }
+            } else if (showTitle) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+                    Icon(Icons.Outlined.PlaceOutlined, contentDescription = null, tint = Palette.textSecondary, modifier = Modifier.size(18.dp))
+                    Overline(stringResource(R.string.find_ring_last_seen))
+                }
+            }
+            AnimatedVisibility(visible = expanded) {
+                LastSeenBody(record, nowMs, events)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LastSeenBody(record: FindRingRecord, nowMs: Long, events: FindRingEvents) {
+    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+        val relative = DateUtils.getRelativeTimeSpanString(
+            record.timestampMs, nowMs, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE,
+        ).toString()
+        val absolute = DateUtils.formatDateTime(
+            LocalContext.current, record.timestampMs,
+            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH,
+        )
+        Text(
+            stringResource(R.string.find_ring_last_seen_when, relative, absolute),
+            style = NoopType.headline, color = Palette.textPrimary,
+        )
+        Text(
+            stringResource(
+                when (record.event) {
+                    FindRingEvent.CONNECT -> R.string.find_ring_event_connect
+                    else -> R.string.find_ring_event_disconnect
+                },
+            ),
+            style = NoopType.caption, color = Palette.textSecondary,
+        )
+        // Coordinates are secondary: small mono text, an accuracy chip and a copy button.
+        val coords = stringResource(
+            R.string.find_ring_v2_coords, formatCoordinate(record.latitude), formatCoordinate(record.longitude),
+        )
+        val clipboard = LocalClipboardManager.current
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+            Text(coords, style = NoopType.mono, color = Palette.textSecondary)
+            Text(
+                stringResource(R.string.find_ring_v2_accuracy_chip, record.accuracyM.toInt()),
+                style = NoopType.footnote, color = Palette.textSecondary,
+                modifier = Modifier
+                    .background(Palette.surfaceInset, RoundedCornerShape(Metrics.cornerPill))
+                    .padding(horizontal = Metrics.space8, vertical = Metrics.space4),
+            )
+            Spacer(Modifier.weight(1f))
+            val copyDesc = stringResource(R.string.find_ring_v2_copy_coords)
+            IconButton(
+                onClick = { clipboard.setText(AnnotatedString(coords)) },
+                modifier = Modifier.semantics { contentDescription = copyDesc },
+            ) {
+                Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = Palette.textSecondary, modifier = Modifier.size(18.dp))
+            }
+        }
+        // Only flag a fix that was clearly older than the event it is attached to.
+        val fixAgeMs = record.timestampMs - record.fixTimeMs
+        if (fixAgeMs > DateUtils.MINUTE_IN_MILLIS) {
+            val fixRel = DateUtils.getRelativeTimeSpanString(
+                record.fixTimeMs, nowMs, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE,
             ).toString()
-            val absolute = DateUtils.formatDateTime(
-                LocalContext.current, record.timestampMs,
-                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH,
-            )
-            Text(
-                stringResource(R.string.find_ring_last_seen_when, relative, absolute),
-                style = NoopType.headline, color = Palette.textPrimary,
-            )
-            Text(
-                stringResource(
-                    when (record.event) {
-                        FindRingEvent.CONNECT -> R.string.find_ring_event_connect
-                        else -> R.string.find_ring_event_disconnect
-                    },
-                ),
-                style = NoopType.caption, color = Palette.textSecondary,
-            )
-            Text(
-                stringResource(
-                    R.string.find_ring_coords,
-                    formatCoordinate(record.latitude), formatCoordinate(record.longitude), record.accuracyM.toInt(),
-                ),
-                style = NoopType.mono, color = Palette.textPrimary,
-            )
-            // Only flag a fix that was clearly older than the event it is attached to.
-            val fixAgeMs = record.timestampMs - record.fixTimeMs
-            if (fixAgeMs > DateUtils.MINUTE_IN_MILLIS) {
-                val fixRel = DateUtils.getRelativeTimeSpanString(
-                    record.fixTimeMs, nowMs, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE,
-                ).toString()
-                Text(stringResource(R.string.find_ring_fix_age, fixRel), style = NoopType.caption, color = Palette.statusWarning)
-            }
-            Text(stringResource(R.string.find_ring_phone_location_note), style = NoopType.caption, color = Palette.textTertiary)
-            OutlinedButton(onClick = { events.onOpenInMaps(record) }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.find_ring_open_maps))
-            }
+            Text(stringResource(R.string.find_ring_v2_fix_age, fixRel), style = NoopType.caption, color = Palette.statusWarning)
+        }
+        Text(stringResource(R.string.find_ring_phone_location_note), style = NoopType.caption, color = Palette.textTertiary)
+        Button(onClick = { events.onOpenInMaps(record) }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Outlined.Map, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(Metrics.space8))
+            Text(stringResource(R.string.find_ring_open_maps))
         }
     }
 }
@@ -323,12 +434,18 @@ private fun BackgroundBanner(state: FindRingScreenState, actions: FindRingPermis
 private fun FootnoteCard(state: FindRingScreenState, events: FindRingEvents) {
     var confirming by remember { mutableStateOf(false) }
     NoopCard {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+                Icon(Icons.Outlined.Lock, contentDescription = null, tint = Palette.textSecondary, modifier = Modifier.size(16.dp))
+                Overline(stringResource(R.string.find_ring_v2_privacy_title))
+            }
             Text(stringResource(R.string.find_ring_no_speaker), style = NoopType.caption, color = Palette.textSecondary)
             Text(stringResource(R.string.find_ring_privacy), style = NoopType.caption, color = Palette.textTertiary)
             if (state.latestRecord != null) {
-                OutlinedButton(onClick = { confirming = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.find_ring_clear))
+                TextButton(onClick = { confirming = true }) {
+                    Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = Palette.statusCritical, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(Metrics.space8))
+                    Text(stringResource(R.string.find_ring_clear), color = Palette.statusCritical)
                 }
             }
         }

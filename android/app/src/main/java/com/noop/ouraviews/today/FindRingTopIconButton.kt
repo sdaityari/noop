@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.NearMe
+import androidx.compose.material.icons.outlined.PinDrop
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -54,7 +54,7 @@ fun FindRingTopIconButton(
         }
         IconButton(onClick = onClick) {
             Icon(
-                imageVector = Icons.Filled.NearMe,
+                imageVector = Icons.Outlined.PinDrop,
                 contentDescription = stringResource(R.string.find_ring_title),
                 tint = Palette.textSecondary,
             )

@@ -181,6 +181,10 @@ object OuraSleepMapper {
             skinTemp = temp,
             configVersion = score.configVersion,
             stagesEstimated = estimated,
+            // Only against ring-staged nights: an estimated night is compared with nothing.
+            stageAverages = if (estimated) null else StageAverages.compute(
+                older.take(StageAverages.WINDOW_NIGHTS).map { hypnogram(it, it.effectiveStartTs, it.endTs) },
+            ),
         )
     }
 

@@ -20,6 +20,26 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.Air
+import androidx.compose.material.icons.outlined.BatteryAlert
+import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.BatteryFull
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Bluetooth
+import androidx.compose.material.icons.outlined.BluetoothDisabled
+import androidx.compose.material.icons.outlined.BluetoothSearching
+import androidx.compose.material.icons.outlined.DirectionsRun
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Thermostat
+import androidx.compose.material.icons.outlined.TrendingDown
+import androidx.compose.material.icons.outlined.Watch
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.noop.ouraviews.common.OuraEstimateBadge
+import com.noop.ouraviews.common.OuraTile
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Sync
@@ -111,21 +131,15 @@ fun OuraHomeBlock(
     initialOpen: TodayRingKind? = null,
 ) {
     var openCode by rememberSaveable { mutableStateOf(RingAccordionState(initialOpen).code) }
-    var showEstimateInfo by rememberSaveable { mutableStateOf(false) }
     val accordion = RingAccordionState.fromCode(openCode)
     val rings = TodayRingKind.entries.map { kind ->
         state.ring(kind) ?: TodayRingUi(kind, null, OuraScoreState.NO_DATA_YET, null, 0, 0, "")
     }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Overline(stringResource(R.string.oura_today_scores_title), modifier = Modifier.weight(1f))
-        IconButton(onClick = { showEstimateInfo = true }) {
-            Icon(
-                Icons.Outlined.Info,
-                contentDescription = stringResource(R.string.oura_today_est_info_desc),
-                tint = Palette.textSecondary,
-            )
-        }
+        Overline(stringResource(R.string.oura_vr_scores_title), modifier = Modifier.weight(1f))
+        // One badge says every score and derived tile here is computed on this device; it opens Methods.
+        OuraEstimateBadge()
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
         rings.forEach { ring ->
@@ -151,8 +165,7 @@ fun OuraHomeBlock(
         },
     )
 
-    Overline(stringResource(R.string.oura_home_right_now))
-    RightNowGrid(state, home, tempUnit, nowMs, onOpenHeartRate, onOpenTemperature)
+    HomeGroups(state, home, tempUnit, nowMs, onOpenHeartRate, onOpenTemperature)
 
     Overline(stringResource(R.string.oura_home_trends))
     OuraPillRow(
@@ -172,31 +185,13 @@ fun OuraHomeBlock(
         modifier = Modifier.fillMaxWidth(),
     )
     TodayFooter(state.configVersion)
-
-    if (showEstimateInfo) {
-        AlertDialog(
-            onDismissRequest = { showEstimateInfo = false },
-            title = { Text(stringResource(R.string.oura_today_est_title)) },
-            text = { Text(stringResource(R.string.oura_today_est_body)) },
-            confirmButton = {
-                TextButton(onClick = { showEstimateInfo = false }) { Text(stringResource(R.string.oura_today_ok)) }
-            },
-            dismissButton = com.noop.ouraviews.common.LocalOpenOuraMethods.current?.let { openMethods ->
-                {
-                    TextButton(onClick = { showEstimateInfo = false; openMethods() }) {
-                        Text(stringResource(R.string.ring_onb_methods))
-                    }
-                }
-            },
-        )
-    }
 }
 
 // MARK: - Rings and the inline section
 
 @Composable
 private fun HomeRing(ring: TodayRingUi, expanded: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val name = stringResource(ringNameRes(ring.kind))
+    val name = stringResource(shortRingNameRes(ring.kind))
     val value = ring.value
     val description = if (value != null) {
         stringResource(R.string.oura_today_ring_desc, name, value)
@@ -209,11 +204,16 @@ private fun HomeRing(ring: TodayRingUi, expanded: Boolean, onClick: () -> Unit, 
             stringResource(R.string.oura_today_ring_building, ring.availableInputs, ring.requiredInputs)
         value == null -> stringResource(R.string.oura_today_ring_no_data)
         ring.bandLabel != null -> ring.bandLabel
-        ring.kind == TodayRingKind.ACTIVITY -> stringResource(R.string.oura_today_ring_effort)
+        ring.kind == TodayRingKind.ACTIVITY -> stringResource(R.string.oura_vr_ring_effort)
         else -> ""
     }
     NoopCard(
         modifier = modifier
+            // Selected state is an outline in the ring's own colour, replacing the old chevron.
+            .then(
+                if (expanded) Modifier.border(1.5.dp, ringColor(ring.kind), RoundedCornerShape(Metrics.cardRadius))
+                else Modifier,
+            )
             .clip(RoundedCornerShape(Metrics.cardRadius))
             .semantics {
                 contentDescription = description
@@ -241,14 +241,14 @@ private fun HomeRing(ring: TodayRingUi, expanded: Boolean, onClick: () -> Unit, 
             }
             Text(name, style = NoopType.footnote, color = Palette.textPrimary, maxLines = 1)
             if (caption.isNotEmpty()) Text(caption, style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
-            Icon(
-                if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                contentDescription = null,
-                tint = Palette.textTertiary,
-                modifier = Modifier.size(Metrics.iconSmall),
-            )
         }
     }
+}
+
+private fun shortRingNameRes(kind: TodayRingKind): Int = when (kind) {
+    TodayRingKind.SLEEP -> R.string.oura_vr_ring_sleep
+    TodayRingKind.READINESS -> R.string.oura_vr_ring_readiness
+    TodayRingKind.ACTIVITY -> R.string.oura_vr_ring_activity
 }
 
 /**
@@ -370,10 +370,28 @@ private fun SyncButton(syncing: Boolean, onClick: () -> Unit) {
     }
 }
 
-// MARK: - Right now
+// MARK: - Right now / Last night / Today
 
 @Composable
-private fun RightNowGrid(
+private fun GroupTitle(text: String) {
+    Overline(text, modifier = Modifier.padding(top = Metrics.space8))
+}
+
+/** Lays tiles out two per row, the last odd one on its own half-row. */
+@Composable
+private fun TileGrid(tiles: List<@Composable (Modifier) -> Unit>) {
+    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+        tiles.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+                pair.forEach { tile -> tile(Modifier.weight(1f)) }
+                if (pair.size == 1) Box(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeGroups(
     state: OuraTodayUiState,
     home: OuraHomeUiState,
     tempUnit: TemperatureUnit,
@@ -390,15 +408,39 @@ private fun RightNowGrid(
         DateUtils.getRelativeTimeSpanString(ts * 1000L, nowMs, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
 
     val notAvailable = stringResource(R.string.oura_home_not_available)
+    val bpmUnit = stringResource(R.string.oura_vr_unit_bpm)
+    val lastNight = stringResource(R.string.oura_vr_last_night_caption)
 
-    // Heart rate: live while the ring streams, otherwise the newest banked reading with its age.
+    // ---- Right now: link, wear and battery in one card, then the live numbers.
+    GroupTitle(stringResource(R.string.oura_vr_group_right_now))
+    RingStatusCard(ring, nowMs)
     val hrValue = home.liveBpm ?: home.lastBpm
     val hrCaption = when {
         home.liveBpm != null -> stringResource(R.string.oura_home_live)
         home.lastBpm != null && home.lastBpmTs != null -> ago(home.lastBpmTs)
         else -> notAvailable
     }
+    TileGrid(
+        listOf(
+            { m ->
+                OuraTile(
+                    Icons.Filled.Favorite, stringResource(R.string.oura_d_hr_title),
+                    hrValue?.toString() ?: NO_VALUE, m.tap(onOpenHeartRate),
+                    unit = if (hrValue != null) bpmUnit else null, caption = hrCaption,
+                    iconTint = Palette.effortColor,
+                )
+            },
+            { m ->
+                OuraTile(
+                    Icons.Outlined.Thermostat, stringResource(R.string.oura_vr_skin_temp),
+                    home.skinTempAbsC?.let { UnitFormatter.temperatureFromCelsius(it, tempUnit) } ?: NO_VALUE, m,
+                )
+            },
+        ),
+    )
 
+    // ---- Last night: everything derived from the night's data.
+    GroupTitle(stringResource(R.string.oura_vr_group_last_night))
     val spo2 = home.spo2
     val spo2Value = when (spo2.availability) {
         HomeSpo2Availability.AVAILABLE -> stringResource(R.string.oura_d_percent, spo2.percent ?: 0)
@@ -411,96 +453,135 @@ private fun RightNowGrid(
         HomeSpo2Availability.NO_DATA -> stringResource(R.string.oura_d_no_data)
         HomeSpo2Availability.LOADING -> null
     }
-
     val tempCaption = when {
         stats != null && stats.tempState == OuraScoreState.BUILDING_BASELINE ->
             stringResource(R.string.oura_today_temp_building, stats.tempBaselineNights, stats.tempNightsNeeded)
-        home.skinTempAbsC != null -> stringResource(R.string.oura_home_skin_abs, UnitFormatter.temperatureFromCelsius(home.skinTempAbsC, tempUnit))
-        else -> null
+        else -> lastNight
     }
-
-    val wearCaption = if (ring.charging) stringResource(R.string.oura_today_charging) else wearText(ring.wear)
-    val activeMin = state.activityFacts.firstOrNull { it.key == ActivityFactKey.ACTIVE_MINUTES }?.value
-
-    val tiles: List<@Composable (Modifier) -> Unit> = listOf(
-        { m ->
-            StatTile(
-                stringResource(R.string.oura_d_hr_title),
-                hrValue?.let { bpm(it) } ?: notAvailable,
-                m.tap(onOpenHeartRate),
-                caption = hrCaption,
-            )
-        },
-        { m -> StatTile(stringResource(R.string.oura_tr_m_spo2), spo2Value, m, caption = spo2Caption) },
-        { m ->
-            StatTile(
-                stringResource(R.string.oura_home_t_kcal),
-                home.kcalToday?.let { stringResource(R.string.oura_d_kcal, it) } ?: stringResource(R.string.oura_home_kcal_unavailable),
-                m,
-                caption = stringResource(R.string.oura_home_kcal_caption),
-            )
-        },
-        { m ->
-            StatTile(
-                stringResource(R.string.oura_today_stat_temp),
-                tempDeviationText(stats?.tempDeviationC, tempUnit),
-                m.tap(onOpenTemperature),
-                caption = tempCaption,
-            )
-        },
-        { m ->
-            StatTile(
-                stringResource(R.string.oura_d_hr_resting_est),
-                home.restingHr?.let { bpm(it.bpm) } ?: notAvailable,
-                m.tap(onOpenHeartRate),
-                caption = home.restingHr?.let { dayText(it.dayStartTs) },
-            )
-        },
-        { m ->
-            StatTile(
-                stringResource(R.string.oura_home_t_ring),
-                ring.batteryPct?.let { stringResource(R.string.oura_d_percent, it) } ?: NO_VALUE,
-                m,
-                caption = if (ring.batteryPct != null && !ring.batteryIsLive) batteryText(ring) else wearCaption,
-            )
-        },
-        { m ->
-            StatTile(
-                stringResource(R.string.oura_home_t_sync),
-                if (ring.syncing) stringResource(R.string.oura_home_syncing) else ring.lastDataTs?.let { ago(it) } ?: NO_VALUE,
-                m,
-                caption = linkText(ring.link),
-            )
-        },
-        { m ->
-            StatTile(
-                stringResource(R.string.oura_today_stat_lowest),
-                stats?.lowestBpm?.let { bpm(it) } ?: notAvailable,
-                m.tap(onOpenHeartRate),
-            )
-        },
-        { m ->
-            StatTile(
-                stringResource(R.string.oura_today_stat_asleep),
-                stats?.timeAsleepMin?.let { durationText(it) } ?: notAvailable,
-                m,
-            )
-        },
-        { m ->
-            StatTile(
-                stringResource(R.string.oura_today_a_active),
-                activeMin?.let { stringResource(R.string.oura_today_minutes, it.toInt()) } ?: notAvailable,
-                m,
-            )
-        },
+    TileGrid(
+        listOf(
+            { m ->
+                OuraTile(
+                    Icons.Outlined.Thermostat, stringResource(R.string.oura_vr_temp_dev),
+                    tempDeviationText(stats?.tempDeviationC, tempUnit), m.tap(onOpenTemperature),
+                    caption = tempCaption,
+                )
+            },
+            { m ->
+                OuraTile(
+                    Icons.Outlined.FavoriteBorder, stringResource(R.string.oura_vr_resting_hr),
+                    home.restingHr?.bpm?.toString() ?: NO_VALUE, m.tap(onOpenHeartRate),
+                    unit = if (home.restingHr != null) bpmUnit else null,
+                    caption = home.restingHr?.let { dayText(it.dayStartTs) },
+                    estimate = true,
+                )
+            },
+            { m ->
+                OuraTile(
+                    Icons.Outlined.TrendingDown, stringResource(R.string.oura_vr_lowest_hr),
+                    stats?.lowestBpm?.toString() ?: NO_VALUE, m.tap(onOpenHeartRate),
+                    unit = if (stats?.lowestBpm != null) bpmUnit else null, caption = lastNight,
+                )
+            },
+            { m ->
+                OuraTile(
+                    Icons.Outlined.Bedtime, stringResource(R.string.oura_vr_time_asleep),
+                    stats?.timeAsleepMin?.let { durationText(it) } ?: NO_VALUE, m, caption = lastNight,
+                )
+            },
+            // Left empty on purpose until the SpO2 fix lands: still shown, never hidden.
+            { m ->
+                OuraTile(
+                    Icons.Outlined.Air, stringResource(R.string.oura_vr_blood_oxygen),
+                    spo2Value, m, caption = spo2Caption,
+                )
+            },
+        ),
     )
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
-        tiles.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
-                pair.forEach { tile -> tile(Modifier.weight(1f)) }
-                if (pair.size == 1) Box(Modifier.weight(1f))
+
+    // ---- Today: running totals for the day so far.
+    GroupTitle(stringResource(R.string.oura_vr_group_today))
+    val activeMin = state.activityFacts.firstOrNull { it.key == ActivityFactKey.ACTIVE_MINUTES }?.value
+    TileGrid(
+        listOf(
+            { m ->
+                OuraTile(
+                    Icons.Outlined.LocalFireDepartment, stringResource(R.string.oura_vr_calories),
+                    home.kcalToday?.toString() ?: stringResource(R.string.oura_home_kcal_unavailable), m,
+                    unit = if (home.kcalToday != null) stringResource(R.string.oura_vr_unit_kcal) else null,
+                    caption = stringResource(R.string.oura_home_kcal_caption), estimate = true,
+                    iconTint = Palette.effortColor,
+                )
+            },
+            { m ->
+                OuraTile(
+                    Icons.Outlined.DirectionsRun, stringResource(R.string.oura_vr_active_time),
+                    activeMin?.let { it.toInt().toString() } ?: NO_VALUE, m,
+                    unit = if (activeMin != null) stringResource(R.string.oura_vr_unit_min) else null,
+                    estimate = true,
+                )
+            },
+        ),
+    )
+}
+
+/** Connection, wear, battery and last sync in one card, each with an icon. */
+@Composable
+private fun RingStatusCard(ring: com.noop.ouraviews.today.RingStatusUi, nowMs: Long) {
+    val connected = ring.link == com.noop.ouraviews.today.RingLinkUi.CONNECTED
+    val linkIcon = when (ring.link) {
+        com.noop.ouraviews.today.RingLinkUi.CONNECTED -> Icons.Outlined.Bluetooth
+        com.noop.ouraviews.today.RingLinkUi.CONNECTING -> Icons.Outlined.BluetoothSearching
+        com.noop.ouraviews.today.RingLinkUi.DISCONNECTED -> Icons.Outlined.BluetoothDisabled
+    }
+    val worn = ring.wear == com.noop.ouraviews.today.RingWearUi.WORN
+    val charging = ring.charging || ring.wear == com.noop.ouraviews.today.RingWearUi.CHARGING
+    val batteryIcon = when {
+        charging -> Icons.Outlined.BatteryChargingFull
+        (ring.batteryPct ?: 100) < 20 -> Icons.Outlined.BatteryAlert
+        else -> Icons.Outlined.BatteryFull
+    }
+    val syncText = when {
+        ring.syncing -> stringResource(R.string.oura_vr_status_syncing)
+        ring.lastDataTs == null -> stringResource(R.string.oura_vr_status_never)
+        nowMs - ring.lastDataTs * 1000L < 60_000L -> stringResource(R.string.oura_vr_status_now)
+        else -> stringResource(
+            R.string.oura_vr_status_synced,
+            DateUtils.getRelativeTimeSpanString(
+                ring.lastDataTs * 1000L, nowMs, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE,
+            ).toString(),
+        )
+    }
+    val linkLabel = linkText(ring.link)
+    val wearLabel = if (charging) stringResource(R.string.oura_today_charging) else wearText(ring.wear)
+    val batteryLabel = batteryText(ring)
+    NoopCard {
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+                StatusItem(linkIcon, linkLabel, if (connected) Palette.statusPositive else Palette.textTertiary, Modifier.weight(1f))
+                StatusItem(Icons.Outlined.Watch, wearLabel, if (worn || charging) Palette.statusPositive else Palette.textTertiary, Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+                StatusItem(
+                    batteryIcon, batteryLabel,
+                    if ((ring.batteryPct ?: 100) < 20 && !charging) Palette.statusWarning else Palette.textSecondary,
+                    Modifier.weight(1f),
+                )
+                StatusItem(Icons.Outlined.Sync, syncText, Palette.textSecondary, Modifier.weight(1f))
             }
         }
+    }
+}
+
+@Composable
+private fun StatusItem(icon: ImageVector, text: String, tint: Color, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Metrics.space8),
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        Text(text, style = NoopType.subhead, color = Palette.textPrimary, maxLines = 1)
     }
 }
 

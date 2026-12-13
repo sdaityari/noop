@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Visual refresh of the ring-first screens (Today, Sleep). Names prefixed oura_vr_. -->
+    <string name="oura_vr_est_short">est.</string>
+    <string name="oura_vr_src_ring">Ring</string>
+    <string name="oura_vr_src_phone">Estimated on phone</string>
+    <string name="oura_vr_more_info">More information</string>
+    <string name="oura_vr_ok">OK</string>
+
+    <!-- Sleep -->
+    <string name="oura_vr_stage_awake">Awake</string>
+    <string name="oura_vr_stage_rem">REM</string>
+    <string name="oura_vr_stage_light">Light</string>
+    <string name="oura_vr_stage_deep">Deep</string>
+    <string name="oura_vr_delta_min">%1$+d min vs avg</string>
+    <string name="oura_vr_avg_caption">Compared with your average over the last %1$d nights.</string>
+    <string name="oura_vr_stages_line_phone">Estimated on this phone, not the ring\'s own staging.</string>
+    <string name="oura_vr_stages_line_ring">From the ring\'s own sleep data.</string>
+    <string name="oura_vr_stages_info_title">About these stages</string>
+    <string name="oura_vr_eff_info_title">How efficiency is measured</string>
+    <string name="oura_vr_asleep_of_bed">%1$s asleep of %2$s in bed</string>
+    <string name="oura_vr_hr_lowest_header">Lowest %1$d bpm · %2$s</string>
+    <string name="oura_vr_hr_resting">Resting %1$d bpm</string>
+
+    <!-- Today -->
+    <string name="oura_vr_scores_title">Today\'s scores</string>
+    <string name="oura_vr_ring_sleep">Sleep</string>
+    <string name="oura_vr_ring_readiness">Readiness</string>
+    <string name="oura_vr_ring_activity">Activity</string>
+    <string name="oura_vr_ring_effort">Effort</string>
+    <string name="oura_vr_group_right_now">Right now</string>
+    <string name="oura_vr_group_last_night">Last night</string>
+    <string name="oura_vr_group_today">Today</string>
+    <string name="oura_vr_unit_bpm">bpm</string>
+    <string name="oura_vr_unit_kcal">kcal</string>
+    <string name="oura_vr_unit_min">min</string>
+    <string name="oura_vr_skin_temp">Skin temp</string>
+    <string name="oura_vr_calories">Calories</string>
+    <string name="oura_vr_resting_hr">Resting HR</string>
+    <string name="oura_vr_lowest_hr">Lowest HR</string>
+    <string name="oura_vr_temp_dev">Temp deviation</string>
+    <string name="oura_vr_time_asleep">Asleep</string>
+    <string name="oura_vr_active_time">Active time</string>
+    <string name="oura_vr_blood_oxygen">Blood oxygen</string>
+    <string name="oura_vr_last_night_caption">last night</string>
+    <string name="oura_vr_status_synced">Synced %1$s</string>
+    <string name="oura_vr_status_now">Synced just now</string>
+    <string name="oura_vr_status_syncing">Syncing…</string>
+    <string name="oura_vr_status_never">No data yet</string>
+    <string name="oura_vr_status_card_desc">Ring status: %1$s, %2$s, battery %3$s</string>
+</resources>

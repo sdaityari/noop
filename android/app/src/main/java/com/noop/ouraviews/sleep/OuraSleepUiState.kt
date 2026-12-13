@@ -181,6 +181,8 @@ data class OuraSleepUiState(
      * estimated night carries no score and no contributors.
      */
     val stagesEstimated: Boolean = false,
+    /** The user's own recent-night stage averages, or null when fewer than 3 earlier nights have stages. */
+    val stageAverages: StageAveragesUi? = null,
 ) {
     companion object {
         /** The state before the first read lands. */

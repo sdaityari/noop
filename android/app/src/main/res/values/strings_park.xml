@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Park backdrops for the ring-first screens (Today, Sleep, Find my ring). Original stylised artwork. -->
+    <string name="park_zion">Zion</string>
+    <string name="park_olympic">Olympic</string>
+    <string name="park_arches">Arches</string>
+    <string name="park_mode_auto">Auto</string>
+    <string name="park_mode_off">Off</string>
+    <string name="park_settings_title">Park backdrop</string>
+    <string name="park_settings_blurb">A stylised national-park scene behind the ring screens (Today, Sleep, Find my ring). Auto rotates between Zion, Olympic and Arches each day. A custom photo above takes priority.</string>
+</resources>

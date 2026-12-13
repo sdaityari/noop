@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.noop.R
 import java.util.Locale
@@ -50,12 +51,19 @@ import kotlin.math.roundToInt
  * stage. Mirrors macOS SleepView.stageBreakdownRows. (PipBar)
  */
 @Composable
-internal fun StageBreakdownRows(s: Stages, palette: SleepStagePalette = SleepStagePalette.NOOP) {
+internal fun StageBreakdownRows(
+    s: Stages,
+    palette: SleepStagePalette = SleepStagePalette.NOOP,
+    // Additive, default off: when set, the share-of-night bar in each row is replaced by this text for the
+    // stage ("Awake" / "REM" / "Light" / "Deep"), e.g. a comparison with the user's own recent average.
+    // A null result for a stage keeps that row's bar. Existing callers are unchanged.
+    trailingNote: ((String) -> String?)? = null,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
-        StageBreakdownRow("Awake", s.awake, s.total, stageColorForRamp("Awake", palette), stageSharePercent("Awake", s))
-        StageBreakdownRow("REM", s.rem, s.total, stageColorForRamp("REM", palette), stageSharePercent("REM", s))
-        StageBreakdownRow("Light", s.light, s.total, stageColorForRamp("Light", palette), stageSharePercent("Light", s))
-        StageBreakdownRow("Deep", s.deep, s.total, stageColorForRamp("Deep", palette), stageSharePercent("Deep", s))
+        StageBreakdownRow("Awake", s.awake, s.total, stageColorForRamp("Awake", palette), stageSharePercent("Awake", s), trailingNote?.invoke("Awake"))
+        StageBreakdownRow("REM", s.rem, s.total, stageColorForRamp("REM", palette), stageSharePercent("REM", s), trailingNote?.invoke("REM"))
+        StageBreakdownRow("Light", s.light, s.total, stageColorForRamp("Light", palette), stageSharePercent("Light", s), trailingNote?.invoke("Light"))
+        StageBreakdownRow("Deep", s.deep, s.total, stageColorForRamp("Deep", palette), stageSharePercent("Deep", s), trailingNote?.invoke("Deep"))
     }
 }
 
@@ -64,7 +72,7 @@ internal fun StageBreakdownRows(s: Stages, palette: SleepStagePalette = SleepSta
  * apportioned share (so the four rows sum to 100). Mirrors the macOS SleepView.stageBreakdownRow.
  */
 @Composable
-private fun StageBreakdownRow(stage: String, minutes: Double, total: Double, color: Color, percent: Int) {
+private fun StageBreakdownRow(stage: String, minutes: Double, total: Double, color: Color, percent: Int, note: String? = null) {
     val fraction = if (total > 0.0) (minutes / total).coerceIn(0.0, 1.0) else 0.0
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -101,13 +109,25 @@ private fun StageBreakdownRow(stage: String, minutes: Double, total: Double, col
         // hero card carries many stage rows, so a per-frame slosh per row isn't worth the cost — the tube
         // reads as a filled liquid level, matching the pilot's non-hero tubes. Same fraction the % + the
         // duration carry, so all three agree.
-        LiquidTube(
-            frac = fraction,
-            tint = color,
-            animated = false,
-            height = 8.dp,
-            modifier = Modifier.weight(1f),
-        )
+        if (note != null) {
+            Text(
+                note,
+                style = NoopType.footnote,
+                color = Palette.textSecondary,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            LiquidTube(
+                frac = fraction,
+                tint = color,
+                animated = false,
+                height = 8.dp,
+                modifier = Modifier.weight(1f),
+            )
+        }
         Text(
             durationText(minutes),
             style = NoopType.captionNumber,
@@ -219,6 +239,8 @@ internal fun FilledHypnogram(
     filled: Boolean = true,
     // The stage-colour ramp: NOOP tokens (Fill), Garmin's (Garmin Fill), or Oura's (Ribbon).
     palette: SleepStagePalette = SleepStagePalette.NOOP,
+    // Ribbon band height (only used when [filled] is false). Additive: the default is the old fixed 10dp.
+    ribbonThickness: Dp = 10.dp,
 ) {
     if (segments.isEmpty()) return
     val originSec = (onsetTs?.toDouble()) ?: segments.minOf { it.start }.toDouble()
@@ -313,7 +335,7 @@ internal fun FilledHypnogram(
             // FILLED: each stage from its level DOWN to the baseline (sharp rects tile seamlessly into one
             // continuous staircase). RIBBON: a slim uniform band centred at the stage level — the WHOOP-style
             // stepped line, lighter on a fragmented night where full columns amplify the noise.
-            val ribbonThickness = 10.dp.toPx()
+            val ribbonThicknessPx = ribbonThickness.toPx()
             intervals.forEach { iv ->
                 val x0 = xOf(iv.startSec)
                 val x1 = xOf(iv.endSec)
@@ -328,8 +350,8 @@ internal fun FilledHypnogram(
                 } else {
                     drawRect(
                         color = stageColorForRamp(iv.stage, palette),
-                        topLeft = Offset(x0, y - ribbonThickness / 2f),
-                        size = Size(segW, ribbonThickness),
+                        topLeft = Offset(x0, y - ribbonThicknessPx / 2f),
+                        size = Size(segW, ribbonThicknessPx),
                     )
                 }
             }

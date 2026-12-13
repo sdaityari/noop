@@ -9,12 +9,31 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Hotel
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.Watch
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.CircularProgressIndicator
@@ -64,6 +83,9 @@ import com.noop.ui.Overline
 import com.noop.ui.Palette
 import com.noop.ui.PersistedSegment
 import com.noop.ui.ScreenScaffold
+import com.noop.ui.SleepStagePalette
+import com.noop.ui.ouraBackdropFullBleed
+import com.noop.ui.ouraBackdropSlot
 import com.noop.ui.StageBreakdownRows
 import com.noop.ui.Stages
 import com.noop.ui.TemperatureUnit
@@ -116,6 +138,8 @@ fun OuraSleepContent(
     val sel = state.selector
     ScreenScaffold(
         title = stringResource(R.string.nav_sleep),
+        topBackground = ouraBackdropSlot(),
+        fullBleedBackground = ouraBackdropFullBleed(),
         modifier = modifier.pointerInput(sel.canGoOlder, sel.canGoNewer) {
             var total = 0f
             detectHorizontalDragGestures(
@@ -188,7 +212,7 @@ private fun ReadyContent(
     if (state.partialReasons.isNotEmpty()) PartialNightNote(state.partialReasons)
     ContributorsCard(state.contributors)
     state.summary?.let { SummaryCard(it) }
-    state.stages?.let { StagesCard(it, state.stagesEstimated) }
+    state.stages?.let { StagesCard(it, state.stagesEstimated, state.stageAverages) }
     state.hr?.let { OvernightHrCard(it, use24Hour) }
     state.skinTemp?.let { SkinTempChip(it, tempUnit) }
     NotFromRingCard()
@@ -398,29 +422,58 @@ private fun contributorValue(c: ContributorUi): String = when {
 
 @Composable
 private fun SummaryCard(s: SleepSummaryUi) {
+    var showEfficiencyInfo by rememberSaveable { mutableStateOf(false) }
     NoopCard {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.weight(1f))
+                SourceChip(estimated = false)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
-                SummaryTile(stringResource(R.string.oura_sleep_time_asleep), durationText(s.totalSleepMin), Modifier.weight(1f))
-                SummaryTile(stringResource(R.string.oura_sleep_time_in_bed), durationText(s.timeInBedMin), Modifier.weight(1f))
+                SummaryTile(Icons.Outlined.Bedtime, stringResource(R.string.oura_sleep_time_asleep), durationText(s.totalSleepMin), Modifier.weight(1f))
+                SummaryTile(Icons.Outlined.Hotel, stringResource(R.string.oura_sleep_time_in_bed), durationText(s.timeInBedMin), Modifier.weight(1f))
+            }
+            // Asleep as a share of the time in bed, so the two durations read as one relationship.
+            if (s.timeInBedMin > 0) {
+                val frac = (s.totalSleepMin.toFloat() / s.timeInBedMin).coerceIn(0f, 1f)
+                Column(verticalArrangement = Arrangement.spacedBy(Metrics.space6)) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(Metrics.cornerPill))
+                            .background(Palette.surfaceInset),
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth(frac)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(Metrics.cornerPill))
+                                .background(Palette.restColor),
+                        )
+                    }
+                    Text(
+                        stringResource(R.string.oura_vr_asleep_of_bed, durationText(s.totalSleepMin), durationText(s.timeInBedMin)),
+                        style = NoopType.footnote,
+                        color = Palette.textTertiary,
+                    )
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
                 SummaryTile(
+                    Icons.Outlined.Speed,
                     stringResource(R.string.oura_sleep_efficiency),
                     s.efficiencyPercent?.let { "$it%" } ?: "—",
                     Modifier.weight(1f),
+                    onInfo = { showEfficiencyInfo = true },
                 )
                 SummaryTile(
+                    Icons.Outlined.Timer,
                     stringResource(R.string.oura_sleep_latency),
                     s.latencyMin?.let { stringResource(R.string.oura_sleep_minutes, it) } ?: "—",
                     Modifier.weight(1f),
                 )
             }
-            Text(
-                stringResource(R.string.oura_sleep_efficiency_note),
-                style = NoopType.footnote,
-                color = Palette.textTertiary,
-            )
             if (s.latencyMin == null) {
                 Text(
                     stringResource(R.string.oura_sleep_latency_unknown),
@@ -430,14 +483,72 @@ private fun SummaryCard(s: SleepSummaryUi) {
             }
         }
     }
+    if (showEfficiencyInfo) {
+        InfoDialog(
+            title = stringResource(R.string.oura_vr_eff_info_title),
+            body = stringResource(R.string.oura_sleep_efficiency_note),
+            onDismiss = { showEfficiencyInfo = false },
+        )
+    }
 }
 
 @Composable
-private fun SummaryTile(label: String, value: String, modifier: Modifier = Modifier) {
+private fun SummaryTile(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    onInfo: (() -> Unit)? = null,
+) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Metrics.space2)) {
-        Overline(label, color = Palette.textTertiary)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space6)) {
+            Icon(icon, contentDescription = null, tint = Palette.textTertiary, modifier = Modifier.size(16.dp))
+            Overline(label, color = Palette.textTertiary)
+            if (onInfo != null) {
+                Icon(
+                    Icons.Outlined.Info,
+                    contentDescription = stringResource(R.string.oura_vr_more_info),
+                    tint = Palette.textTertiary,
+                    modifier = Modifier.size(16.dp).clickable(onClick = onInfo),
+                )
+            }
+        }
         Text(value, style = NoopType.number(24f), color = Palette.textPrimary, maxLines = 1)
     }
+}
+
+/** Where a card's numbers come from: the ring itself, or an estimate made on this phone. */
+@Composable
+private fun SourceChip(estimated: Boolean) {
+    Row(
+        modifier = Modifier
+            .background(Palette.surfaceInset, RoundedCornerShape(Metrics.cornerPill))
+            .padding(horizontal = Metrics.space10, vertical = Metrics.space4),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Metrics.space6),
+    ) {
+        Icon(
+            if (estimated) Icons.Outlined.PhoneAndroid else Icons.Outlined.Watch,
+            contentDescription = null,
+            tint = Palette.textSecondary,
+            modifier = Modifier.size(14.dp),
+        )
+        Text(
+            stringResource(if (estimated) R.string.oura_vr_src_phone else R.string.oura_vr_src_ring),
+            style = NoopType.footnote,
+            color = Palette.textSecondary,
+        )
+    }
+}
+
+@Composable
+private fun InfoDialog(title: String, body: String, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(body) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.oura_vr_ok)) } },
+    )
 }
 
 @Composable
@@ -448,22 +559,87 @@ private fun durationText(min: Int): String =
 // MARK: - Hypnogram
 
 @Composable
-private fun StagesCard(st: StagesUi, estimated: Boolean = false) {
+private fun StagesCard(st: StagesUi, estimated: Boolean = false, averages: StageAveragesUi? = null) {
     val persisted = st.segments.map { PersistedSegment(it.startTs, it.endTs, it.stage.token()) }
+    var showInfo by rememberSaveable { mutableStateOf(false) }
+    val tonight = Stages(awake = st.awakeMin, light = st.lightMin, deep = st.deepMin, rem = st.remMin)
+    val context = LocalContext.current
     NoopCard {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space16)) {
-            Overline(stringResource(R.string.oura_sleep_stages_title))
-            FilledHypnogram(segments = persisted, onsetTs = st.onsetTs, wakeTs = st.wakeTs)
-            // The breakdown rows carry a swatch, the stage name and the minutes, so they are the legend.
-            StageBreakdownRows(Stages(awake = st.awakeMin, light = st.lightMin, deep = st.deepMin, rem = st.remMin))
-            Text(
-                stringResource(
-                    if (estimated) R.string.oura_sleep_stages_estimated else R.string.oura_sleep_stages_source,
-                ),
-                style = NoopType.footnote,
-                color = Palette.textTertiary,
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Overline(stringResource(R.string.oura_sleep_stages_title), modifier = Modifier.weight(1f))
+                SourceChip(estimated = estimated)
+            }
+            // Ribbon (not filled): REM, Light and Deep were hard to tell apart as three blues filled to the
+            // baseline. A band at each stage's own height, in the Oura ramp, with the lane named on the left.
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.width(48.dp).height(Metrics.compactChartHeight)) {
+                    listOf(
+                        R.string.oura_vr_stage_awake,
+                        R.string.oura_vr_stage_rem,
+                        R.string.oura_vr_stage_light,
+                        R.string.oura_vr_stage_deep,
+                    ).forEach { res ->
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                            Text(stringResource(res), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
+                        }
+                    }
+                }
+                Box(Modifier.weight(1f)) {
+                    FilledHypnogram(
+                        segments = persisted,
+                        onsetTs = st.onsetTs,
+                        wakeTs = st.wakeTs,
+                        filled = false,
+                        palette = SleepStagePalette.OURA,
+                        ribbonThickness = 14.dp,
+                    )
+                }
+            }
+            // Swatch, name, share and duration per stage; the bar is replaced by the delta against the
+            // user's own recent average when there are enough earlier nights, otherwise the bar stays.
+            StageBreakdownRows(
+                tonight,
+                palette = SleepStagePalette.OURA,
+                trailingNote = if (averages == null) null else { stage ->
+                    val (nowMin, avgMin) = when (stage) {
+                        "Awake" -> st.awakeMin to averages.awakeMin
+                        "REM" -> st.remMin to averages.remMin
+                        "Light" -> st.lightMin to averages.lightMin
+                        else -> st.deepMin to averages.deepMin
+                    }
+                    StageAverages.deltaMin(nowMin, avgMin)?.let { context.getString(R.string.oura_vr_delta_min, it) }
+                },
             )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space6)) {
+                Text(
+                    stringResource(if (estimated) R.string.oura_vr_stages_line_phone else R.string.oura_vr_stages_line_ring),
+                    style = NoopType.footnote,
+                    color = Palette.textTertiary,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    Icons.Outlined.Info,
+                    contentDescription = stringResource(R.string.oura_vr_more_info),
+                    tint = Palette.textTertiary,
+                    modifier = Modifier.size(18.dp).clickable { showInfo = true },
+                )
+            }
+            if (averages != null) {
+                Text(
+                    stringResource(R.string.oura_vr_avg_caption, averages.nights),
+                    style = NoopType.footnote,
+                    color = Palette.textTertiary,
+                )
+            }
         }
+    }
+    if (showInfo) {
+        InfoDialog(
+            title = stringResource(R.string.oura_vr_stages_info_title),
+            body = stringResource(if (estimated) R.string.oura_sleep_stages_estimated else R.string.oura_sleep_stages_source),
+            onDismiss = { showInfo = false },
+        )
     }
 }
 
@@ -481,24 +657,28 @@ private fun SleepStage.token(): String = when (this) {
 private fun OvernightHrCard(hr: OvernightHrUi, use24Hour: Boolean) {
     NoopCard {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
-            Overline(stringResource(R.string.oura_sleep_hr_title))
+            val lowest = hr.lowestBpm
+            val lowestTs = hr.lowestTs
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+                Overline(stringResource(R.string.oura_sleep_hr_title), modifier = Modifier.weight(1f))
+                if (hr.buckets.isNotEmpty() && lowest != null && lowestTs != null) {
+                    Icon(Icons.Filled.Favorite, contentDescription = null, tint = Palette.restColor, modifier = Modifier.size(14.dp))
+                    Text(
+                        stringResource(R.string.oura_vr_hr_lowest_header, lowest, clockText(lowestTs, use24Hour)),
+                        style = NoopType.subhead,
+                        color = Palette.textPrimary,
+                        maxLines = 1,
+                    )
+                }
+            }
             if (hr.buckets.isEmpty()) {
                 Text(stringResource(R.string.oura_sleep_hr_empty), style = NoopType.body, color = Palette.textSecondary)
             } else {
                 OvernightHrCurve(hr)
                 ClockLabelRow(hr.windowStartTs, hr.windowEndTs)
-                val lowest = hr.lowestBpm
-                val lowestTs = hr.lowestTs
-                if (lowest != null && lowestTs != null) {
-                    Text(
-                        stringResource(R.string.oura_sleep_hr_lowest, lowest, clockText(lowestTs, use24Hour)),
-                        style = NoopType.headline,
-                        color = Palette.textPrimary,
-                    )
-                }
                 hr.restingBpm?.let {
                     Text(
-                        stringResource(R.string.oura_sleep_hr_resting, it),
+                        stringResource(R.string.oura_vr_hr_resting, it),
                         style = NoopType.subhead,
                         color = Palette.textSecondary,
                     )
@@ -532,12 +712,27 @@ private fun OvernightHrCurve(hr: OvernightHrUi) {
     val yMin = lo - pad
     val yMax = hi + pad
     val gapSec = 2L * BUCKET_SEC
+    val measurer = rememberTextMeasurer()
+    val labelStyle = TextStyle(fontSize = 10.sp, color = Palette.textTertiary)
+    val restingBpm = hr.restingBpm?.toDouble()
     Canvas(modifier = Modifier.fillMaxWidth().height(Metrics.compactChartHeight)) {
         val w = size.width
         val h = size.height
         fun x(ts: Long) = ((ts - hr.windowStartTs) / span).coerceIn(0f, 1f) * w
         fun y(bpm: Double) = (h - ((bpm - yMin) / (yMax - yMin)).toFloat() * h)
         drawLine(axis, Offset(0f, h), Offset(w, h), strokeWidth = 1.dp.toPx())
+
+        // Faint resting-HR reference, only when it falls inside the drawn range.
+        if (restingBpm != null && restingBpm in yMin..yMax) {
+            val ry = y(restingBpm)
+            drawLine(
+                axis,
+                Offset(0f, ry),
+                Offset(w, ry),
+                strokeWidth = 1.dp.toPx(),
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 8f)),
+            )
+        }
 
         val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         var path: Path? = null
@@ -568,6 +763,10 @@ private fun OvernightHrCurve(hr: OvernightHrUi) {
             lastY = py
         }
         flush()
+
+        // Scale: the plotted min and max, top-left and bottom-left, so the line has units.
+        drawText(measurer, "${hi.toInt()}", Offset(2.dp.toPx(), 0f), labelStyle)
+        drawText(measurer, "${lo.toInt()}", Offset(2.dp.toPx(), h - 14.dp.toPx()), labelStyle)
 
         // Lowest-HR marker, on the bucket the scorer named.
         val lowestTs = hr.lowestTs

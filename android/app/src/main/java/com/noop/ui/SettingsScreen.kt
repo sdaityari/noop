@@ -67,6 +67,7 @@ import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Landscape
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -2079,6 +2080,31 @@ fun SettingsScreen(
                     },
                 )
             }
+        }
+
+        // --- Park backdrop (built-in scenes behind the ring screens) ---
+        SettingsCard(
+            icon = Icons.Outlined.Landscape,
+            title = stringResource(R.string.park_settings_title),
+            blurb = stringResource(R.string.park_settings_blurb),
+        ) {
+            SegmentedPillControl(
+                items = ParkMode.entries,
+                selection = ParkBackdropStore.mode,
+                label = { mode ->
+                    context.getString(
+                        when (mode) {
+                            ParkMode.AUTO -> R.string.park_mode_auto
+                            ParkMode.ZION -> R.string.park_zion
+                            ParkMode.OLYMPIC -> R.string.park_olympic
+                            ParkMode.ARCHES -> R.string.park_arches
+                            ParkMode.OFF -> R.string.park_mode_off
+                        },
+                    )
+                },
+                onSelect = { ParkBackdropStore.setMode(context, it) },
+                adaptsToAvailableWidth = true,
+            )
         }
 
         // --- App icon (v3 "Titanium & Gold") ---
