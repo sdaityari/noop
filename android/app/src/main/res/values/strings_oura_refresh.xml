@@ -2,6 +2,11 @@
 <resources>
     <!-- Visual refresh of the ring-first screens (Today, Sleep). Names prefixed oura_vr_. -->
     <string name="oura_vr_est_short">est.</string>
+    <string name="oura_vr_range_24h">24h</string>
+    <string name="oura_vr_m_hr">Heart rate</string>
+    <string name="oura_vr_m_battery">Battery</string>
+    <string name="oura_vr_nightly_note">This is a nightly value, one per day, so there is no 24-hour curve. Pick 7, 30 or 90 days for the trend.</string>
+    <string name="oura_vr_latest_at">Latest reading at %1$s</string>
     <string name="oura_vr_src_ring">Ring</string>
     <string name="oura_vr_src_phone">Estimated on phone</string>
     <string name="oura_vr_more_info">More information</string>

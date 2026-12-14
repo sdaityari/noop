@@ -417,7 +417,7 @@ private fun HomeGroups(
 
     // ---- Right now: link, wear and battery in one card, then the live numbers.
     GroupTitle(stringResource(R.string.oura_vr_group_right_now))
-    RingStatusCard(ring, nowMs)
+    RingStatusCard(ring, nowMs) { onOpenTrend(TrendMetric.BATTERY) }
     val hrValue = home.liveBpm ?: home.lastBpm
     val hrCaption = when {
         home.liveBpm != null -> stringResource(R.string.oura_home_live)
@@ -514,7 +514,7 @@ private fun HomeGroups(
 
 /** Connection, wear, battery and last sync in one card, each with an icon. */
 @Composable
-private fun RingStatusCard(ring: com.noop.ouraviews.today.RingStatusUi, nowMs: Long) {
+private fun RingStatusCard(ring: com.noop.ouraviews.today.RingStatusUi, nowMs: Long, onOpenBattery: () -> Unit) {
     val connected = ring.link == com.noop.ouraviews.today.RingLinkUi.CONNECTED
     val linkIcon = when (ring.link) {
         com.noop.ouraviews.today.RingLinkUi.CONNECTED -> Icons.Outlined.Bluetooth
@@ -553,6 +553,7 @@ private fun RingStatusCard(ring: com.noop.ouraviews.today.RingStatusUi, nowMs: L
                     batteryIcon, batteryLabel,
                     if ((ring.batteryPct ?: 100) < 20 && !charging) Palette.statusWarning else Palette.textSecondary,
                     Modifier.weight(1f),
+                    onClick = onOpenBattery,
                 )
                 StatusItem(Icons.Outlined.Sync, syncText, Palette.textSecondary, Modifier.weight(1f))
             }
@@ -561,9 +562,15 @@ private fun RingStatusCard(ring: com.noop.ouraviews.today.RingStatusUi, nowMs: L
 }
 
 @Composable
-private fun StatusItem(icon: ImageVector, text: String, tint: Color, modifier: Modifier = Modifier) {
+private fun StatusItem(
+    icon: ImageVector,
+    text: String,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
     Row(
-        modifier = modifier,
+        modifier = if (onClick != null) modifier.clip(RoundedCornerShape(Metrics.space8)).clickable(role = Role.Button, onClick = onClick) else modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Metrics.space8),
     ) {

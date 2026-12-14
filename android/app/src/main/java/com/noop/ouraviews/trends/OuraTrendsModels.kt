@@ -12,10 +12,16 @@ import com.noop.ouraviews.common.SeriesChartModel
  */
 
 /** The charts the metric picker can offer. [SPO2_CANDIDATE] is offered only while the Settings toggle is on. */
-enum class TrendMetric { SLEEP_SCORE, READINESS, RESTING_HR, TEMP_DEVIATION, TIME_ASLEEP, SPO2_CANDIDATE }
+enum class TrendMetric { SLEEP_SCORE, READINESS, RESTING_HR, TEMP_DEVIATION, TIME_ASLEEP, SPO2_CANDIDATE, HEART_RATE, BATTERY }
 
-/** The range picker. */
-enum class TrendRange(val days: Int) { WEEK(7), MONTH(30), QUARTER(90) }
+/**
+ * True for the metrics the ring reports through the day, so a 24-hour view has a line to draw. The rest
+ * are nightly: one value per day, so [TrendRange.DAY] shows only the latest night.
+ */
+val TrendMetric.isIntraday: Boolean get() = this == TrendMetric.HEART_RATE || this == TrendMetric.BATTERY
+
+/** The range picker. [DAY] is the last 24 hours. */
+enum class TrendRange(val days: Int) { DAY(1), WEEK(7), MONTH(30), QUARTER(90) }
 
 /** One local day, keyed by the day the night ended on. Temperature is a deviation in degrees C. */
 @Immutable
@@ -36,6 +42,8 @@ data class TrendDay(
         TrendMetric.TEMP_DEVIATION -> tempDevC
         TrendMetric.TIME_ASLEEP -> timeAsleepMin
         TrendMetric.SPO2_CANDIDATE -> spo2Pct
+        // Read from timestamped samples, not per-day values (see OuraTrendsMapper.buildIntraday).
+        TrendMetric.HEART_RATE, TrendMetric.BATTERY -> null
     }
 
     /** True when the ring gave this day nothing at all for the metrics shown by default. */
@@ -65,6 +73,9 @@ data class TrendChartUi(
     val latest: Double?,
     val latestLabel: String?,
     val average: Double?,
+    /** Set for the intraday metrics: x is a unix second, [latestTs] is when the latest reading was taken. */
+    val timeAxis: Boolean = false,
+    val latestTs: Long? = null,
 )
 
 @Immutable
@@ -74,6 +85,8 @@ data class OuraTrendsUiState(
     val range: TrendRange = TrendRange.MONTH,
     val metrics: List<TrendMetric> = emptyList(),
     val chart: TrendChartUi? = null,
+    /** A nightly metric on the 24-hour range: only the latest night is shown, with a note. */
+    val needsLongerRange: Boolean = false,
 ) {
     companion object {
         val Loading = OuraTrendsUiState(OuraScreenStatus.LOADING)
