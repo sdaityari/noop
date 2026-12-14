@@ -2452,6 +2452,11 @@ class WhoopRepository(
     suspend fun latestHr(deviceId: String): HrSample? = dao.latestHr(deviceId)
     suspend fun latestBattery(deviceId: String): BatterySample? = dao.latestBattery(deviceId)
 
+    /** Store battery readings taken outside a stream batch (the ring's hourly charge history). Same key as the stream path, so a repeat is ignored. */
+    suspend fun insertBatterySamples(rows: List<BatterySample>) {
+        if (rows.isNotEmpty()) dao.insertBattery(rows)
+    }
+
     companion object {
         /** A workout row is STRAP-NATIVE when NOOP recorded/scored it from a strap trace: a "manual"
          *  session or a detected bout (source "<id>-noop"). Everything else (Apple Health / Health Connect /

@@ -528,6 +528,12 @@ class SourceCoordinator(
         // clamps the MTU + picks the gen-appropriate live-HR enable command set. Defaults to gen3 if the
         // model is missing/unrecognised (OuraRingGen.from).
         val ringGen = OuraRingGen.from(row?.model ?: "")
+        // Hourly ring-battery history for the Battery trend (the stream mapping drops battery readings).
+        val batteryRecorder = OuraBatteryRecorder(
+            deviceId = id,
+            insert = { rows -> scope.launch { runCatching { repo.insertBatterySamples(rows) } } },
+            isCharging = { _ouraWearState.value == com.noop.oura.OuraWearState.CHARGING },
+        )
         val source = OuraLiveSource(
             context = ctx,
             deviceId = id,
@@ -607,7 +613,7 @@ class SourceCoordinator(
             onsetKeying = { NoopPrefs.ouraOnsetKeying(ctx) },  // #1284 residual 3
             notifyMaskFull = { NoopPrefs.ouraNotifyMaskFull(ctx) },  // packed-notification A/B
             log = straplog,           // Oura connect/auth/stream lifecycle → the SAME exported strap log (#421)
-            onBattery = batterySink,  // ring battery → the same live state the WHOOP strap battery uses
+            onBattery = { pct -> batterySink(pct); batteryRecorder.onReading(pct) },  // live state + hourly history
             onModel = { model -> scope.launch { runCatching { registry.setModel(id, model) } } },  // #772: correct a name-guessed gen
             onSerial = { serial -> adoptOuraSerial(currentId = id, serial = serial) },  // #771
         )
@@ -629,6 +635,14 @@ class SourceCoordinator(
             launch { source.needsPairing.collect { _ouraNeedsPairing.value = it } }
             launch { source.ouraWearState.collect { _ouraWearState.value = it } }
             launch { source.batteryPct.collect { _ouraBatteryPct.value = it } }   // #2075
+            launch {
+                // The ring answers battery only when asked, so ask once an hour while linked; the reply
+                // is stored by [OuraBatteryRecorder]. A request while not linked is ignored by the source.
+                while (true) {
+                    kotlinx.coroutines.delay(OuraBatteryRecorder.POLL_INTERVAL_MS)
+                    source.requestBatteryRead()
+                }
+            }
             launch { source.linkPhase.collect { _ouraLinkPhase.value = it } }     // #2305
             launch { source.rssiReadings.collect { _ouraRssiReadings.emit(it) } }
             launch {

@@ -242,6 +242,18 @@ class OuraLiveSource(
      * looper like the other driver-touching entry points; a refused read is dropped silently because the
      * next poll retries, and a per-poll log line would only be noise.
      */
+    /**
+     * Ask the ring for its charge. Used by the hourly battery history: the ring only reports battery when
+     * asked (once per connect), so without this the Battery trend would have one point per connection. Does
+     * nothing unless the link is authenticated; the reply arrives through the normal battery path.
+     */
+    fun requestBatteryRead() {
+        handler.post {
+            if (_linkPhase.value != LinkPhase.AUTHENTICATED) return@post
+            write(OuraCommands.getBattery())
+        }
+    }
+
     fun requestRssiRead() {
         handler.post {
             val g = gatt ?: return@post
