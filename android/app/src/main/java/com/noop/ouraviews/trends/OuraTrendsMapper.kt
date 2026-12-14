@@ -1,6 +1,7 @@
 package com.noop.ouraviews.trends
 
 import com.noop.ouraviews.common.OuraScreenStatus
+import com.noop.ouraviews.common.OuraSeries
 import com.noop.ouraviews.common.SeriesChartModel
 import com.noop.ouraviews.common.SeriesPoint
 import com.noop.ouraviews.common.SeriesStyle
