@@ -74,6 +74,9 @@ These shared files carry small, additive fork edits. Expect to re-apply a hunk o
 | `.../ouraviews/common/OuraCommonUi.kt`, `.../ouraviews/trends/OuraTrendsUi.kt`, `.../ouraviews/sleep/OuraSleepScreen.kt` | one badge line each |
 | `.../ouraviews/common/OuraRingReader.kt`, `.../ouraviews/common/OuraSeriesChart.kt` | performance changes |
 | `.../data/WhoopRepository.kt` | one added `eventsByKind` wrapper |
+| `.../ui/HealthScreen.kt` | ring mode for the Health tab (`activeIsOura`): ring status card instead of strap Sync, ring vital tiles via `RingHealthVitals` (no SpO2, HRV and resp as "Not from ring"), ring live-HR wording, Vitality without HRV or steps, ring empty state, ring-worded Fitness Age and skin-temp footer, recovery Contributors hidden; `VitalSignsScreen` uses the same filter |
+| `.../ui/RingHealthVitals.kt` (new) | pure tile filter for the above |
+| `.../analytics/IntelligenceEngine.kt` | `readRrWindow` returns no R-R for an Oura owner (no ring-derived HRV or RSA resp); `rrAwareDayCacheKey` adds `ouraNoRr=1` so cached nights recompute |
 
 Upstream files that change most often and are worth reading first in a merge: `AppRoot.kt`,
 `ui/SettingsScreen.kt`, `ui/TodayScreen.kt`, `collect/SourceCoordinator.kt`, `ble/OuraLiveSource.kt`,

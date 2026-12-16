@@ -3027,7 +3027,11 @@ object IntelligenceEngine {
         val (count, maxTs) = repo.hrFingerprintWindow(owner, from, to)
         val streams = repo.dayStreamFingerprint(owner, from, to)
         return AnalyzeRecentDayCache.cacheKey(owner, count, maxTs, skinAnchor,
-            streams = streams + "|rrAlias5=$unlabelledAliasOfWhoop5", hrvWindowDetail = hrvWindowDetail)
+            // Fork: an Oura owner's R-R is withheld from scoring (readRrWindow), so a night cached before
+            // that rule must not be replayed with its old, ring-derived HRV.
+            streams = streams + "|rrAlias5=$unlabelledAliasOfWhoop5" +
+                (if (com.noop.data.DeviceBrandCatalog.isOura(owner)) "|ouraNoRr=1" else ""),
+            hrvWindowDetail = hrvWindowDetail)
     }
 
     /** The pass-1 R-R sliding read window. Same reason as [hrReadWindow] for living out here. */
@@ -3041,8 +3045,17 @@ object IntelligenceEngine {
     private suspend fun readRrWindow(
         window: SlidingStreamWindow<com.noop.data.RrInterval>, repo: com.noop.data.WhoopRepository,
         owner: String, from: Long, to: Long, unlabelledAliasOfWhoop5: Boolean,
-    ) = window.rows(owner, from, to,
-        allowReuse = !repo.isWhoop5RrSource(owner, unlabelledAliasOfWhoop5))
+    ): List<com.noop.data.RrInterval> {
+        // Fork (Oura): the ring BANKS its inter-beat intervals in records instead of streaming true
+        // beat-to-beat values, which inflates RMSSD well past anything physiological (README "Oura ring
+        // support", docs/SCORING.md: "OURA_HRV events are not used", "never fabricate" HRV). So an Oura
+        // owner contributes NO R-R to nightly HRV or the RSA respiratory estimate; its overnight HR is
+        // materialised separately (OuraIbiHr) and is unaffected. Kept in this helper, not in
+        // analyzeRecentOnCpu, which is at the JVM method-size ceiling.
+        if (com.noop.data.DeviceBrandCatalog.isOura(owner)) return emptyList()
+        return window.rows(owner, from, to,
+            allowReuse = !repo.isWhoop5RrSource(owner, unlabelledAliasOfWhoop5))
+    }
 
 
     /**

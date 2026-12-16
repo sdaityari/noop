@@ -153,6 +153,8 @@ fun HealthScreen(
     // SpO₂ candidate map updates, matching VitalSignsScreen — not only incidentally via `days`.
     val spo2CandidateByDay by vm.spo2CandidateByDay.collectAsStateWithLifecycle()
     val hrvOverCountByDay by vm.hrvOverCountByDay.collectAsStateWithLifecycle()   // #1118
+    // Fork: a ring is the active device -> ring wording, ring vital tiles, no strap sync card.
+    val activeIsOura by vm.activeIsOura.collectAsStateWithLifecycle()
     val hasLiveHr by remember { derivedStateOf { displayHr(bpm, live) != null } }
 
     // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles into
@@ -166,7 +168,7 @@ fun HealthScreen(
 
     LazyScreenScaffold(
         title = uiString(R.string.l10n_health_screen_health_monitor_c4abc3fc),
-        subtitle = "Live vitals, streamed from the strap.",
+        subtitle = if (activeIsOura) "Overnight readings from your ring." else "Live vitals, streamed from the strap.",
         topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
         // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
         // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
@@ -175,17 +177,23 @@ fun HealthScreen(
         if (today == null && !hasLiveHr) {
             // Even with no history yet, a freshly-connected strap can be told to sync now (#364) — the
             // manual "Sync now" + honest status sits above the empty state so it's always reachable.
-            item { SyncStatusSection(vm = vm, onSyncNow = { vm.syncNow() }) }
+            item {
+                if (activeIsOura) RingStatusSection(vm = vm)
+                else SyncStatusSection(vm = vm, onSyncNow = { vm.syncNow() })
+            }
             item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
-            item { HealthEmptyState() }
+            item { HealthEmptyState(ring = activeIsOura) }
         } else {
             // Manual "Sync now" + honest sync status (#364) — the first section so the strap-history
             // control is reachable above the live hero. Mirrors HealthView.swift's top Sync section.
-            item { SyncStatusSection(vm = vm, onSyncNow = { vm.syncNow() }) }
+            item {
+                if (activeIsOura) RingStatusSection(vm = vm)
+                else SyncStatusSection(vm = vm, onSyncNow = { vm.syncNow() })
+            }
             item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
             // ScreenScaffold applies a 20dp arrangement gap between its direct children;
             // a small top-up reaches the section gap (28dp) used between macOS sections.
-            item { HeartRateSection(vm = vm, hrMax = hrMax) }
+            item { HeartRateSection(vm = vm, hrMax = hrMax, ring = activeIsOura) }
             item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
             item {
                 VitalsSection(
@@ -198,23 +206,28 @@ fun HealthScreen(
                         spo2CandidateByDay,
                         NoopPrefs.spo2CandidateDisplay(LocalContext.current),
                         hrvOverCountByDay = hrvOverCountByDay,   // #1118
-                    ),
-                    onVitalClick = onVitalClick,
+                    ).let { if (activeIsOura) RingHealthVitals.forRing(it) else it },
+                    onVitalClick = { key ->
+                        // A "Not from ring" tile has no detail page to open.
+                        if (!(activeIsOura && RingHealthVitals.isNotFromRing(key))) onVitalClick(key)
+                    },
                     captionMode = VitalCaptionMode.AS_OF,
+                    footerText = if (activeIsOura) RING_VITALS_FOOTER else null,
                 )
             }
             // FITNESS AGE — the weekly Saturday number from the engine (resting HR + activity vs your
             // age), with an honest readiness checklist behind a tap. Authoritative value comes from the
             // metricSeries the IntelligenceEngine writes; readiness is derived from what this screen sees.
             item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
-            item { FitnessAgeSection(vm = vm, days = days, profile = profile, onOpenSettings = onOpenSettings) }
-            item { VitalitySection(vm = vm, days = days, profile = profile) }
+            item { FitnessAgeSection(vm = vm, days = days, profile = profile, onOpenSettings = onOpenSettings, ring = activeIsOura) }
+            item { VitalitySection(vm = vm, days = days, profile = profile, ring = activeIsOura) }
             // SKIN TEMPERATURE (v5 pillar) — Cycle awareness (opt-in), Body clock + an illness heads-up,
             // each from a pure engine RESULT the ViewModel publishes. A section of Health, never its own
             // destination (umbrella §2.4). Non-clinical observations about your own numbers.
             item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
             item {
                 SkinTempSuiteSection(
+                    ring = activeIsOura,
                     signals = v5Signals,
                     cycleEnabled = cycleEnabled,
                     // #801: gate the cycle-awareness OPT-IN to profiles it can apply to (sex-gated, pure
@@ -231,8 +244,11 @@ fun HealthScreen(
             }
             // CONTRIBUTORS (README screen #5, recovery detail) — the signals behind recovery as
             // labelled progress bars in the shared stage/zone bar style, mirroring Today's section.
-            item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
-            item { HealthContributorsSection(today) }
+            // Recovery contributors (HRV, respiration) are not scored on a ring-only day.
+            if (!activeIsOura) {
+                item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
+                item { HealthContributorsSection(today) }
+            }
             // RECORDS & SOURCES (Swift parity) — deep-link rows into the local Lab Book and the
             // "Your Data, Fused" record, so both are discoverable from Health, not just the drawer.
             item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
@@ -348,6 +364,74 @@ private fun SyncStatusSection(vm: AppViewModel, onSyncNow: () -> Unit) {
 
                 Text(
                     syncHelperText(live),
+                    style = NoopType.footnote,
+                    color = Palette.textTertiary,
+                )
+            }
+        }
+    }
+}
+
+private const val RING_VITALS_FOOTER =
+    "Resting HR and skin temperature come from your ring's overnight data. HRV and respiratory rate " +
+        "are not provided by the ring, so NOOP leaves them blank rather than guess. Once NOOP has 14 " +
+        "nights of history, in-range compares each vital to your own baseline (approximate, not " +
+        "medical advice); until then typical adult ranges apply."
+
+// MARK: - Ring status (replaces the strap "Sync now" card while an Oura ring is active)
+//
+// The ring has no on-demand history pull like a strap, so there is no Sync-now button: this card shows
+// the link state, battery and wear, when data last arrived, and a Reconnect action for a stuck link.
+
+@Composable
+private fun RingStatusSection(vm: AppViewModel) {
+    val phase by vm.ouraLinkPhase.collectAsStateWithLifecycle()
+    val battery by vm.ouraBatteryPct.collectAsStateWithLifecycle()
+    val wear by vm.ouraWearState.collectAsStateWithLifecycle()
+    val live by vm.live.collectAsStateWithLifecycle()
+    val linked = phase == com.noop.ble.OuraLiveSource.LinkPhase.AUTHENTICATED
+    Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
+        SectionHeader(
+            "Ring",
+            overline = "Oura",
+            trailing = if (linked) "Connected" else "Offline",
+        )
+        NoopCard(tint = Palette.chargeColor) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                StatePill(
+                    title = when (phase) {
+                        com.noop.ble.OuraLiveSource.LinkPhase.AUTHENTICATED -> "Ring connected"
+                        com.noop.ble.OuraLiveSource.LinkPhase.AUTHENTICATING -> "Authenticating…"
+                        com.noop.ble.OuraLiveSource.LinkPhase.CONNECTING -> "Connecting…"
+                        com.noop.ble.OuraLiveSource.LinkPhase.DISCONNECTED -> "Ring not connected"
+                    },
+                    tone = if (linked) StrandTone.Positive else StrandTone.Neutral,
+                    showsDot = !linked,
+                )
+                val details = listOfNotNull(
+                    battery?.let { "Battery $it%" },
+                    when (wear) {
+                        com.noop.oura.OuraWearState.WORN -> "On finger"
+                        com.noop.oura.OuraWearState.CHARGING -> "Charging"
+                        com.noop.oura.OuraWearState.OFF -> "Not worn"
+                        else -> null
+                    },
+                    live.lastSyncAt?.let { "Last data ${relativeAgo(it)}" },
+                )
+                if (details.isNotEmpty()) {
+                    Text(details.joinToString(" · "), style = NoopType.footnote, color = Palette.textSecondary)
+                }
+                NoopButton(
+                    text = "Reconnect ring",
+                    leadingIcon = Icons.Filled.Sync,
+                    kind = NoopButtonKind.Secondary,
+                    fullWidth = true,
+                    enabled = !linked,
+                    onClick = { vm.reconnectOuraRing() },
+                )
+                Text(
+                    "Your ring stores its history and hands it over whenever it connects; there is no " +
+                        "manual sync. Keep the ring within Bluetooth range overnight.",
                     style = NoopType.footnote,
                     color = Palette.textTertiary,
                 )
@@ -482,6 +566,7 @@ internal fun cycleAwarenessVisible(sex: String, hidden: Boolean): Boolean =
 
 @Composable
 private fun SkinTempSuiteSection(
+    ring: Boolean = false,
     signals: V5HealthSignals.Snapshot?,
     cycleEnabled: Boolean,
     // #801: whether the cycle-awareness opt-in invitation is offered for this profile (sex-gated).
@@ -522,7 +607,14 @@ private fun SkinTempSuiteSection(
         signals?.bodyClock?.let { BodyClockCard(estimate = it) }
 
         Text(
-            uiString(R.string.l10n_health_screen_cycle_phase_body_clock_and_illness_59e2d9a4),
+            if (ring) {
+                // The strap string names HRV, which the ring does not provide.
+                "Cycle phase, body-clock and illness heads-up are approximations computed on your device " +
+                    "from your ring's nightly skin temperature and heart rate: observations about your own " +
+                    "numbers, never a diagnosis. They never leave this phone."
+            } else {
+                uiString(R.string.l10n_health_screen_cycle_phase_body_clock_and_illness_59e2d9a4)
+            },
             style = NoopType.footnote,
             color = Palette.textTertiary,
         )
@@ -667,7 +759,7 @@ private fun rememberFitnessReadiness(days: List<DailyMetric>, profile: ProfileSt
 }
 
 @Composable
-private fun FitnessAgeSection(vm: AppViewModel, days: List<DailyMetric>, profile: ProfileStore, onOpenSettings: () -> Unit = {}) {
+private fun FitnessAgeSection(vm: AppViewModel, days: List<DailyMetric>, profile: ProfileStore, onOpenSettings: () -> Unit = {}, ring: Boolean = false) {
     val context = LocalContext.current
     // Latest weekly value + its optional VO₂max companion, read once (metricSeries has no Flow, so we
     // re-read whenever the merged history changes — a fresh sync/import is what moves these).
@@ -709,7 +801,11 @@ private fun FitnessAgeSection(vm: AppViewModel, days: List<DailyMetric>, profile
     var showChecklist by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        SectionHeader("Fitness Age", overline = "Weekly", trailing = "± 5 yr")
+        SectionHeader(
+            "Fitness Age",
+            overline = if (ring) "Weekly · from resting HR" else "Weekly",
+            trailing = if (ring) "est. ± 5 yr" else "± 5 yr",
+        )
         val value = fitnessAge
         if (value != null) {
             FitnessAgeHero(
@@ -720,6 +816,16 @@ private fun FitnessAgeSection(vm: AppViewModel, days: List<DailyMetric>, profile
                 onHowAccurate = { showChecklist = !showChecklist },
                 checklistOpen = showChecklist,
             )
+            if (ring) {
+                // The ring has no exercise heart rate or step total, so this is a resting-HR estimate
+                // against your age, not a measured fitness test. Say so rather than imply otherwise.
+                Text(
+                    "Estimated from your ring's resting heart rate and your profile. The ring does not " +
+                        "provide exercise heart rate or steps, so activity is not part of it.",
+                    style = NoopType.footnote,
+                    color = Palette.textTertiary,
+                )
+            }
             // #1391: VO₂max is shown even without a waist (the Uth HR-ratio fallback), so a waist no longer
             // "unlocks" the number — it upgrades it to the more accurate Nes waist-based estimate. Key on
             // waist being unset and nudge for it (tap → Settings) to sharpen the figure already displayed.
@@ -776,7 +882,7 @@ private fun FitnessAgeSection(vm: AppViewModel, days: List<DailyMetric>, profile
  *  IntelligenceEngine from the mortality-hazard model and read from metricSeries. A wellness trend
  *  from your habits — NOT a clinical biological age. Recomputes the live best/worst factor for the why. */
 @Composable
-private fun VitalitySection(vm: AppViewModel, days: List<DailyMetric>, profile: ProfileStore) {
+private fun VitalitySection(vm: AppViewModel, days: List<DailyMetric>, profile: ProfileStore, ring: Boolean = false) {
     var vitality by remember { mutableStateOf<Double?>(null) }
     var bodyAge by remember { mutableStateOf<Double?>(null) }
     LaunchedEffect(days) {
@@ -788,7 +894,7 @@ private fun VitalitySection(vm: AppViewModel, days: List<DailyMetric>, profile: 
             vm.repo.latestMetricComputedUnion(vm.activeStrapId, "body_age")?.value
         }.getOrNull()
     }
-    val contributions = remember(days, profile.age) {
+    val contributions = remember(days, profile.age, ring) {
         val last7 = days.takeLast(7)
         val nights = last7.mapNotNull { it.totalSleepMin }.map { it / 60.0 }.filter { it > 0 }
         val hrvs = last7.mapNotNull { it.avgHrv }
@@ -806,7 +912,9 @@ private fun VitalitySection(vm: AppViewModel, days: List<DailyMetric>, profile: 
         VitalityEngine.contributions(VitalityEngine.Inputs(
             chronoAge = profile.age.toDouble(), restingHR = median(rhrs), sleepHours = mean(nights),
             sleepConsistency = VitalityEngine.sleepConsistency(nights),
-            rmssd = median(hrvs), rmssdNorm = VitalityEngine.rmssdNorm(profile.age.toDouble()), steps = mean(steps)))
+            // A ring supplies neither HRV nor a trustworthy step total, so neither is an input for it.
+            rmssd = if (ring) null else median(hrvs), rmssdNorm = VitalityEngine.rmssdNorm(profile.age.toDouble()),
+            steps = if (ring) null else mean(steps)))
     }
     val v = vitality; val ba = bodyAge
     if (v != null && ba != null) {
@@ -1257,6 +1365,7 @@ private fun yearWord(years: Int): String = if (kotlin.math.abs(years) == 1) "yea
 
 @Composable
 fun VitalSignsScreen(vm: AppViewModel, onVitalClick: (String) -> Unit = {}) {
+    val activeIsOura by vm.activeIsOura.collectAsStateWithLifecycle()
     val days by vm.recentDays.collectAsStateWithLifecycle()
     val spo2CandidateByDay by vm.spo2CandidateByDay.collectAsStateWithLifecycle()
     val hrvOverCountByDay by vm.hrvOverCountByDay.collectAsStateWithLifecycle()   // #1118
@@ -1270,11 +1379,11 @@ fun VitalSignsScreen(vm: AppViewModel, onVitalClick: (String) -> Unit = {}) {
     val spo2CandidateDisplay = NoopPrefs.spo2CandidateDisplay(LocalContext.current)
     val skinTempPreferred = UnitPrefs.skinTempPreferred(LocalContext.current)   // #1846, same rule
     val vitals = remember(selectedMetric, days, tempUnit, spo2CandidateByDay, spo2CandidateDisplay,
-                          hrvOverCountByDay, skinTempPreferred) {
+                          hrvOverCountByDay, skinTempPreferred, activeIsOura) {
         selectedMetric?.let {
             vitalsFor(it, days, tempUnit, spo2CandidateByDay, spo2CandidateDisplay, hrvOverCountByDay,
                       skinTempPreferred)   // #1846
-        }.orEmpty()
+        }.orEmpty().let { list -> if (activeIsOura) RingHealthVitals.forRing(list) else list }
     }
 
     ScreenScaffold(
@@ -1293,7 +1402,9 @@ fun VitalSignsScreen(vm: AppViewModel, onVitalClick: (String) -> Unit = {}) {
                 overline = selectedDayLabel(selectedDayOffset),
                 trailing = "as of ${selectedMetric.day}",
                 vitals = vitals,
-                onVitalClick = onVitalClick,
+                onVitalClick = { key ->
+                    if (!(activeIsOura && RingHealthVitals.isNotFromRing(key))) onVitalClick(key)
+                },
                 footer = false,
                 captionMode = VitalCaptionMode.RANGE,
             )
@@ -1304,7 +1415,7 @@ fun VitalSignsScreen(vm: AppViewModel, onVitalClick: (String) -> Unit = {}) {
 // MARK: - Heart rate hero (live)
 
 @Composable
-private fun HeartRateSection(vm: AppViewModel, hrMax: Int) {
+private fun HeartRateSection(vm: AppViewModel, hrMax: Int, ring: Boolean = false) {
     // PERF (#scroll-jank): collect the BLE live state + smoothed bpm HERE, in the HR hero leaf, instead
     // of receiving them from the screen body. Both tick ~1Hz; reading them at body scope recomposed the
     // whole Health screen on every heartbeat. Scoping the collection to this section confines the ~1Hz
@@ -1353,7 +1464,7 @@ private fun HeartRateSection(vm: AppViewModel, hrMax: Int) {
         SectionHeader(
             title = uiString(R.string.l10n_health_screen_heart_rate_dde6e8f7),
             overline = "Live",
-            trailing = if (derived) "from R-R" else null,
+            trailing = if (ring) "Intermittent" else if (derived) "from R-R" else null,
         )
 
         // The live HR hero is Apple-flat — a plain card tinted rose (heart-rate's metric accent) over a
@@ -1376,6 +1487,9 @@ private fun HeartRateSection(vm: AppViewModel, hrMax: Int) {
                         Text(uiString(R.string.l10n_health_screen_heart_rate_dde6e8f7), style = NoopType.headline, color = Palette.textPrimary)
                         Text(
                             text = when {
+                                // The ring pushes quality-filtered readings, not a continuous stream.
+                                ring && hasLiveHr -> "From your ring · updates intermittently"
+                                ring -> "Waiting for the ring"
                                 derived -> "Estimated from R-R interval"
                                 hasLiveHr -> "Streaming live"
                                 else -> "Awaiting strap"
@@ -1619,6 +1733,7 @@ private fun VitalsSection(
     onVitalClick: (String) -> Unit,
     footer: Boolean = true,
     captionMode: VitalCaptionMode = VitalCaptionMode.AS_OF,
+    footerText: String? = null,   // fork: ring wording replaces the strap/SpO₂ footer
 ) {
     // Temperature display preference (D#103). Skin temp is stored in °C; the toggle re-labels it to °F.
     // Display-only — banding still runs on the stored °C value.
@@ -1663,7 +1778,7 @@ private fun VitalsSection(
 
         if (footer) {
             Text(
-                text = uiString(R.string.l10n_health_screen_spo_respiratory_rate_and_skin_temperature_0ae0ad8f),
+                text = footerText ?: uiString(R.string.l10n_health_screen_spo_respiratory_rate_and_skin_temperature_0ae0ad8f),
                 style = NoopType.footnote,
                 color = Palette.textTertiary,
             )
@@ -2667,10 +2782,15 @@ internal suspend fun buildSeriesVitalDetail(vm: AppViewModel, key: String): Vita
 // MARK: - Empty state
 
 @Composable
-private fun HealthEmptyState() {
+private fun HealthEmptyState(ring: Boolean = false) {
     DataPendingNote(
         title = uiString(R.string.l10n_health_screen_no_biometrics_yet_7c594a6c),
-        body = "No biometrics yet. Import your WHOOP export (and Apple Health if you " +
-            "have it) in Data Sources to fill this in.",
+        body = if (ring) {
+            "No ring data yet. Wear the ring overnight and let it sync; resting heart rate and " +
+                "skin temperature appear here after your first night."
+        } else {
+            "No biometrics yet. Import your WHOOP export (and Apple Health if you " +
+                "have it) in Data Sources to fill this in."
+        },
     )
 }
