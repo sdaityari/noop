@@ -339,7 +339,7 @@ from the official Oura app first, then pairing with NOOP on macOS, works. Docume
 | **SpO₂** | 🟡 Mostly there. The ring's own overnight SpO₂ percentage is decoded, stored and drawn on the Deep Timeline, and NOOP can switch the ring's SpO₂ sensing on from its own Test Centre (iOS/macOS) — no Oura account needed. A nightly **Blood Oxygen** number (the per-sample ceiling-at-100 mean the wire's positive bias calls for) is available behind the SpO₂ candidate display toggle in Settings, default off; it has round-matched the value the Oura app displays on every paired night measured so far (4 of 4), which is why it is still labelled a candidate rather than promoted to a scored metric. |
 | **Recovery / strain score on a ring-only day** | 🟡 **Sleep and Strain, not Recovery.** The ring's own hypnogram feeds the scorer (#1183), so a ring-only day gets a Sleep score and a Strain score (from the ring's banked and live HR — light on exercise HR, which stays server-gated, see the last row). **Recovery does not score:** it requires an HRV baseline, and the ring's banked intervals cannot give one (see the HRV row), so the Today screen shows no Recovery on a ring-only day. |
 | **Step count** | 🚧 Estimated only, and not shown as a step count. The ring does **not** transmit a step total NOOP can read; what exists is a research estimate derived from activity intensity, which over-reads badly on very active days. |
-| **HRV (RMSSD / SDNN) and the Rhythm screen** | ❌ **Not possible from this data.** The ring banks its intervals in records rather than sending true beat-to-beat values, which inflates HRV spread beyond anything physiological. NOOP **refuses** to show a number here rather than showing a plausible-looking wrong one. |
+| **HRV (RMSSD / SDNN) and the Rhythm screen** | 🟡 **Ring-reported RMSSD only.** The Sleep screen shows the ring's own per-5-minute RMSSD (its 0x5D tag) as a per-night summary, labelled as the ring's report and used in no score. NOOP still **refuses** to compute its own RMSSD/SDNN from the ring's banked intervals (not true beat-to-beat data), so the Rhythm screen and a Recovery score stay unavailable. |
 | **Respiratory rate** | ❌ **Not possible from this data**, for the same reason — it is derived from beat timing, and the ring's banked intervals carry no breathing signal (shuffling them at random produces the identical answer). The Oura app shows respiration because it computes it from data the ring does not transmit. |
 | **Exercise / activity heart rate** | ❌ Server-gated by Oura's cloud; unreachable on a NOOP-only pairing (but see the Auth Key note below). |
 
@@ -620,7 +620,7 @@ That's it — copy away.
 This fork adds a ring-first Android experience for people who use an Oura ring and no longer use the
 Oura app: strap-only screens are hidden while a ring is active, local ring alerts (battery, sync,
 overnight data, out of range) are user-toggleable, and every score is labelled as an on-device estimate
-with an About these scores page. The ring does not provide HRV, respiratory rate, steps or exercise heart
+with an About these scores page. The ring does not provide respiratory rate, steps or exercise heart
 rate, and the app never makes those up. Nothing is sent off the device. See
 [`docs/FORK_SYNC.md`](docs/FORK_SYNC.md) for what changed and the upstream sync routine.
 

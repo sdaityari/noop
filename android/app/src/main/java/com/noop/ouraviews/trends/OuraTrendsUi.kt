@@ -123,7 +123,6 @@ fun <T> OuraPillRow(
 @Composable
 fun OuraNotFromRingFootnote() {
     OuraCard(stringResource(R.string.oura_d_nfr_title)) {
-        OuraNotFromRingRow(stringResource(R.string.oura_d_nfr_hrv), stringResource(R.string.oura_d_nfr_hrv_reason))
         OuraNotFromRingRow(stringResource(R.string.oura_d_nfr_resp), stringResource(R.string.oura_d_nfr_resp_reason))
         OuraNotFromRingRow(stringResource(R.string.oura_d_nfr_steps), stringResource(R.string.oura_d_nfr_steps_reason))
     }

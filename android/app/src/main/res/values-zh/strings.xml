@@ -2932,6 +2932,12 @@
     <string name="oura_sleep_hr_resting">静息 %1$d 次/分（估算）</string>
     <string name="oura_sleep_hr_coverage">覆盖整晚的 %1$d%%</string>
     <string name="oura_sleep_hr_gaps">空白表示戒指在此处没有记录到心跳，不会做任何填补。</string>
+    <string name="oura_hrv_title">心率变异性（戒指报告）</string>
+    <string name="oura_hrv_avg">平均 %1$d 毫秒</string>
+    <string name="oura_hrv_range">范围 %1$d–%2$d 毫秒 · 平均心率 %3$d 次/分</string>
+    <string name="oura_hrv_readings">睡眠期间 %1$d 个五分钟读数</string>
+    <string name="oura_hrv_empty">戒指没有发送这一晚的心率变异性读数</string>
+    <string name="oura_hrv_footnote">RMSSD 为戒指所报告的数值：检测到睡眠时每 5 分钟一个值。这是估算值：不是 Oura 评分，也不能与其他设备的心率变异性相比较。</string>
     <string name="oura_sleep_temp_title">皮肤温度</string>
     <string name="oura_sleep_temp_value">相对你的基线 %1$s · %2$s</string>
     <string name="oura_sleep_temp_building">正在建立基线：%1$d / %2$d 晚</string>

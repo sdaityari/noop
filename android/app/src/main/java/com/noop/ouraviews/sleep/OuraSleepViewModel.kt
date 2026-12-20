@@ -98,6 +98,7 @@ class OuraSleepViewModel internal constructor(
         val cfg = com.noop.ble.OuraCadencePrefs.read(getApplication())
         if (cfg.estimatedHypnogram && night != null) dumpEstimatorInputs(night, hr, motion)
 
+        val hrvNights = readHrvNights(deviceId, from, now, dayKeyOf)
         OuraSleepMapper.build(
             OuraSleepInputs(
                 nights = nights,
@@ -111,7 +112,11 @@ class OuraSleepViewModel internal constructor(
                 rawSessionCount = sessions.size,
                 estimateStages = com.noop.ble.OuraCadencePrefs.read(getApplication()).estimatedHypnogram,
             ),
-        )
+        ).let { ui ->
+            // Selected night's wake day when a session exists; otherwise the newest night with ring HRV, so
+            // the card still works while the ring is sending no sleep session.
+            ui.copy(hrv = if (night != null) OuraHrvMapper.forDay(hrvNights, dayKeyOf(night.endTs)) else hrvNights.firstOrNull())
+        }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -123,6 +128,18 @@ class OuraSleepViewModel internal constructor(
             score = null,
             emptyReason = OuraSleepEmptyReason.READ_FAILED,
         )
+    }
+
+    /** The ring's own 0x5D HRV buckets (stored as OURA_HRV events), grouped into nights, newest first. */
+    private suspend fun readHrvNights(
+        deviceId: String,
+        from: Long,
+        to: Long,
+        dayKeyOf: (Long) -> String,
+    ): List<OuraHrvNight> {
+        val buckets = repo.eventsByKind(deviceId, OuraStreamMapping.EVENT_HRV, from, to, limit = HRV_LIMIT)
+            .mapNotNull { OuraHrvMapper.parse(it.ts, it.payloadJSON) }
+        return OuraHrvMapper.nights(buckets, dayKeyOf)
     }
 
     /** Raw 0x47 rows from the last [readMotion], before de-duplication, for the inputs dump. */
@@ -198,5 +215,6 @@ class OuraSleepViewModel internal constructor(
         const val LOOKBACK_DAYS = 120L
         const val SEC_PER_DAY = 86_400L
         const val SESSION_LIMIT = 500
+        const val HRV_LIMIT = 60_000
     }
 }

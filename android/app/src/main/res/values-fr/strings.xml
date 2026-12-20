@@ -2961,6 +2961,12 @@
     <string name="oura_sleep_hr_resting">Au repos %1$d bpm (est.)</string>
     <string name="oura_sleep_hr_coverage">Couverture de %1$d%% de la nuit</string>
     <string name="oura_sleep_hr_gaps">Un trou signifie que la bague n\'a enregistré aucun battement. Rien n\'est comblé.</string>
+    <string name="oura_hrv_title">VFC (rapportée par la bague)</string>
+    <string name="oura_hrv_avg">%1$d ms en moyenne</string>
+    <string name="oura_hrv_range">Plage %1$d–%2$d ms · FC moyenne %3$d bpm</string>
+    <string name="oura_hrv_readings">%1$d mesures de cinq minutes pendant le sommeil</string>
+    <string name="oura_hrv_empty">La bague n\'a envoyé aucune mesure de VFC pour cette nuit</string>
+    <string name="oura_hrv_footnote">RMSSD tel que la bague le rapporte : une valeur toutes les 5 minutes tant qu\'elle détecte le sommeil. Une estimation : ce n\'est pas un score Oura et elle n\'est pas comparable à la VFC d\'autres appareils.</string>
     <string name="oura_sleep_temp_title">Température cutanée</string>
     <string name="oura_sleep_temp_value">%1$s par rapport à votre référence · %2$s</string>
     <string name="oura_sleep_temp_building">Référence en cours : %1$d nuits sur %2$d</string>

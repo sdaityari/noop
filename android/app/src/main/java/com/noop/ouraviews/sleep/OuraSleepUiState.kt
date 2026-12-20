@@ -10,8 +10,9 @@ import com.noop.analytics.oura.SleepStage
  * Everything here is plain data built by [OuraSleepMapper] from repository rows and the on-device
  * scorers in com.noop.analytics.oura. Every score is an ESTIMATE computed on the phone; there is no
  * external ground truth for this ring, so the UI labels it as one (see [SleepScoreUi.isEstimate]).
- * Nightly HRV and respiratory rate are not obtainable from the ring and are never carried here; the
- * screen renders them as permanent "Not available from ring" rows.
+ * Respiratory rate is not obtainable from the ring and is never carried here; the screen renders it as a
+ * permanent "Not available from ring" row. HRV is carried only as the ring's own reported value
+ * ([OuraSleepUiState.hrv], from its 0x5D buckets), never computed from R-R.
  */
 
 /** What the screen is showing as a whole. */
@@ -183,6 +184,11 @@ data class OuraSleepUiState(
     val stagesEstimated: Boolean = false,
     /** The user's own recent-night stage averages, or null when fewer than 3 earlier nights have stages. */
     val stageAverages: StageAveragesUi? = null,
+    /**
+     * The ring-reported HRV for the shown night (or, with no sleep session, the newest night that has any).
+     * Null when the ring sent no 0x5D buckets for it.
+     */
+    val hrv: OuraHrvNight? = null,
 ) {
     companion object {
         /** The state before the first read lands. */

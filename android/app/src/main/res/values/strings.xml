@@ -2998,6 +2998,12 @@
     <string name="oura_sleep_hr_resting">Resting %1$d bpm (est.)</string>
     <string name="oura_sleep_hr_coverage">Coverage %1$d%% of the night</string>
     <string name="oura_sleep_hr_gaps">Gaps mean the ring logged no beats there. Nothing is filled in.</string>
+    <string name="oura_hrv_title">HRV (reported by ring)</string>
+    <string name="oura_hrv_avg">%1$d ms avg</string>
+    <string name="oura_hrv_range">Range %1$d–%2$d ms · avg HR %3$d bpm</string>
+    <string name="oura_hrv_readings">%1$d five-minute readings while asleep</string>
+    <string name="oura_hrv_empty">The ring sent no HRV readings for this night</string>
+    <string name="oura_hrv_footnote">RMSSD as the ring reports it, one value per 5 minutes while it detects sleep. An estimate: not an Oura score, and not comparable with HRV from other devices.</string>
     <string name="oura_sleep_temp_title">Skin temperature</string>
     <string name="oura_sleep_temp_value">%1$s vs your baseline · %2$s</string>
     <string name="oura_sleep_temp_building">Building baseline: %1$d of %2$d nights</string>

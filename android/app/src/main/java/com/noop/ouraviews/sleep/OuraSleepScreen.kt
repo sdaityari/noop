@@ -190,6 +190,7 @@ fun OuraSleepContent(
                         body = stringResource(emptyBody),
                     )
                 }
+                OuraHrvCard(state.hrv, use24Hour)
                 NotFromRingCard()
                 EstimateFooter(state.configVersion)
             }
@@ -215,6 +216,7 @@ private fun ReadyContent(
     state.stages?.let { StagesCard(it, state.stagesEstimated, state.stageAverages) }
     state.hr?.let { OvernightHrCard(it, use24Hour) }
     state.skinTemp?.let { SkinTempChip(it, tempUnit) }
+    OuraHrvCard(state.hrv, use24Hour)
     NotFromRingCard()
     EstimateFooter(state.configVersion)
 }
@@ -784,6 +786,101 @@ private fun OvernightHrCurve(hr: OvernightHrUi) {
 private fun clockText(ts: Long, use24Hour: Boolean): String =
     SimpleDateFormat(ClockFormat.hourMinutePattern(use24Hour), Locale.US).format(Date(ts * 1000L))
 
+// MARK: - Ring-reported HRV
+
+/**
+ * The ring's own HRV: average RMSSD per 5-minute bucket (0x5D), summarised for the night. Labelled as the
+ * ring's report; it is not an Oura score, not computed from R-R, and not an input to Readiness (est.).
+ */
+@Composable
+private fun OuraHrvCard(hrv: OuraHrvNight?, use24Hour: Boolean) {
+    NoopCard {
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+                Overline(stringResource(R.string.oura_hrv_title), modifier = Modifier.weight(1f))
+                if (hrv != null) {
+                    Text(
+                        stringResource(R.string.oura_hrv_avg, hrv.avgRmssdMs),
+                        style = NoopType.headline,
+                        color = Palette.textPrimary,
+                        maxLines = 1,
+                    )
+                }
+            }
+            if (hrv == null) {
+                Text(stringResource(R.string.oura_hrv_empty), style = NoopType.body, color = Palette.textSecondary)
+            } else {
+                OuraHrvCurve(hrv)
+                ClockLabelRow(hrv.startTs, hrv.endTs)
+                Text(
+                    stringResource(R.string.oura_hrv_range, hrv.minRmssdMs, hrv.maxRmssdMs, hrv.avgHrBpm),
+                    style = NoopType.subhead,
+                    color = Palette.textSecondary,
+                )
+                Text(
+                    stringResource(R.string.oura_hrv_readings, hrv.count),
+                    style = NoopType.footnote,
+                    color = Palette.textTertiary,
+                )
+            }
+            Text(stringResource(R.string.oura_hrv_footnote), style = NoopType.footnote, color = Palette.textTertiary)
+        }
+    }
+}
+
+/** RMSSD per bucket, drawn like the overnight HR curve: a gap above two bucket widths is a gap, not a join. */
+@Composable
+private fun OuraHrvCurve(hrv: OuraHrvNight) {
+    val lineColor = Palette.accent
+    val axis = Palette.hairline
+    val span = (hrv.endTs - hrv.startTs).coerceAtLeast(1L).toFloat()
+    val lo = hrv.minRmssdMs.toDouble()
+    val hi = hrv.maxRmssdMs.toDouble()
+    val pad = ((hi - lo) * 0.15).coerceAtLeast(2.0)
+    val yMin = lo - pad
+    val yMax = hi + pad
+    val measurer = rememberTextMeasurer()
+    val labelStyle = TextStyle(fontSize = 10.sp, color = Palette.textTertiary)
+    Canvas(modifier = Modifier.fillMaxWidth().height(Metrics.compactChartHeight)) {
+        val w = size.width
+        val h = size.height
+        fun x(ts: Long) = ((ts - hrv.startTs) / span).coerceIn(0f, 1f) * w
+        fun y(v: Int) = (h - ((v - yMin) / (yMax - yMin)).toFloat() * h)
+        drawLine(axis, Offset(0f, h), Offset(w, h), strokeWidth = 1.dp.toPx())
+        val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        var path: Path? = null
+        var points = 0
+        var prevTs = Long.MIN_VALUE
+        var lastX = 0f
+        var lastY = 0f
+        fun flush() {
+            val p = path
+            if (p != null && points >= 2) drawPath(p, lineColor, style = stroke)
+            else if (p != null) drawCircle(lineColor, radius = 2.dp.toPx(), center = Offset(lastX, lastY))
+            path = null
+            points = 0
+        }
+        for (b in hrv.buckets) {
+            val px = x(b.ts)
+            val py = y(b.rmssdMs)
+            if (path == null || b.ts - prevTs > 2L * OuraHrvMapper.BUCKET_SEC) {
+                flush()
+                path = Path().apply { moveTo(px, py) }
+                points = 1
+            } else {
+                path?.lineTo(px, py)
+                points++
+            }
+            prevTs = b.ts
+            lastX = px
+            lastY = py
+        }
+        flush()
+        drawText(measurer, "${hrv.maxRmssdMs}", Offset(2.dp.toPx(), 0f), labelStyle)
+        drawText(measurer, "${hrv.minRmssdMs}", Offset(2.dp.toPx(), h - 14.dp.toPx()), labelStyle)
+    }
+}
+
 // MARK: - Skin temperature
 
 @Composable
@@ -837,7 +934,6 @@ private fun NotFromRingCard() {
     NoopCard {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
             Overline(stringResource(R.string.oura_sleep_nfr_title))
-            NotFromRingRow(stringResource(R.string.oura_sleep_nfr_hrv), stringResource(R.string.oura_sleep_nfr_hrv_reason))
             NotFromRingRow(stringResource(R.string.oura_sleep_nfr_resp), stringResource(R.string.oura_sleep_nfr_resp_reason))
         }
     }

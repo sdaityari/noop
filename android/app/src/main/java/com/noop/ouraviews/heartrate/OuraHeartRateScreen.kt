@@ -75,7 +75,6 @@ fun OuraHeartRateContent(
         NightCard(state.night, clock)
         state.resting?.let { TrendCard(it, onSelectRange) }
         OuraCard(stringResource(R.string.oura_d_nfr_title)) {
-            OuraNotFromRingRow(stringResource(R.string.oura_d_nfr_hrv), stringResource(R.string.oura_d_nfr_hrv_reason))
             OuraNotFromRingRow(stringResource(R.string.oura_d_nfr_stress), stringResource(R.string.oura_d_nfr_stress_reason))
         }
     }

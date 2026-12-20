@@ -2930,6 +2930,12 @@
     <string name="oura_sleep_hr_resting">A riposo %1$d bpm (stim.)</string>
     <string name="oura_sleep_hr_coverage">Copertura del %1$d%% della notte</string>
     <string name="oura_sleep_hr_gaps">Le lacune indicano che l\'anello non ha registrato battiti. Non viene riempito nulla.</string>
+    <string name="oura_hrv_title">HRV (riportata dall\'anello)</string>
+    <string name="oura_hrv_avg">%1$d ms in media</string>
+    <string name="oura_hrv_range">Intervallo %1$d–%2$d ms · FC media %3$d bpm</string>
+    <string name="oura_hrv_readings">%1$d letture da cinque minuti durante il sonno</string>
+    <string name="oura_hrv_empty">L\'anello non ha inviato letture HRV per questa notte</string>
+    <string name="oura_hrv_footnote">RMSSD come lo riporta l\'anello: un valore ogni 5 minuti mentre rileva il sonno. Una stima: non è un punteggio Oura e non è confrontabile con l\'HRV di altri dispositivi.</string>
     <string name="oura_sleep_temp_title">Temperatura cutanea</string>
     <string name="oura_sleep_temp_value">%1$s rispetto alla tua baseline · %2$s</string>
     <string name="oura_sleep_temp_building">Baseline in costruzione: %1$d notti su %2$d</string>

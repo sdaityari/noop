@@ -8,7 +8,7 @@
 ## Ground rules
 
 - **Every score is an estimate** computed on the device. There is no external ground truth for this ring. Each result carries `isEstimate = true` and `configVersion`; UI copy must label them ("est.") and must never name them after an Oura score.
-- **No fabrication.** The ring gives no HRV, respiratory rate, step totals or exercise HR, so none of these is an input anywhere. Views render them as `OuraScoreState.NOT_FROM_RING`. `OURA_HRV` events are not used.
+- **No fabrication.** The ring gives no respiratory rate, step totals or exercise HR, so none of these is an input anywhere. Views render them as `OuraScoreState.NOT_FROM_RING`. The ring's own 0x5D HRV (avg RMSSD per 5 minutes while it detects sleep, stored as `OURA_HRV` events) is DISPLAY-ONLY: the Sleep screen shows a per-night summary labelled "reported by ring" (`OuraHrvMapper`). It is not an input to any score (Readiness (est.) stays HRV-free), and the ring's banked R-R is still withheld from NOOP's own RMSSD.
 - **Gaps are data.** Missing HR or motion is never interpolated or zero-filled.
 - **Pure and deterministic.** One entry point per scorer takes plain data classes (`OuraScoringModels.kt`) and returns a plain data class. Timestamps are unix seconds.
 - **All weights and thresholds live in `ScoringConfig`.** To retune: edit the number there, bump `VERSION`, run the tests. Scorer logic holds no score constants.

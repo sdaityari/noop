@@ -2954,6 +2954,12 @@
     <string name="oura_sleep_hr_resting">Em repouso %1$d bpm (est.)</string>
     <string name="oura_sleep_hr_coverage">Cobertura de %1$d%% da noite</string>
     <string name="oura_sleep_hr_gaps">Falhas significam que o anel não registou batimentos aí. Nada é preenchido.</string>
+    <string name="oura_hrv_title">VFC (reportada pelo anel)</string>
+    <string name="oura_hrv_avg">%1$d ms em média</string>
+    <string name="oura_hrv_range">Intervalo %1$d–%2$d ms · FC média %3$d bpm</string>
+    <string name="oura_hrv_readings">%1$d leituras de cinco minutos durante o sono</string>
+    <string name="oura_hrv_empty">O anel não enviou leituras de VFC para esta noite</string>
+    <string name="oura_hrv_footnote">RMSSD tal como o anel o reporta: um valor a cada 5 minutos enquanto deteta sono. É uma estimativa: não é uma pontuação Oura e não é comparável com a VFC de outros dispositivos.</string>
     <string name="oura_sleep_temp_title">Temperatura da pele</string>
     <string name="oura_sleep_temp_value">%1$s em relação à tua referência · %2$s</string>
     <string name="oura_sleep_temp_building">A construir referência: %1$d de %2$d noites</string>

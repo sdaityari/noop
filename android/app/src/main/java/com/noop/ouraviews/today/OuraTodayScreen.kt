@@ -400,7 +400,6 @@ internal fun NotFromRingCard() {
     NoopCard {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
             Overline(stringResource(R.string.oura_sleep_nfr_title))
-            NotFromRingRow(stringResource(R.string.oura_sleep_nfr_hrv), stringResource(R.string.oura_sleep_nfr_hrv_reason))
             NotFromRingRow(stringResource(R.string.oura_sleep_nfr_resp), stringResource(R.string.oura_sleep_nfr_resp_reason))
             NotFromRingRow(stringResource(R.string.oura_today_nfr_steps), stringResource(R.string.oura_today_nfr_steps_reason))
         }

@@ -2857,6 +2857,12 @@
     <string name="oura_sleep_hr_resting">В покое %1$d уд/мин (прибл.)</string>
     <string name="oura_sleep_hr_coverage">Покрытие %1$d%% ночи</string>
     <string name="oura_sleep_hr_gaps">Пропуски означают, что кольцо не записало там ударов. Ничего не дорисовывается.</string>
+    <string name="oura_hrv_title">ВСР (данные кольца)</string>
+    <string name="oura_hrv_avg">в среднем %1$d мс</string>
+    <string name="oura_hrv_range">Диапазон %1$d–%2$d мс · средний пульс %3$d уд/мин</string>
+    <string name="oura_hrv_readings">%1$d пятиминутных значений во сне</string>
+    <string name="oura_hrv_empty">Кольцо не передало данные ВСР за эту ночь</string>
+    <string name="oura_hrv_footnote">RMSSD в том виде, в каком его сообщает кольцо: одно значение за 5 минут, пока оно определяет сон. Это оценка: не показатель Oura и не сопоставима с ВСР других устройств.</string>
     <string name="oura_sleep_temp_title">Температура кожи</string>
     <string name="oura_sleep_temp_value">%1$s относительно вашей базовой линии · %2$s</string>
     <string name="oura_sleep_temp_building">Накопление базовой линии: %1$d из %2$d ночей</string>

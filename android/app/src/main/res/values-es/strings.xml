@@ -2962,6 +2962,12 @@
     <string name="oura_sleep_hr_resting">En reposo %1$d lpm (est.)</string>
     <string name="oura_sleep_hr_coverage">Cobertura del %1$d%% de la noche</string>
     <string name="oura_sleep_hr_gaps">Los huecos significan que el anillo no registró latidos ahí. No se rellena nada.</string>
+    <string name="oura_hrv_title">HRV (informada por el anillo)</string>
+    <string name="oura_hrv_avg">%1$d ms de media</string>
+    <string name="oura_hrv_range">Rango %1$d–%2$d ms · FC media %3$d lpm</string>
+    <string name="oura_hrv_readings">%1$d lecturas de cinco minutos durante el sueño</string>
+    <string name="oura_hrv_empty">El anillo no envió lecturas de HRV para esta noche</string>
+    <string name="oura_hrv_footnote">RMSSD tal como lo informa el anillo: un valor cada 5 minutos mientras detecta sueño. Es una estimación: no es una puntuación de Oura y no es comparable con la HRV de otros dispositivos.</string>
     <string name="oura_sleep_temp_title">Temperatura de la piel</string>
     <string name="oura_sleep_temp_value">%1$s respecto a tu referencia · %2$s</string>
     <string name="oura_sleep_temp_building">Creando referencia: %1$d de %2$d noches</string>

@@ -2978,6 +2978,12 @@
     <string name="oura_sleep_hr_resting">W spoczynku %1$d uderzeń/min (szac.)</string>
     <string name="oura_sleep_hr_coverage">Pokrycie %1$d%% nocy</string>
     <string name="oura_sleep_hr_gaps">Luki oznaczają, że pierścień nie zapisał tam uderzeń. Nic nie jest uzupełniane.</string>
+    <string name="oura_hrv_title">HRV (zgłaszane przez pierścień)</string>
+    <string name="oura_hrv_avg">śr. %1$d ms</string>
+    <string name="oura_hrv_range">Zakres %1$d–%2$d ms · śr. tętno %3$d bpm</string>
+    <string name="oura_hrv_readings">%1$d pięciominutowych odczytów podczas snu</string>
+    <string name="oura_hrv_empty">Pierścień nie przesłał odczytów HRV dla tej nocy</string>
+    <string name="oura_hrv_footnote">RMSSD zgłaszane przez pierścień: jedna wartość co 5 minut, gdy wykrywa sen. To szacunek: nie jest wynikiem Oura i nie można go porównywać z HRV z innych urządzeń.</string>
     <string name="oura_sleep_temp_title">Temperatura skóry</string>
     <string name="oura_sleep_temp_value">%1$s względem Twojej wartości odniesienia · %2$s</string>
     <string name="oura_sleep_temp_building">Budowanie wartości odniesienia: %1$d z %2$d nocy</string>
