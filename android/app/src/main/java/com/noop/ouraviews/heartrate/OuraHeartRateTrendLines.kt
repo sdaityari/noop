@@ -8,27 +8,33 @@ import com.noop.ouraviews.common.TrendLine
 /*
  * OuraHeartRateTrendLines.kt — pure shaping of the horizontal average lines drawn over the heart-rate charts.
  *
- * Day view: one line per sustained active stretch (motion, or elevated HR when the ring banked no motion),
+ * Day view: one line per pocket of probable activity (HR level shifts, boosted by ring motion when banked),
  * one line for the longest sleep, and a dashed resting-HR reference. Not every reading belongs to a line.
  * 7/30/90-day view: averages of the nightly resting HR per week / month block.
  * Every value is a mean of stored readings; nothing is interpolated.
  */
 object OuraHeartRateTrendLines {
 
-    /** A 5-minute bucket with at least this many seconds of ring motion counts as active. */
+    /** A 5-minute bucket with at least this many seconds of ring motion counts as moving. */
     const val ACTIVE_MOTION_SEC = 60
-
-    /** With no motion rows at all, a bucket this far above resting HR counts as active. */
-    const val ACTIVE_HR_ABOVE_RESTING = 25.0
 
     /** Fewer HR buckets than this in a stretch is too thin to average. */
     const val MIN_BUCKETS = 3
 
-    /** Gaps of up to this many non-active buckets (10 min) are bridged inside one active stretch. */
-    const val BRIDGE_BUCKETS = 2
+    /** Awake time is cut where the HR level shifts by at least this many bpm between neighbouring stretches. */
+    const val SPLIT_BPM = 9.0
+
+    /** A pocket is active when its mean sits this far above the awake 40th percentile ... */
+    const val ACTIVE_ABOVE_BASE = 10.0
+
+    /** ... or this far when most of its buckets also carry ring motion. */
+    const val ACTIVE_ABOVE_BASE_WITH_MOTION = 4.0
+
+    /** Share of a pocket's buckets that must carry motion for the lower bar to apply. */
+    const val MOTION_SHARE = 0.5
 
     /** At most this many activity lines, longest first, so a busy day stays readable. */
-    const val MAX_ACTIVITY_LINES = 6
+    const val MAX_ACTIVITY_LINES = 8
 
     fun forDay(
         points: List<SeriesPoint>,
@@ -52,8 +58,7 @@ object OuraHeartRateTrendLines {
 
         // Activity: sustained runs outside sleep.
         val awake = withValue.filter { p -> sleepRanges.none { p.x >= it.first && p.x <= it.last } }
-        val active = activeBuckets(awake, bucketSec, motion, restingBpm, dayStart, dayEnd)
-        out += activityRuns(awake, active, bucketSec)
+        out += activityPockets(awake, bucketSec, motion, dayStart, dayEnd)
 
         // Resting HR: full-width dashed reference.
         if (restingBpm != null) {
@@ -62,49 +67,64 @@ object OuraHeartRateTrendLines {
         return out
     }
 
-    /** x (bucket start) of every awake bucket that counts as active. */
-    private fun activeBuckets(
+    /**
+     * Pockets of probable activity outside sleep. Awake buckets are cut into contiguous runs, each run is split
+     * wherever the HR level shifts ([SPLIT_BPM], binary segmentation), and a stretch is kept when its mean is well
+     * above the day's awake baseline, or moderately above it with the ring reporting motion. Stretches that fail
+     * are left without a line, so coverage is partial on purpose.
+     */
+    private fun activityPockets(
         awake: List<SeriesPoint>,
         bucketSec: Long,
         motion: List<MotionWindow>,
-        restingBpm: Int?,
         dayStart: Long,
         dayEnd: Long,
-    ): Set<Long> {
-        val inDay = motion.filter { it.ts >= dayStart && it.ts < dayEnd }
-        if (inDay.isNotEmpty()) {
-            val perBucket = inDay.groupBy { dayStart + ((it.ts - dayStart) / bucketSec) * bucketSec }
-                .mapValues { (_, w) -> w.sumOf { it.motionSeconds } }
-            return awake.map { it.x }.filter { (perBucket[it] ?: 0) >= ACTIVE_MOTION_SEC }.toSet()
+    ): List<TrendLine> {
+        if (awake.size < MIN_BUCKETS) return emptyList()
+        val base = awake.mapNotNull { it.y }.sorted().let { it[(it.size * 2) / 5] }
+        val moving: Set<Long> = motion.filter { it.ts >= dayStart && it.ts < dayEnd }
+            .groupBy { dayStart + ((it.ts - dayStart) / bucketSec) * bucketSec }
+            .filterValues { w -> w.sumOf { it.motionSeconds } >= ACTIVE_MOTION_SEC }
+            .keys
+        val runs = ArrayList<MutableList<SeriesPoint>>()
+        for (p in awake) {
+            val last = runs.lastOrNull()?.last()
+            if (last == null || p.x - last.x > 2 * bucketSec) runs.add(ArrayList())
+            runs.last().add(p)
         }
-        // No motion banked: fall back to HR well above resting (or above the day's lower quartile).
-        val base = restingBpm?.toDouble() ?: awake.mapNotNull { it.y }.sorted().let { v ->
-            if (v.isEmpty()) return emptySet() else v[v.size / 4]
+        val out = ArrayList<TrendLine>()
+        for (run in runs) {
+            for (seg in splitByLevel(run.map { it.y!! }, 0, run.size)) {
+                if (seg.last - seg.first + 1 < MIN_BUCKETS) continue
+                val pts = run.subList(seg.first, seg.last + 1)
+                val mean = pts.mean()
+                val share = pts.count { it.x in moving }.toDouble() / pts.size
+                val active = mean >= base + ACTIVE_ABOVE_BASE ||
+                    (share >= MOTION_SHARE && mean >= base + ACTIVE_ABOVE_BASE_WITH_MOTION)
+                if (active) out += TrendLine(pts.first().x, pts.last().x + bucketSec, mean, TrendKind.ACTIVITY)
+            }
         }
-        return awake.filter { (it.y ?: 0.0) >= base + ACTIVE_HR_ABOVE_RESTING }.map { it.x }.toSet()
+        return out.sortedByDescending { it.endX - it.startX }.take(MAX_ACTIVITY_LINES).sortedBy { it.startX }
     }
 
-    private fun activityRuns(awake: List<SeriesPoint>, active: Set<Long>, bucketSec: Long): List<TrendLine> {
-        if (active.isEmpty()) return emptyList()
-        val runs = ArrayList<MutableList<SeriesPoint>>()
-        var current: MutableList<SeriesPoint>? = null
-        var lastActiveX = Long.MIN_VALUE
-        for (p in awake) {
-            if (p.x !in active) continue
-            val gapBuckets = if (current == null) Long.MAX_VALUE else (p.x - lastActiveX) / bucketSec - 1
-            if (current == null || gapBuckets > BRIDGE_BUCKETS) {
-                current = ArrayList()
-                runs.add(current)
-            }
-            current.add(p)
-            lastActiveX = p.x
+    /** Inclusive index ranges of [v] with roughly constant level, cut greedily at the largest mean shift. */
+    internal fun splitByLevel(v: List<Double>, from: Int, to: Int): List<IntRange> {
+        val n = to - from
+        if (n < 2 * MIN_BUCKETS) return listOf(from until to)
+        var bestK = -1
+        var bestScore = 0.0
+        var sumL = 0.0
+        val total = (from until to).sumOf { v[it] }
+        for (k in from + 1 until to) {
+            sumL += v[k - 1]
+            val nl = k - from
+            val nr = to - k
+            if (nl < MIN_BUCKETS || nr < MIN_BUCKETS) continue
+            val diff = kotlin.math.abs(sumL / nl - (total - sumL) / nr)
+            if (diff > bestScore) { bestScore = diff; bestK = k }
         }
-        return runs
-            .filter { it.size >= MIN_BUCKETS }
-            .sortedByDescending { it.last().x - it.first().x }
-            .take(MAX_ACTIVITY_LINES)
-            .sortedBy { it.first().x }
-            .map { TrendLine(it.first().x, it.last().x + bucketSec, it.mean(), TrendKind.ACTIVITY) }
+        if (bestK < 0 || bestScore < SPLIT_BPM) return listOf(from until to)
+        return splitByLevel(v, from, bestK) + splitByLevel(v, bestK, to)
     }
 
     /**

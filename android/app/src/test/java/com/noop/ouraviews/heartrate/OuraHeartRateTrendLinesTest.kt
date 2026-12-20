@@ -26,32 +26,43 @@ class OuraHeartRateTrendLinesTest {
     }
 
     @Test
-    fun motionStretchBecomesOneActivityLineAndBridgesShortGaps() {
-        val points = (0 until 10).map { bucket(it, if (it in 2..7) 100.0 else 70.0) }
-        // Buckets 2,3,5,6,7 have motion; bucket 4 is a one-bucket gap that gets bridged.
-        val motion = listOf(2, 3, 5, 6, 7).map { MotionWindow(start + it * step, 120) }
-        val lines = OuraHeartRateTrendLines.forDay(points, step, emptyList(), motion, null, start, end)
-        val a = lines.filter { it.kind == TrendKind.ACTIVITY }
-        assertEquals(1, a.size)
-        assertEquals(start + 2 * step, a[0].startX)
-        assertEquals(start + 8 * step, a[0].endX)
-        assertEquals(100.0, a[0].y, 1e-9)
+    fun anActiveDayYieldsSeveralPocketsNotOneLine() {
+        // 70 calm, 105 active, 72 calm, 95 active, 68 calm (each 6 buckets).
+        val levels = listOf(70.0, 105.0, 72.0, 95.0, 68.0)
+        val points = levels.flatMapIndexed { li, v -> (0 until 6).map { bucket(li * 6 + it, v + (it % 2)) } }
+        val a = OuraHeartRateTrendLines.forDay(points, step, emptyList(), emptyList(), 55, start, end)
+            .filter { it.kind == TrendKind.ACTIVITY }
+        assertEquals(2, a.size)
+        assertEquals(105.5, a[0].y, 0.01)
+        assertEquals(95.5, a[1].y, 0.01)
+        assertEquals(start + 6 * step, a[0].startX)
+        assertEquals(start + 12 * step, a[0].endX)
     }
 
     @Test
-    fun aShortBurstIsNotALine() {
-        val points = (0 until 6).map { bucket(it, 110.0) }
-        val motion = listOf(1, 2).map { MotionWindow(start + it * step, 120) }
-        val lines = OuraHeartRateTrendLines.forDay(points, step, emptyList(), motion, null, start, end)
+    fun motionLowersTheBarForAModerateRise() {
+        val points = (0 until 12).map { bucket(it, if (it < 6) 70.0 else 79.0) }
+        val withoutMotion = OuraHeartRateTrendLines.forDay(points, step, emptyList(), emptyList(), 55, start, end)
+        assertTrue(withoutMotion.none { it.kind == TrendKind.ACTIVITY })
+        val motion = (6 until 12).map { MotionWindow(start + it * step, 120) }
+        val withMotion = OuraHeartRateTrendLines.forDay(points, step, emptyList(), motion, 55, start, end)
+            .filter { it.kind == TrendKind.ACTIVITY }
+        assertEquals(1, withMotion.size)
+        assertEquals(79.0, withMotion[0].y, 1e-9)
+    }
+
+    @Test
+    fun tooFewBucketsIsNotALine() {
+        val points = (0 until 2).map { bucket(it, 120.0) }
+        val lines = OuraHeartRateTrendLines.forDay(points, step, emptyList(), emptyList(), 55, start, end)
         assertTrue(lines.none { it.kind == TrendKind.ACTIVITY })
     }
 
     @Test
-    fun withoutMotionElevatedHrAboveRestingCountsAsActive() {
-        val points = (0 until 8).map { bucket(it, if (it in 2..5) 110.0 else 60.0) }
+    fun aFlatDayHasNoActivityLines() {
+        val points = (0 until 30).map { bucket(it, 72.0 + it % 3) }
         val lines = OuraHeartRateTrendLines.forDay(points, step, emptyList(), emptyList(), 55, start, end)
-        val a = lines.single { it.kind == TrendKind.ACTIVITY }
-        assertEquals(110.0, a.y, 1e-9)
+        assertTrue(lines.none { it.kind == TrendKind.ACTIVITY })
     }
 
     @Test
