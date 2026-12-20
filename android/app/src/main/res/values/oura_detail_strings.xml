@@ -58,6 +58,11 @@
     <string name="oura_d_hr_at">%1$d bpm at %2$s</string>
     <string name="oura_d_hr_min">Minimum</string>
     <string name="oura_d_hr_avg">Average</string>
+    <string name="oura_d_hr_tl_activity">Active avg</string>
+    <string name="oura_d_hr_tl_sleep">Sleep avg</string>
+    <string name="oura_d_hr_tl_resting">Resting</string>
+    <string name="oura_d_hr_tl_average">Average</string>
+    <string name="oura_d_hr_trend_avg">Average resting HR</string>
     <string name="oura_d_hr_max">Maximum</string>
     <string name="oura_d_hr_coverage">Coverage %1$d%%. Shaded areas are sleep. Pinch with two fingers to zoom and pan.</string>
     <string name="oura_d_hr_quality">The ring\'s heart rate is quality-filtered and can have gaps. Gaps are drawn as gaps; nothing is filled in.</string>

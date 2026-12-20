@@ -10,7 +10,11 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
@@ -21,20 +25,28 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.noop.R
 import com.noop.ui.Metrics
 import com.noop.ui.NoopType
@@ -72,7 +84,11 @@ fun OuraSeriesChart(
     val currentWindow by rememberUpdatedState(window)
     val span = (window.last - window.first).coerceAtLeast(1L)
     val visible = model.points.filter { it.x in window.first..window.last }
-    val yRange = OuraSeries.yBounds(visible.mapNotNull { it.y }, model.includeZero || model.style == SeriesStyle.BARS)
+    val trendInWindow = model.trendLines.filter { it.endX >= window.first && it.startX <= window.last }
+    val yRange = OuraSeries.yBounds(
+        visible.mapNotNull { it.y } + trendInWindow.map { it.y },
+        model.includeZero || model.style == SeriesStyle.BARS,
+    )
     val bars = model.style == SeriesStyle.BARS
 
     fun xAt(px: Float, width: Float): Long =
@@ -124,6 +140,15 @@ fun OuraSeriesChart(
     val shade = Palette.surfaceInset
     val flag = Palette.textSecondary
     val marker = Palette.textPrimary
+    val textMeasurer = rememberTextMeasurer()
+    val trendLabelStyle = NoopType.footnote.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+    val trendPill = Palette.surfaceRaised.copy(alpha = 0.92f)
+    val trendColors = mapOf(
+        TrendKind.ACTIVITY to Palette.strain066,
+        TrendKind.SLEEP to Palette.restColor,
+        TrendKind.RESTING to Palette.textSecondary,
+        TrendKind.AVERAGE to Palette.accent,
+    )
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Metrics.space4)) {
         if (readout != null) {
@@ -190,11 +215,69 @@ fun OuraSeriesChart(
                     }
                 }
             }
+            // Apple-Health-style averages: a rounded horizontal bar over just its stretch (dashed and full-width
+            // for the resting reference), capped with dots and tagged with a small value pill.
+            trendInWindow.forEach { t ->
+                val tint = trendColors.getValue(t.kind)
+                val y = py(t.y)
+                val x0 = px(t.startX).coerceIn(0f, w)
+                val x1 = px(t.endX).coerceIn(0f, w)
+                if (x1 - x0 < 2f) return@forEach
+                if (t.dashed) {
+                    drawLine(
+                        tint.copy(alpha = 0.85f), Offset(x0, y), Offset(x1, y), strokeWidth = 2f,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f)),
+                    )
+                } else {
+                    drawLine(tint.copy(alpha = 0.9f), Offset(x0, y), Offset(x1, y), strokeWidth = 7f, cap = StrokeCap.Round)
+                    drawCircle(shade, radius = 2.2f, center = Offset(x0, y))
+                    drawCircle(shade, radius = 2.2f, center = Offset(x1, y))
+                }
+                val text = valueLabel?.invoke(t.y) ?: Math.round(t.y).toString()
+                val layout = textMeasurer.measure(text, trendLabelStyle)
+                val padX = 8f
+                val padY = 3f
+                val pillW = layout.size.width + 2 * padX
+                val pillH = layout.size.height + 2 * padY
+                val fits = (x1 - x0) >= pillW || t.dashed
+                if (!fits) return@forEach
+                val cx = if (t.dashed) x1 - pillW / 2f - 4f else (x0 + x1) / 2f
+                val left = (cx - pillW / 2f).coerceIn(0f, w - pillW)
+                val above = y - pillH - 6f
+                val top = if (above >= 0f) above else y + 6f
+                drawRoundRect(trendPill, Offset(left, top), Size(pillW, pillH), CornerRadius(pillH / 2f))
+                drawText(layout, color = tint, topLeft = Offset(left + padX, top + padY))
+            }
             val markerPoint = model.markerX?.let { m -> model.points.firstOrNull { it.x == m } }
             markerPoint?.y?.let { drawCircle(marker, radius = 7f, center = Offset(px(markerPoint.x), py(it))) }
             selected?.let {
                 val x = px(it.x) + if (bars) (w / span) / 2f else 0f
                 drawLine(strong, Offset(x, 0f), Offset(x, h), strokeWidth = 1.5f)
+            }
+        }
+        val legendKinds = model.trendLines.map { it.kind }.filter { it != TrendKind.AVERAGE }.distinct()
+        if (legendKinds.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Metrics.space12),
+            ) {
+                legendKinds.forEach { kind ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space4)) {
+                        Box(Modifier.size(8.dp).background(trendColors.getValue(kind), CircleShape))
+                        Text(
+                            stringResource(
+                                when (kind) {
+                                    TrendKind.ACTIVITY -> R.string.oura_d_hr_tl_activity
+                                    TrendKind.SLEEP -> R.string.oura_d_hr_tl_sleep
+                                    TrendKind.RESTING -> R.string.oura_d_hr_tl_resting
+                                    TrendKind.AVERAGE -> R.string.oura_d_hr_tl_average
+                                },
+                            ),
+                            style = NoopType.footnote,
+                            color = Palette.textSecondary,
+                        )
+                    }
+                }
             }
         }
         if (valueLabel != null && yRange != null) {

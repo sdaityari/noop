@@ -46,6 +46,8 @@ data class RestingTrendUi(
     val chart: SeriesChartModel,
     val dayLabels: List<String>,
     val nightsWithValue: Int,
+    /** Mean of the nights that have a resting HR in [range]; null when there are none. */
+    val averageBpm: Int? = null,
 )
 
 @Immutable

@@ -47,6 +47,7 @@ class OuraHeartRateViewModel(app: Application) : OuraDayViewModel(app) {
                 day = day,
                 nav = days.nav(day),
                 dayHr = reader.hr(day.startTs, day.endTs - 1),
+                motion = reader.motion(day.startTs, day.endTs - 1),
                 sleepRanges = nights
                     .filter { it.effectiveStartTs < day.endTs && it.endTs > day.startTs - OuraDays.SEC_PER_DAY }
                     .map { TsRange(it.effectiveStartTs, it.endTs) },

@@ -16,6 +16,23 @@ data class SeriesPoint(val x: Long, val y: Double?)
 /** How the shared chart draws its points. */
 enum class SeriesStyle { LINE, BARS }
 
+/** What a [TrendLine] summarises; decides its colour, dash and legend entry. */
+enum class TrendKind { ACTIVITY, SLEEP, RESTING, AVERAGE }
+
+/**
+ * A horizontal average over one part of the chart (Apple-Health-style trend line): [y] is the mean of the
+ * readings between [startX] and [endX] inclusive. Computed from stored readings only, never interpolated.
+ * [dashed] lines are drawn full-width reference lines (e.g. resting HR); solid ones span just their stretch.
+ */
+@Immutable
+data class TrendLine(
+    val startX: Long,
+    val endX: Long,
+    val y: Double,
+    val kind: TrendKind,
+    val dashed: Boolean = false,
+)
+
 /**
  * Everything the shared chart draws. For [SeriesStyle.BARS] the point at `x` occupies `[x, x + 1)`, so
  * [xEnd] is one past the last slot; for lines [xEnd] is the last position.
@@ -31,6 +48,7 @@ data class SeriesChartModel(
     val markerX: Long? = null,
     val includeZero: Boolean = false,
     val flagAbsAbove: Double? = null,
+    val trendLines: List<TrendLine> = emptyList(),
 ) {
     val hasValues: Boolean get() = points.any { it.y != null }
 }

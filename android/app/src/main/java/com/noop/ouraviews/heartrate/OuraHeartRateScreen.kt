@@ -185,6 +185,7 @@ private fun TrendCard(trend: RestingTrendUi, onSelectRange: (RestingRange) -> Un
                 valueLabel = bpmText,
                 xLabel = label,
             )
+            trend.averageBpm?.let { OuraValueRow(stringResource(R.string.oura_d_hr_trend_avg), bpmText(it.toDouble())) }
             OuraCaption(stringResource(R.string.oura_d_nights_of, trend.nightsWithValue, trend.range.days))
         }
         OuraCaption(stringResource(R.string.oura_d_hr_resting_note))
