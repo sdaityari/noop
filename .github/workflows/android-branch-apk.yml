@@ -5,7 +5,7 @@ name: Branch APK (fork)
 
 on:
   push:
-    branches: [feat/hr-trendlines]
+    branches: [feat/hr-trendlines, feat/ring-hrv]
     paths:
       - 'android/**'
       - '.github/workflows/android-branch-apk.yml'
@@ -39,11 +39,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="apk-hr-trendlines"
+          NAME="${GITHUB_REF_NAME#feat/}"
+          TAG="apk-${NAME}"
           SHA="${GITHUB_SHA:0:7}"
-          cp app/build/outputs/apk/full/debug/*.apk "NOOP-hr-trendlines-${SHA}.apk"
+          APK="NOOP-${NAME}.apk"
+          cp app/build/outputs/apk/full/debug/*.apk "$APK"
           gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes 2>/dev/null || true
-          gh release create "$TAG" "NOOP-hr-trendlines-${SHA}.apk" \
+          gh release create "$TAG" "$APK" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "HR trendlines build ${SHA}" \
+            --title "${NAME} build ${SHA}" \
             --notes "Debug APK from ${GITHUB_REF_NAME} @ ${SHA}. Signed with the fork debug key."
