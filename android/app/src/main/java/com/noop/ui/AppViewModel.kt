@@ -866,6 +866,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /**
+     * Ring only: nightly average of the ring's own 0x5D HRV buckets, keyed by wake day. Display only (the Health
+     * tab's HRV tile and the stress estimate); never a score input. Empty for any other strap.
+     */
+    val ringHrvByDay: StateFlow<Map<String, Double>> =
+        combine(recentDays, activeIsOura) { days, isOura -> days to isOura }
+            .map { (_, isOura) ->
+                if (!isOura) emptyMap() else RingHealthData.hrvByDay(repository, deviceId, System.currentTimeMillis() / 1000L)
+            }.flowOn(Dispatchers.IO)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** Ring only: the experimental stress estimate (HRV + calm daytime heart rate + last night's sleep), or null. */
+    val ringStress: StateFlow<com.noop.analytics.oura.RingStress.Result?> =
+        combine(recentDays, ringHrvByDay, activeIsOura) { days, hrv, isOura -> Triple(days, hrv, isOura) }
+            .map { (days, hrv, isOura) ->
+                if (!isOura || hrv.isEmpty()) null
+                else RingHealthData.stress(repository, deviceId, System.currentTimeMillis() / 1000L, days, hrv)
+            }.flowOn(Dispatchers.IO)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
      * #386 self-heal: a "kick" the app-resume hook sends to wake the 15-min analyze loop early, so an
      * OEM-killed overnight re-score tick catches up the moment the user opens NOOP instead of showing a
      * stale Today card until the next sync/tick. The loop re-runs its EXISTING fingerprint-gated

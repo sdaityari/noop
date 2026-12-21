@@ -2932,6 +2932,17 @@
     <string name="oura_sleep_hr_resting">静息 %1$d 次/分（估算）</string>
     <string name="oura_sleep_hr_coverage">覆盖整晚的 %1$d%%</string>
     <string name="oura_sleep_hr_gaps">空白表示戒指在此处没有记录到心跳，不会做任何填补。</string>
+    <string name="oura_stress_title">压力（估算）</string>
+    <string name="oura_stress_overline">戒指</string>
+    <string name="oura_stress_none">戒指数据暂时不足。需要以下任意两项：昨晚 HRV 与近期夜晚的对比、平静状态下的日间心率、昨晚的睡眠。</string>
+    <string name="oura_stress_level_relaxed">放松</string>
+    <string name="oura_stress_level_steady">平稳</string>
+    <string name="oura_stress_level_elevated">偏高</string>
+    <string name="oura_stress_level_high">很高</string>
+    <string name="oura_stress_comp_hrv">HRV</string>
+    <string name="oura_stress_comp_hr">日间心率</string>
+    <string name="oura_stress_comp_sleep">睡眠</string>
+    <string name="oura_stress_disclaimer">根据你自己戒指数据（HRV、平静时的日间心率、睡眠）得出的估算，不是测量结果，也不是医疗建议。未经任何参照验证。</string>
     <string name="oura_hrv_title">心率变异性（戒指报告）</string>
     <string name="oura_hrv_avg">平均 %1$d 毫秒</string>
     <string name="oura_hrv_range">范围 %1$d–%2$d 毫秒 · 平均心率 %3$d 次/分</string>

@@ -2978,6 +2978,17 @@
     <string name="oura_sleep_hr_resting">W spoczynku %1$d uderzeń/min (szac.)</string>
     <string name="oura_sleep_hr_coverage">Pokrycie %1$d%% nocy</string>
     <string name="oura_sleep_hr_gaps">Luki oznaczają, że pierścień nie zapisał tam uderzeń. Nic nie jest uzupełniane.</string>
+    <string name="oura_stress_title">Stres (szacunek)</string>
+    <string name="oura_stress_overline">Pierścień</string>
+    <string name="oura_stress_none">Za mało danych z pierścienia. Potrzebne są dwa z: HRV z ostatniej nocy na tle ostatnich nocy, spokojne tętno w ciągu dnia i sen z ostatniej nocy.</string>
+    <string name="oura_stress_level_relaxed">Rozluźnienie</string>
+    <string name="oura_stress_level_steady">Stabilnie</string>
+    <string name="oura_stress_level_elevated">Podwyższony</string>
+    <string name="oura_stress_level_high">Wysoki</string>
+    <string name="oura_stress_comp_hrv">HRV</string>
+    <string name="oura_stress_comp_hr">Tętno w ciągu dnia</string>
+    <string name="oura_stress_comp_sleep">Sen</string>
+    <string name="oura_stress_disclaimer">Szacunek z danych Twojego pierścienia (HRV, spokojne tętno w ciągu dnia, sen), nie pomiar ani porada medyczna. Nie został zwalidowany względem żadnego wzorca.</string>
     <string name="oura_hrv_title">HRV (zgłaszane przez pierścień)</string>
     <string name="oura_hrv_avg">śr. %1$d ms</string>
     <string name="oura_hrv_range">Zakres %1$d–%2$d ms · śr. tętno %3$d bpm</string>

@@ -155,6 +155,7 @@ fun HealthScreen(
     val hrvOverCountByDay by vm.hrvOverCountByDay.collectAsStateWithLifecycle()   // #1118
     // Fork: a ring is the active device -> ring wording, ring vital tiles, no strap sync card.
     val activeIsOura by vm.activeIsOura.collectAsStateWithLifecycle()
+    val ringHrvByDay by vm.ringHrvByDay.collectAsStateWithLifecycle()
     val hasLiveHr by remember { derivedStateOf { displayHr(bpm, live) != null } }
 
     // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles into
@@ -206,7 +207,7 @@ fun HealthScreen(
                         spo2CandidateByDay,
                         NoopPrefs.spo2CandidateDisplay(LocalContext.current),
                         hrvOverCountByDay = hrvOverCountByDay,   // #1118
-                    ).let { if (activeIsOura) RingHealthVitals.forRing(it) else it },
+                    ).let { if (activeIsOura) RingHealthVitals.forRing(it, ringHrvByDay) else it },
                     onVitalClick = { key ->
                         // A "Not from ring" tile has no detail page to open.
                         if (!(activeIsOura && RingHealthVitals.isNotFromRing(key))) onVitalClick(key)
@@ -214,6 +215,10 @@ fun HealthScreen(
                     captionMode = VitalCaptionMode.AS_OF,
                     footerText = if (activeIsOura) RING_VITALS_FOOTER else null,
                 )
+            }
+            if (activeIsOura) {
+                item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
+                item { RingStressSection(vm = vm) }
             }
             // FITNESS AGE — the weekly Saturday number from the engine (resting HR + activity vs your
             // age), with an honest readiness checklist behind a tap. Authoritative value comes from the
@@ -878,6 +883,49 @@ private fun FitnessAgeSection(vm: AppViewModel, days: List<DailyMetric>, profile
     }
 }
 
+/** Ring-only stress estimate from calm daytime heart rate, last night's sleep and the ring's HRV
+ *  ([com.noop.analytics.oura.RingStress]). An unvalidated heuristic, always labelled an estimate. */
+@Composable
+private fun RingStressSection(vm: AppViewModel) {
+    val stress by vm.ringStress.collectAsStateWithLifecycle()
+    val r = stress
+    Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
+        SectionHeader(uiString(R.string.oura_stress_title), overline = uiString(R.string.oura_stress_overline))
+        NoopCard {
+            if (r == null) {
+                Text(uiString(R.string.oura_stress_none), style = NoopType.footnote, color = Palette.textSecondary)
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(r.score.toString(), style = NoopType.number(34f), color = Palette.textPrimary)
+                        Text(
+                            uiString(when (r.level) {
+                                com.noop.analytics.oura.RingStress.Level.RELAXED -> R.string.oura_stress_level_relaxed
+                                com.noop.analytics.oura.RingStress.Level.STEADY -> R.string.oura_stress_level_steady
+                                com.noop.analytics.oura.RingStress.Level.ELEVATED -> R.string.oura_stress_level_elevated
+                                com.noop.analytics.oura.RingStress.Level.HIGH -> R.string.oura_stress_level_high
+                            }),
+                            style = NoopType.body, color = Palette.textSecondary,
+                        )
+                    }
+                    r.components.forEach { c ->
+                        val label = uiString(when (c.key) {
+                            com.noop.analytics.oura.RingStress.Key.HRV -> R.string.oura_stress_comp_hrv
+                            com.noop.analytics.oura.RingStress.Key.HEART_RATE -> R.string.oura_stress_comp_hr
+                            com.noop.analytics.oura.RingStress.Key.SLEEP -> R.string.oura_stress_comp_sleep
+                        })
+                        Column {
+                            Text("$label · ${c.stress}", style = NoopType.body, color = Palette.textPrimary)
+                            Text(c.detail, style = NoopType.footnote, color = Palette.textTertiary)
+                        }
+                    }
+                    Text(uiString(R.string.oura_stress_disclaimer), style = NoopType.footnote, color = Palette.textTertiary)
+                }
+            }
+        }
+    }
+}
+
 /** Vitality / Body Age: a weekly 0–100 wellness score + Body Age in years, computed by
  *  IntelligenceEngine from the mortality-hazard model and read from metricSeries. A wellness trend
  *  from your habits — NOT a clinical biological age. Recomputes the live best/worst factor for the why. */
@@ -1366,6 +1414,7 @@ private fun yearWord(years: Int): String = if (kotlin.math.abs(years) == 1) "yea
 @Composable
 fun VitalSignsScreen(vm: AppViewModel, onVitalClick: (String) -> Unit = {}) {
     val activeIsOura by vm.activeIsOura.collectAsStateWithLifecycle()
+    val ringHrvByDay by vm.ringHrvByDay.collectAsStateWithLifecycle()
     val days by vm.recentDays.collectAsStateWithLifecycle()
     val spo2CandidateByDay by vm.spo2CandidateByDay.collectAsStateWithLifecycle()
     val hrvOverCountByDay by vm.hrvOverCountByDay.collectAsStateWithLifecycle()   // #1118
@@ -1379,11 +1428,11 @@ fun VitalSignsScreen(vm: AppViewModel, onVitalClick: (String) -> Unit = {}) {
     val spo2CandidateDisplay = NoopPrefs.spo2CandidateDisplay(LocalContext.current)
     val skinTempPreferred = UnitPrefs.skinTempPreferred(LocalContext.current)   // #1846, same rule
     val vitals = remember(selectedMetric, days, tempUnit, spo2CandidateByDay, spo2CandidateDisplay,
-                          hrvOverCountByDay, skinTempPreferred, activeIsOura) {
+                          hrvOverCountByDay, skinTempPreferred, activeIsOura, ringHrvByDay, selectedDayKey) {
         selectedMetric?.let {
             vitalsFor(it, days, tempUnit, spo2CandidateByDay, spo2CandidateDisplay, hrvOverCountByDay,
                       skinTempPreferred)   // #1846
-        }.orEmpty().let { list -> if (activeIsOura) RingHealthVitals.forRing(list) else list }
+        }.orEmpty().let { list -> if (activeIsOura) RingHealthVitals.forRing(list, ringHrvByDay, selectedDayKey) else list }
     }
 
     ScreenScaffold(

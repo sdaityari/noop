@@ -2930,6 +2930,17 @@
     <string name="oura_sleep_hr_resting">A riposo %1$d bpm (stim.)</string>
     <string name="oura_sleep_hr_coverage">Copertura del %1$d%% della notte</string>
     <string name="oura_sleep_hr_gaps">Le lacune indicano che l\'anello non ha registrato battiti. Non viene riempito nulla.</string>
+    <string name="oura_stress_title">Stress (stima)</string>
+    <string name="oura_stress_overline">Anello</string>
+    <string name="oura_stress_none">Dati dell\'anello ancora insufficienti. Servono due tra: HRV dell\'ultima notte rispetto alle notti recenti, frequenza cardiaca diurna a riposo e sonno dell\'ultima notte.</string>
+    <string name="oura_stress_level_relaxed">Rilassato</string>
+    <string name="oura_stress_level_steady">Stabile</string>
+    <string name="oura_stress_level_elevated">Elevato</string>
+    <string name="oura_stress_level_high">Alto</string>
+    <string name="oura_stress_comp_hrv">HRV</string>
+    <string name="oura_stress_comp_hr">Frequenza cardiaca diurna</string>
+    <string name="oura_stress_comp_sleep">Sonno</string>
+    <string name="oura_stress_disclaimer">Una stima dai dati del tuo anello (HRV, frequenza cardiaca diurna a riposo, sonno), non una misurazione né un consiglio medico. Non è validata su alcun riferimento.</string>
     <string name="oura_hrv_title">HRV (riportata dall\'anello)</string>
     <string name="oura_hrv_avg">%1$d ms in media</string>
     <string name="oura_hrv_range">Intervallo %1$d–%2$d ms · FC media %3$d bpm</string>

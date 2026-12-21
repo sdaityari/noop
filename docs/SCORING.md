@@ -8,7 +8,7 @@
 ## Ground rules
 
 - **Every score is an estimate** computed on the device. There is no external ground truth for this ring. Each result carries `isEstimate = true` and `configVersion`; UI copy must label them ("est.") and must never name them after an Oura score.
-- **No fabrication.** The ring gives no respiratory rate, step totals or exercise HR, so none of these is an input anywhere. Views render them as `OuraScoreState.NOT_FROM_RING`. The ring's own 0x5D HRV (avg RMSSD per 5 minutes while it detects sleep, stored as `OURA_HRV` events) is DISPLAY-ONLY: the Sleep screen shows a per-night summary labelled "reported by ring" (`OuraHrvMapper`). It is not an input to any score (Readiness (est.) stays HRV-free), and the ring's banked R-R is still withheld from NOOP's own RMSSD.
+- **No fabrication.** The ring gives no respiratory rate, step totals or exercise HR, so none of these is an input anywhere. Views render them as `OuraScoreState.NOT_FROM_RING`. The ring's own 0x5D HRV (avg RMSSD per 5 minutes while it detects sleep, stored as `OURA_HRV` events) is DISPLAY-ONLY: the Sleep screen shows a per-night summary labelled "reported by ring" (`OuraHrvMapper`), and the Health tab HRV tile shows the same nightly average labelled "Ring estimate" (no band, no in-range claim). It is not an input to any score (Readiness (est.) stays HRV-free), and the ring's banked R-R is still withheld from NOOP's own RMSSD.
 - **Gaps are data.** Missing HR or motion is never interpolated or zero-filled.
 - **Pure and deterministic.** One entry point per scorer takes plain data classes (`OuraScoringModels.kt`) and returns a plain data class. Timestamps are unix seconds.
 - **All weights and thresholds live in `ScoringConfig`.** To retune: edit the number there, bump `VERSION`, run the tests. Scorer logic holds no score constants.
@@ -122,3 +122,16 @@ Not Charge, not `ReadinessEngine` (which is HRV-based), not an Oura score.
 - Render `reason` for English; use `reasonCode` as the key if a localised string is added later. The package returns English reasons, so any new UI string must still pass `Tools/i18n_audit.py`.
 - Feed `ReadinessInput.previousNightScore` from `SleepScoreResult.scoreExact` (or `score`), `tempDeviation` from `TempDeviation.compute`, and `DailyLoad.load` from `ActivityEstimateResult.hrLoad`.
 - Persisting scores (spec T7) is out of scope here; store `configVersion` beside any persisted score.
+
+
+## Ring stress estimate (Android-only, ring only)
+
+`RingStress` (Health tab, "Stress (estimate)"; no Swift twin, a deliberate parity gap). A 0-100 score, higher = more strain, from three components re-weighted when one is missing (at least two required, else no score):
+
+| Component | Weight | Stress 0 -> 100 |
+|---|---|---|
+| HRV | 0.40 | last night's ring HRV vs the mean of at least 4 prior nights: `50 - 25*z` (SD floored at 10% of the mean) |
+| Daytime heart rate | 0.35 | calm waking HR minus resting HR: 8 bpm excess -> 0, 30 bpm -> 100. Calm = 5-min epochs with at least 3 samples, no 0x47 motion (in the epoch or the one before) and outside sleep windows; needs at least 6 |
+| Sleep | 0.25 | 0.6 x duration shortfall vs 480 min (180 min short = 100) + 0.4 x efficiency (90% -> 0, 65% -> 100) |
+
+Levels: <25 Relaxed, <50 Steady, <75 Elevated, else High. All weights and curves are unvalidated proposals with no ground truth behind them; the UI labels it an estimate.

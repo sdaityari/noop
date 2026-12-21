@@ -2954,6 +2954,17 @@
     <string name="oura_sleep_hr_resting">Em repouso %1$d bpm (est.)</string>
     <string name="oura_sleep_hr_coverage">Cobertura de %1$d%% da noite</string>
     <string name="oura_sleep_hr_gaps">Falhas significam que o anel não registou batimentos aí. Nada é preenchido.</string>
+    <string name="oura_stress_title">Stress (estimativa)</string>
+    <string name="oura_stress_overline">Anel</string>
+    <string name="oura_stress_none">Ainda não há dados suficientes do anel. São precisos dois de: a VFC da noite passada face às noites recentes, a frequência cardíaca diurna em calma e o sono da noite passada.</string>
+    <string name="oura_stress_level_relaxed">Relaxado</string>
+    <string name="oura_stress_level_steady">Estável</string>
+    <string name="oura_stress_level_elevated">Elevado</string>
+    <string name="oura_stress_level_high">Alto</string>
+    <string name="oura_stress_comp_hrv">VFC</string>
+    <string name="oura_stress_comp_hr">Frequência cardíaca diurna</string>
+    <string name="oura_stress_comp_sleep">Sono</string>
+    <string name="oura_stress_disclaimer">Uma estimativa com os dados do seu anel (VFC, frequência cardíaca diurna em calma, sono), não é uma medição nem aconselhamento médico. Não está validada por nenhuma referência.</string>
     <string name="oura_hrv_title">VFC (reportada pelo anel)</string>
     <string name="oura_hrv_avg">%1$d ms em média</string>
     <string name="oura_hrv_range">Intervalo %1$d–%2$d ms · FC média %3$d bpm</string>

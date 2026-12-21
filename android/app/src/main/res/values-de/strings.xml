@@ -2975,6 +2975,17 @@
     <string name="oura_sleep_hr_resting">Ruhepuls %1$d bpm (gesch.)</string>
     <string name="oura_sleep_hr_coverage">Abdeckung %1$d%% der Nacht</string>
     <string name="oura_sleep_hr_gaps">Lücken bedeuten, dass der Ring dort keine Schläge aufgezeichnet hat. Es wird nichts aufgefüllt.</string>
+    <string name="oura_stress_title">Stress (Schätzung)</string>
+    <string name="oura_stress_overline">Ring</string>
+    <string name="oura_stress_none">Noch nicht genug Ringdaten. Benötigt zwei von: HRV der letzten Nacht im Vergleich zu den letzten Nächten, ruhige Tagespulswerte und Schlaf der letzten Nacht.</string>
+    <string name="oura_stress_level_relaxed">Entspannt</string>
+    <string name="oura_stress_level_steady">Stabil</string>
+    <string name="oura_stress_level_elevated">Erhöht</string>
+    <string name="oura_stress_level_high">Hoch</string>
+    <string name="oura_stress_comp_hrv">HRV</string>
+    <string name="oura_stress_comp_hr">Tagespuls</string>
+    <string name="oura_stress_comp_sleep">Schlaf</string>
+    <string name="oura_stress_disclaimer">Eine Schätzung aus deinen eigenen Ringdaten (HRV, ruhiger Tagespuls, Schlaf), keine Messung und kein medizinischer Rat. Sie ist gegen keine Referenz validiert.</string>
     <string name="oura_hrv_title">HRV (vom Ring gemeldet)</string>
     <string name="oura_hrv_avg">Ø %1$d ms</string>
     <string name="oura_hrv_range">Bereich %1$d–%2$d ms · Ø Herzfrequenz %3$d bpm</string>

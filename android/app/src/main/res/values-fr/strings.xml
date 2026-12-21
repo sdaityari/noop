@@ -2961,6 +2961,17 @@
     <string name="oura_sleep_hr_resting">Au repos %1$d bpm (est.)</string>
     <string name="oura_sleep_hr_coverage">Couverture de %1$d%% de la nuit</string>
     <string name="oura_sleep_hr_gaps">Un trou signifie que la bague n\'a enregistré aucun battement. Rien n\'est comblé.</string>
+    <string name="oura_stress_title">Stress (estimation)</string>
+    <string name="oura_stress_overline">Bague</string>
+    <string name="oura_stress_none">Pas encore assez de données de la bague. Il faut deux éléments parmi : la VFC de la nuit dernière comparée aux nuits récentes, la fréquence cardiaque diurne au calme et le sommeil de la nuit dernière.</string>
+    <string name="oura_stress_level_relaxed">Détendu</string>
+    <string name="oura_stress_level_steady">Stable</string>
+    <string name="oura_stress_level_elevated">Élevé</string>
+    <string name="oura_stress_level_high">Fort</string>
+    <string name="oura_stress_comp_hrv">VFC</string>
+    <string name="oura_stress_comp_hr">Fréquence cardiaque diurne</string>
+    <string name="oura_stress_comp_sleep">Sommeil</string>
+    <string name="oura_stress_disclaimer">Une estimation à partir des données de votre bague (VFC, fréquence cardiaque diurne au calme, sommeil), pas une mesure ni un avis médical. Elle n\'est validée par aucune référence.</string>
     <string name="oura_hrv_title">VFC (rapportée par la bague)</string>
     <string name="oura_hrv_avg">%1$d ms en moyenne</string>
     <string name="oura_hrv_range">Plage %1$d–%2$d ms · FC moyenne %3$d bpm</string>

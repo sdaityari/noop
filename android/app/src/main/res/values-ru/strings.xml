@@ -2857,6 +2857,17 @@
     <string name="oura_sleep_hr_resting">В покое %1$d уд/мин (прибл.)</string>
     <string name="oura_sleep_hr_coverage">Покрытие %1$d%% ночи</string>
     <string name="oura_sleep_hr_gaps">Пропуски означают, что кольцо не записало там ударов. Ничего не дорисовывается.</string>
+    <string name="oura_stress_title">Стресс (оценка)</string>
+    <string name="oura_stress_overline">Кольцо</string>
+    <string name="oura_stress_none">Пока недостаточно данных кольца. Нужны два из: ВСР прошлой ночи в сравнении с недавними ночами, спокойный дневной пульс и сон прошлой ночи.</string>
+    <string name="oura_stress_level_relaxed">Расслаблен</string>
+    <string name="oura_stress_level_steady">Стабильно</string>
+    <string name="oura_stress_level_elevated">Повышен</string>
+    <string name="oura_stress_level_high">Высокий</string>
+    <string name="oura_stress_comp_hrv">ВСР</string>
+    <string name="oura_stress_comp_hr">Дневной пульс</string>
+    <string name="oura_stress_comp_sleep">Сон</string>
+    <string name="oura_stress_disclaimer">Оценка по данным вашего кольца (ВСР, спокойный дневной пульс, сон), а не измерение и не медицинская рекомендация. Не проверена ни по какому эталону.</string>
     <string name="oura_hrv_title">ВСР (данные кольца)</string>
     <string name="oura_hrv_avg">в среднем %1$d мс</string>
     <string name="oura_hrv_range">Диапазон %1$d–%2$d мс · средний пульс %3$d уд/мин</string>

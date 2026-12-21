@@ -69,4 +69,37 @@ class RingHealthVitalsTest {
         assertFalse(RingHealthVitals.isNotFromRing("rhr"))
         assertFalse(RingHealthVitals.isNotFromRing("skin"))
     }
+
+    @Test
+    fun hrvShowsTheRingsOwnNightWhenItHasOneAndNothingElseDoes() {
+        val ring = mapOf("2026-12-18" to 44.0, "2026-12-19" to 47.0, "2026-12-20" to 52.0)
+        val hrv = RingHealthVitals.forRing(all, ring).first { it.key == "hrv" }
+        assertEquals(52.0, hrv.value!!, 0.0)
+        assertEquals("52 u", hrv.formattedValue)
+        assertEquals("(+5)", hrv.deltaText)
+        assertEquals("2026-12-20", hrv.readingDay)
+        assertEquals(listOf(44.0, 47.0, 52.0), hrv.sparkline)
+        // No band, no in-range claim, no stale flags from the source row; the caption says it is the ring's.
+        assertEquals(VitalBands.Band.NO_DATA, hrv.banding.band)
+        assertEquals(RingHealthVitals.RING_HRV_CAPTION, hrv.stateCaption)
+        assertNull(hrv.caveat)
+        assertNull(hrv.secondary)
+        // Respiratory rate is still the placeholder.
+        assertNull(RingHealthVitals.forRing(all, ring).first { it.key == "resp" }.value)
+    }
+
+    @Test
+    fun aSelectedDayWithoutAReportFallsBackToThePlaceholder() {
+        val ring = mapOf("2026-12-20" to 52.0)
+        val hrv = RingHealthVitals.forRing(all, ring, dayKey = "2026-12-19").first { it.key == "hrv" }
+        assertNull(hrv.value)
+        assertEquals(RingHealthVitals.NOT_FROM_RING_CAPTION, hrv.stateCaption)
+        assertEquals(52.0, RingHealthVitals.forRing(all, ring, dayKey = "2026-12-20").first { it.key == "hrv" }.value!!, 0.0)
+    }
+
+    @Test
+    fun theFirstNightHasNoDelta() {
+        val hrv = RingHealthVitals.forRing(all, mapOf("2026-12-20" to 52.0)).first { it.key == "hrv" }
+        assertNull(hrv.deltaText)
+    }
 }

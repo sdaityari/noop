@@ -2998,6 +2998,17 @@
     <string name="oura_sleep_hr_resting">Resting %1$d bpm (est.)</string>
     <string name="oura_sleep_hr_coverage">Coverage %1$d%% of the night</string>
     <string name="oura_sleep_hr_gaps">Gaps mean the ring logged no beats there. Nothing is filled in.</string>
+    <string name="oura_stress_title">Stress (estimate)</string>
+    <string name="oura_stress_overline">Ring</string>
+    <string name="oura_stress_none">Not enough ring data yet. Needs two of: last night\'s HRV against your recent nights, calm daytime heart rate, and last night\'s sleep.</string>
+    <string name="oura_stress_level_relaxed">Relaxed</string>
+    <string name="oura_stress_level_steady">Steady</string>
+    <string name="oura_stress_level_elevated">Elevated</string>
+    <string name="oura_stress_level_high">High</string>
+    <string name="oura_stress_comp_hrv">HRV</string>
+    <string name="oura_stress_comp_hr">Daytime heart rate</string>
+    <string name="oura_stress_comp_sleep">Sleep</string>
+    <string name="oura_stress_disclaimer">An estimate from your own ring data (HRV, calm daytime heart rate, sleep), not a measurement and not medical advice. It is not validated against any reference.</string>
     <string name="oura_hrv_title">HRV (reported by ring)</string>
     <string name="oura_hrv_avg">%1$d ms avg</string>
     <string name="oura_hrv_range">Range %1$d–%2$d ms · avg HR %3$d bpm</string>

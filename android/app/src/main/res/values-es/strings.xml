@@ -2962,6 +2962,17 @@
     <string name="oura_sleep_hr_resting">En reposo %1$d lpm (est.)</string>
     <string name="oura_sleep_hr_coverage">Cobertura del %1$d%% de la noche</string>
     <string name="oura_sleep_hr_gaps">Los huecos significan que el anillo no registró latidos ahí. No se rellena nada.</string>
+    <string name="oura_stress_title">Estrés (estimación)</string>
+    <string name="oura_stress_overline">Anillo</string>
+    <string name="oura_stress_none">Aún no hay suficientes datos del anillo. Se necesitan dos de: la VFC de anoche frente a tus noches recientes, la frecuencia cardíaca diurna en calma y el sueño de anoche.</string>
+    <string name="oura_stress_level_relaxed">Relajado</string>
+    <string name="oura_stress_level_steady">Estable</string>
+    <string name="oura_stress_level_elevated">Elevado</string>
+    <string name="oura_stress_level_high">Alto</string>
+    <string name="oura_stress_comp_hrv">VFC</string>
+    <string name="oura_stress_comp_hr">Frecuencia cardíaca diurna</string>
+    <string name="oura_stress_comp_sleep">Sueño</string>
+    <string name="oura_stress_disclaimer">Una estimación con los datos de tu propio anillo (VFC, frecuencia cardíaca diurna en calma, sueño); no es una medición ni consejo médico. No está validada con ninguna referencia.</string>
     <string name="oura_hrv_title">HRV (informada por el anillo)</string>
     <string name="oura_hrv_avg">%1$d ms de media</string>
     <string name="oura_hrv_range">Rango %1$d–%2$d ms · FC media %3$d lpm</string>
