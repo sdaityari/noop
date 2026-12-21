@@ -2710,6 +2710,7 @@ class OuraLiveSource(
                 )
                 enqueueAnchoredOrPark(e, v.ringTimestamp, d)
             }
+            is OuraEvent.AcmPeriod -> enqueueAnchoredOrPark(e, e.value.ringTimestamp, d)
             is OuraEvent.MotionVectorEvent -> {
                 // 0x47 averaged accel vector (Tier-A). Persisted as an OURA_MOTION event (same event-table
                 // path as OURA_HRV / OURA_SLEEP_PHASE — see OuraStreamMapping), AND appended to the raw

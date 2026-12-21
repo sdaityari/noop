@@ -150,4 +150,56 @@ class EstimatedHypnogramTest {
         val r = EstimatedHypnogram.estimate(s0, s0 + 28_020L, hrPts, mo)!!
         assertEquals("WWLLLDDDDDDDLLLLLDDRRRDDLLLDDDDRRLLLLLLLLRRRRRRLLLLLLRRLLLLLLLLLLLLLLLLLLDDLLLLRRRRRRRLLLWWWL", letters(r, med.size))
     }
+
+    // MARK: - 0x72 accelerometer periods
+
+    /** Thirty-second 0x72 periods for the whole window at [activity], with [bursts] (epoch -> activity) on top. */
+    private fun acm(activity: Int, vararg bursts: Pair<Int, Int>): List<AcmWindow> {
+        val over = bursts.toMap()
+        return (0 until hours * 120).map { k ->
+            val e = k / 10
+            AcmWindow(start + k * 30L, over[e] ?: activity)
+        }
+    }
+
+    @Test
+    fun acmSecondsAreMonotoneAndHitTheCalibrationPoints() {
+        assertEquals(0, EstimatedHypnogram.acmMotionSeconds(0))
+        assertEquals(0, EstimatedHypnogram.acmMotionSeconds(1_500))
+        assertEquals(3, EstimatedHypnogram.acmMotionSeconds(4_000))
+        assertEquals(10, EstimatedHypnogram.acmMotionSeconds(11_700))
+        assertEquals(20, EstimatedHypnogram.acmMotionSeconds(17_000))
+        assertEquals(45, EstimatedHypnogram.acmMotionSeconds(38_000))
+        assertEquals(60, EstimatedHypnogram.acmMotionSeconds(1_000_000))
+        var prev = 0
+        for (v in 0..120_000 step 50) {
+            val s = EstimatedHypnogram.acmMotionSeconds(v)
+            assertTrue("not monotone at $v", s >= prev)
+            prev = s
+        }
+    }
+
+    @Test
+    fun aStillAcmStreamChangesNothing() {
+        val h = hr { 55 + (it % 7) }
+        val without = EstimatedHypnogram.estimate(start, end, h, null)!!
+        val with = EstimatedHypnogram.estimate(start, end, h, null, acm(85))!!
+        assertEquals(letters(without), letters(with))
+    }
+
+    @Test
+    fun acmAddsAnAwakeningThatMotionMissed() {
+        val h = hr { 60 }
+        val none = EstimatedHypnogram.estimate(start, end, h, motion())!!
+        assertTrue(at(none, 20) != SleepStage.WAKE)
+        val r = EstimatedHypnogram.estimate(start, end, h, motion(), acm(85, 20 to 100_000))!!
+        assertEquals(SleepStage.WAKE, at(r, 20))
+    }
+
+    @Test
+    fun acmNeverHidesMotionTheRingReported() {
+        val h = hr { 60 }
+        val r = EstimatedHypnogram.estimate(start, end, h, motion(20 to 61), acm(85))!!
+        assertEquals(SleepStage.WAKE, at(r, 20))
+    }
 }

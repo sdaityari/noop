@@ -8,6 +8,7 @@ import com.noop.NoopApplication
 import com.noop.analytics.AnalyticsEngine
 import com.noop.analytics.oura.EstimatedHypnogram
 import com.noop.analytics.oura.EstimatorInputsDump
+import com.noop.analytics.oura.AcmWindow
 import com.noop.analytics.oura.HrPoint
 import com.noop.analytics.oura.MotionDedup
 import com.noop.analytics.oura.MotionRow
@@ -95,8 +96,9 @@ class OuraSleepViewModel internal constructor(
 
         val hr = night?.let { readHr(deviceId, it) }.orEmpty()
         val motion = night?.let { readMotion(deviceId, it) }
+        val acm = night?.let { readAcm(deviceId, it) }
         val cfg = com.noop.ble.OuraCadencePrefs.read(getApplication())
-        if (cfg.estimatedHypnogram && night != null) dumpEstimatorInputs(night, hr, motion)
+        if (cfg.estimatedHypnogram && night != null) dumpEstimatorInputs(night, hr, motion, acm)
 
         val hrvNights = readHrvNights(deviceId, from, now, dayKeyOf)
         OuraSleepMapper.build(
@@ -105,6 +107,7 @@ class OuraSleepViewModel internal constructor(
                 selectedOffset = off,
                 hr = hr,
                 motion = motion,
+                acm = acm,
                 skinTempByDay = readSkinTempByDay(deviceId, from, now, dayKeyOf),
                 utcOffsetSec = night?.let { zone.getOffset(it.endTs * 1000L) / 1000 } ?: (zone.rawOffset / 1000),
                 dayKeyOf = dayKeyOf,
@@ -149,12 +152,13 @@ class OuraSleepViewModel internal constructor(
      * Write what the estimator sees for [night] to `<filesDir>/diagnostics/oura-hypno-inputs.json` (private,
      * leaves the phone only through the user's own "Share raw capture"). Best effort; never throws.
      */
-    private fun dumpEstimatorInputs(night: SleepSession, hr: List<HrPoint>, motion: List<MotionWindow>?) {
+    private fun dumpEstimatorInputs(night: SleepSession, hr: List<HrPoint>, motion: List<MotionWindow>?, acm: List<AcmWindow>?) {
         runCatching {
-            val est = EstimatedHypnogram.estimate(night.effectiveStartTs, night.endTs, hr, motion)
+            val est = EstimatedHypnogram.estimate(night.effectiveStartTs, night.endTs, hr, motion, acm)
             val json = EstimatorInputsDump.json(
                 night.effectiveStartTs, night.endTs, hr, lastMotionRaw, motion.orEmpty(),
                 est?.let { EstimatorInputsDump.stageLetters(it.segments) },
+                acm.orEmpty(),
             )
             val dir = java.io.File(getApplication<android.app.Application>().filesDir, "diagnostics").apply { mkdirs() }
             java.io.File(dir, "oura-hypno-inputs.json").writeText(json)
@@ -163,6 +167,17 @@ class OuraSleepViewModel internal constructor(
 
     private suspend fun readHr(deviceId: String, night: SleepSession): List<HrPoint> =
         repo.hrSamplesForDevice(deviceId, night.effectiveStartTs, night.endTs).map { HrPoint(it.ts, it.bpm) }
+
+    /** The ring's 0x72 accelerometer periods inside the session, oldest first. Null when none are banked. */
+    private suspend fun readAcm(deviceId: String, night: SleepSession): List<AcmWindow>? =
+        repo.eventsByKind(deviceId, OuraStreamMapping.EVENT_ACM, night.effectiveStartTs, night.endTs, limit = ACM_LIMIT)
+            .mapNotNull { row ->
+                val o = runCatching { JSONObject(row.payloadJSON) }.getOrNull() ?: return@mapNotNull null
+                val a0 = o.optInt("a0", -1); val a1 = o.optInt("a1", -1); val a2 = o.optInt("a2", -1)
+                if (a0 < 0 || a1 < 0 || a2 < 0) null else AcmWindow(row.ts, a0 + a1 + a2)
+            }
+            .sortedBy { it.ts }
+            .ifEmpty { null }
 
     /**
      * The ring's own motion windows inside the session. Null (unavailable) when no window exists at all:
@@ -216,5 +231,6 @@ class OuraSleepViewModel internal constructor(
         const val SEC_PER_DAY = 86_400L
         const val SESSION_LIMIT = 500
         const val HRV_LIMIT = 60_000
+        const val ACM_LIMIT = 20_000
     }
 }

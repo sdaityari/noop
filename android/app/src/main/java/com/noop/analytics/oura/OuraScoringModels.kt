@@ -86,6 +86,9 @@ data class SleepSegment(val startTs: Long, val endTs: Long, val stage: SleepStag
  */
 data class MotionWindow(val ts: Long, val motionSeconds: Int)
 
+/** One 30-second 0x72 accelerometer period: [activity] is the sum of its first three raw statistics. */
+data class AcmWindow(val ts: Long, val activity: Int)
+
 /** One heart-rate sample. */
 data class HrPoint(val ts: Long, val bpm: Int)
 

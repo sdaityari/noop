@@ -43,6 +43,9 @@ object OuraStreamMapping {
     /** The event `kind` for a decoded 0x47 motion window (activity instrumentation). Must match Swift. */
     const val EVENT_MOTION = "OURA_MOTION"
 
+    /** One row per 30-second 0x72 period: the six raw statistics `a0`..`a5`. */
+    const val EVENT_ACM = "OURA_ACM"
+
     /**
      * Fold a batch of decoded [events] into a protocol [Streams] for one flush. [anchor] maps a
      * ring-clock timestamp to wall-clock unix seconds (null => drop the sample). Pure: no BLE, no DB,
@@ -199,6 +202,14 @@ object OuraStreamMapping {
                 // synthesising still samples to fill the gaps would be inventing data. The usable signal is
                 // motion_seconds / intensity as an ACTIVITY input on a separate path (#804 option B). Held
                 // here until that path lands. Dropped, not faked. Mirrors the Swift twin.
+                is OuraEvent.AcmPeriod -> {
+                    // 0x72 sleep accelerometer statistics -> an OURA_ACM event, one row per 30 s period at its
+                    // own anchored ts. Raw counts, never scored; read only by the estimated hypnogram.
+                    val ts = anchor(ev.value.ringTimestamp) ?: continue
+                    val payload = linkedMapOf<String, Any?>()
+                    ev.value.values.forEachIndexed { i, v -> payload["a$i"] = v }
+                    out.events.add(WhoopEvent(ts = ts, kind = EVENT_ACM, payload = payload))
+                }
                 is OuraEvent.MotionVectorEvent -> {
                     // 0x47 motion window → an OURA_MOTION event: the ring's OWN per-window motion summary
                     // (orientation / motion_seconds / x / y / z / low_/high_intensity). INSTRUMENTATION only

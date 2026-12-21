@@ -86,7 +86,12 @@ enum class OuraEventTag(val raw: Int) {
     REAL_STEPS_2(0x7F),       // real_steps_features_2, OURA_PROTOCOL.md s6.13 (UNVERIFIED)
 
     // --- Smoothed SpO2 (Tier B, UNVERIFIED) ---
-    SPO2_SMOOTHED(0x70);      // spo2_smoothed, OURA_PROTOCOL.md s6.6 (UNVERIFIED)
+    SPO2_SMOOTHED(0x70),      // spo2_smoothed, OURA_PROTOCOL.md s6.6 (UNVERIFIED)
+
+    // Sleep accelerometer statistics. Six little-endian uint16 values every 30 s while the ring tracks sleep.
+    // Kept as raw counts: the units are not established, only that all six rise with 0x47 motion
+    // (Spearman ~0.9 per 5-minute epoch on a real Ring 5 drain). OURA_PROTOCOL.md s6.12.
+    SLEEP_ACM_PERIOD(0x72);   // sleep_acm_period
 
     /**
      * The trust tier for this tag. Tier B tags are decoded but the OuraDriver gates their emission
@@ -151,6 +156,7 @@ enum class OuraEventTag(val raw: Int) {
             REAL_STEPS_1 -> "REAL_STEPS_1"
             REAL_STEPS_2 -> "REAL_STEPS_2"
             SPO2_SMOOTHED -> "SPO2_SMOOTHED"
+            SLEEP_ACM_PERIOD -> "SLEEP_ACM_PERIOD"
         }
 
     companion object {

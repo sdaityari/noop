@@ -2,6 +2,7 @@ package com.noop.ouraviews.sleep
 
 import com.noop.analytics.oura.Contributor
 import com.noop.analytics.oura.EstimatedHypnogram
+import com.noop.analytics.oura.AcmWindow
 import com.noop.analytics.oura.HrPoint
 import com.noop.analytics.oura.MotionWindow
 import com.noop.analytics.oura.NightTiming
@@ -50,6 +51,8 @@ data class OuraSleepInputs(
     val rawSessionCount: Int? = null,
     /** Experimental switch: estimate stages for a night the ring sent without any. Default off. */
     val estimateStages: Boolean = false,
+    /** 0x72 accelerometer periods for the selected night; null or empty = none banked. */
+    val acm: List<AcmWindow>? = null,
 )
 
 object OuraSleepMapper {
@@ -103,7 +106,7 @@ object OuraSleepMapper {
             // heart rate, are stages estimated on this phone; they then flow through the same scoring as the
             // ring's own, flagged so every surface labels them estimated.
             val est = if (inputs.estimateStages) {
-                EstimatedHypnogram.estimate(start, end, inputs.hr, inputs.motion)
+                EstimatedHypnogram.estimate(start, end, inputs.hr, inputs.motion, inputs.acm)
             } else null
             if (est == null) return windowOnly(selector, start, end)
             segments = est.segments

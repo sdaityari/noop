@@ -733,6 +733,19 @@ object OuraDecoders {
         )
     }
 
+    // MARK: - Sleep accelerometer statistics (0x72; s6.12)
+
+    /**
+     * Decode a 0x72 record: six little-endian uint16 values after the record's ring time. Null when the
+     * body is shorter than 12 bytes (never padded or guessed). Longer bodies keep only the first six.
+     */
+    fun decodeSleepAcmPeriod(rec: OuraRecord): OuraAcmPeriod? {
+        val b = rec.payload
+        if (b.size < 12) return null
+        val v = List(6) { (b[2 * it] and 0xff) or ((b[2 * it + 1] and 0xff) shl 8) }
+        return OuraAcmPeriod(rec.ringTimestamp, v)
+    }
+
     // MARK: - Activity info (0x50; s6.13) - Tier B, third-party formula
 
     /**

@@ -16,6 +16,7 @@ object EstimatorInputsDump {
         rawMotion: List<MotionRow>,
         collapsedMotion: List<MotionWindow>,
         stages: String?,
+        acm: List<AcmWindow> = emptyList(),
     ): String {
         val n = ((endTs - startTs) / EstimatedHypnogram.EPOCH_SEC).toInt().coerceAtLeast(0)
         val counts = IntArray(n)
@@ -45,7 +46,14 @@ object EstimatorInputsDump {
             if (k > 0) sb.append(',')
             sb.append('[').append(r.ts).append(',').append(r.seconds).append(']')
         }
-        sb.append("],\"stages\":")
+        sb.append("]")
+        if (acm.isNotEmpty()) {
+            val peak = IntArray(n)
+            for (w in acm) epoch(w.ts, startTs, n)?.let { if (w.activity > peak[it]) peak[it] = w.activity }
+            sb.append(",\"acmPeriods\":").append(acm.size)
+            sb.append(",\"acmPeakPerEpoch\":").append(peak.joinToString(prefix = "[", postfix = "]"))
+        }
+        sb.append(",\"stages\":")
         if (stages == null) sb.append("null") else sb.append('"').append(stages).append('"')
         sb.append('}')
         return sb.toString()

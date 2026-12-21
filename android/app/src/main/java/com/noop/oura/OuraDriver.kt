@@ -580,6 +580,10 @@ class OuraDriver(
                 val info = OuraDecoders.decodeSleepPeriodInfo(record) ?: return emptyList()
                 listOf(OuraEvent.SleepPeriodInfo(info))
             }
+            OuraEventTag.SLEEP_ACM_PERIOD -> {
+                val acm = OuraDecoders.decodeSleepAcmPeriod(record) ?: return emptyList()
+                listOf(OuraEvent.AcmPeriod(acm))
+            }
             OuraEventTag.SPO2_SMOOTHED ->
                 listOf(
                     OuraEvent.TierB(

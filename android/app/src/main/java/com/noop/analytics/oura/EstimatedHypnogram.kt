@@ -8,8 +8,14 @@ import kotlin.math.abs
  * wrist-worn Garmin's staging (itself an estimate, not polysomnography). Shown only behind a Diagnostics
  * switch and labelled "estimated".
  *
- * Inputs: stored heart-rate samples and 0x47 motion windows inside the ring's own sleep window, in
- * 5-minute epochs. Android-only; no Swift twin by design.
+ * Inputs: stored heart-rate samples, 0x47 motion windows and, when present, 0x72 accelerometer periods inside
+ * the ring's own sleep window, in 5-minute epochs. Android-only; no Swift twin by design.
+ *
+ * 0x72 arrives every 30 s while the ring tracks sleep, so unlike 0x47 (sent only on movement) it also says
+ * "still". Its units are unknown, so each epoch's PEAK period is converted to the 0x47 motion seconds that
+ * epochs of that size had on a real two-night drain ([acmMotionSeconds]) and the larger of the two readings
+ * is used. It can therefore only add motion the 0x47 stream missed (a partial sync, a dropped record); it can
+ * never hide motion 0x47 reported.
  *
  *  1. Per epoch: median heart rate (gaps carry the previous value) and seconds of motion.
  *  2. WAKE: a lot of motion ([STRONG_MOTION_SEC]), or some motion WITH a heart rate well above the night's
@@ -45,6 +51,27 @@ object EstimatedHypnogram {
     const val MIN_STAGE_EPOCHS: Int = 2
     private const val TREND_HALF_WIDTH: Int = 12      // +-12 epochs = a 2-hour window
 
+    /**
+     * (peak 0x72 activity in an epoch, 0x47 motion seconds an epoch of that size showed). Medians from 145 epochs
+     * of a real Ring 5 drain, set conservatively: still epochs had a median peak of 86 and a 95th percentile of
+     * 975, so everything up to 1500 reads as no motion.
+     */
+    private val ACM_ANCHORS = listOf(
+        1_500 to 0.0, 4_000 to 3.0, 11_700 to 10.0, 17_000 to 20.0, 38_000 to 45.0, 100_000 to 60.0,
+    )
+
+    /** Motion seconds equivalent to an epoch whose largest 0x72 period had [peak] activity. Monotone; 0..60. */
+    fun acmMotionSeconds(peak: Int): Int {
+        if (peak <= ACM_ANCHORS.first().first) return 0
+        if (peak >= ACM_ANCHORS.last().first) return ACM_ANCHORS.last().second.toInt()
+        val k = ACM_ANCHORS.indexOfLast { it.first <= peak }
+        val (x0, y0) = ACM_ANCHORS[k]
+        val (x1, y1) = ACM_ANCHORS[k + 1]
+        val f = (kotlin.math.ln(peak.toDouble()) - kotlin.math.ln(x0.toDouble())) /
+            (kotlin.math.ln(x1.toDouble()) - kotlin.math.ln(x0.toDouble()))
+        return Math.round(y0 + f * (y1 - y0)).toInt()
+    }
+
     /** [wakeTs] is where the estimated night ends; earlier than the window end after a final wake. */
     data class Result(val segments: List<SleepSegment>, val hrCoverage: Double, val wakeTs: Long)
 
@@ -53,7 +80,13 @@ object EstimatedHypnogram {
     private const val D = 2
     private const val R = 3
 
-    fun estimate(startTs: Long, endTs: Long, hr: List<HrPoint>, motion: List<MotionWindow>?): Result? {
+    fun estimate(
+        startTs: Long,
+        endTs: Long,
+        hr: List<HrPoint>,
+        motion: List<MotionWindow>?,
+        acm: List<AcmWindow>? = null,
+    ): Result? {
         val n = ((endTs - startTs) / EPOCH_SEC).toInt()
         if (n < MIN_EPOCHS) return null
         val hrBy = Array(n) { ArrayList<Double>() }
@@ -67,6 +100,15 @@ object EstimatedHypnogram {
             if (w.ts < startTs) return@forEach
             val i = ((w.ts - startTs) / EPOCH_SEC).toInt()
             if (i in 0 until n) motionSec[i] += w.motionSeconds
+        }
+        if (!acm.isNullOrEmpty()) {
+            val peak = IntArray(n)
+            for (w in acm) {
+                if (w.ts < startTs) continue
+                val i = ((w.ts - startTs) / EPOCH_SEC).toInt()
+                if (i in 0 until n && w.activity > peak[i]) peak[i] = w.activity
+            }
+            for (i in 0 until n) motionSec[i] = maxOf(motionSec[i], acmMotionSeconds(peak[i]))
         }
         var covered = 0
         val med = DoubleArray(n)

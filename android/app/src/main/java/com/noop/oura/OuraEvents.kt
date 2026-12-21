@@ -303,6 +303,16 @@ data class OuraMotionEvent(
     val highIntensity: Int?,  // byte5 & 0x3f, or null when the record is short
 )
 
+/**
+ * One decoded 0x72 sleep_acm_period record: six raw uint16 accelerometer statistics for a 30-second
+ * period. Unscaled on purpose; [activity] (the sum of the first three) is the figure the sleep estimator
+ * reads. Android only for now (no Swift twin).
+ */
+data class OuraAcmPeriod(val ringTimestamp: Long, val values: List<Int>) {
+    /** Sum of the first three statistics: the burst-sensitive figure used by the estimated hypnogram. */
+    val activity: Int get() = values[0] + values[1] + values[2]
+}
+
 /** Device lifecycle state (OURA_PROTOCOL.md s6.15) decoded from a 0x45/0x53 record. */
 data class OuraState(val ringTimestamp: Long, val stateCode: Int, val text: String? = null)
 
@@ -496,6 +506,7 @@ sealed class OuraEvent {
      * [MotionEvent] (the 0x6B period's 2-bit state codes). Twin of Swift OuraEvent.motionEvent.
      */
     data class MotionVectorEvent(val value: OuraMotionEvent) : OuraEvent()
+    data class AcmPeriod(val value: OuraAcmPeriod) : OuraEvent()
     data class StateEvent(val value: OuraState) : OuraEvent()
     data class TimeSyncEvent(val value: OuraTimeSync) : OuraEvent()
     data class RtcBeaconEvent(val value: OuraRtcBeacon) : OuraEvent()
@@ -555,6 +566,7 @@ sealed class OuraEvent {
             is SleepPhaseEvent -> value.ringTimestamp
             is MotionEvent -> value.ringTimestamp
             is MotionVectorEvent -> value.ringTimestamp
+            is AcmPeriod -> value.ringTimestamp
             is StateEvent -> value.ringTimestamp
             is TimeSyncEvent -> value.ringTimestamp
             is RtcBeaconEvent -> value.ringTimestamp
