@@ -27,6 +27,8 @@ data class OuraHrvNight(
     val maxRmssdMs: Int,
     val avgHrBpm: Int,
     val buckets: List<HrvBucket>,
+    /** True when computed on the phone from beat intervals ([OuraRrHrv]) rather than sent by the ring. */
+    val computed: Boolean = false,
 ) {
     val count: Int get() = buckets.size
 }

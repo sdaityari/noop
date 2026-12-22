@@ -2969,7 +2969,7 @@
     <string name="oura_hrv_avg">%1$d ms em média</string>
     <string name="oura_hrv_range">Intervalo %1$d–%2$d ms · FC média %3$d bpm</string>
     <string name="oura_hrv_readings">%1$d leituras de cinco minutos durante o sono</string>
-    <string name="oura_hrv_empty">O anel não enviou leituras de VFC para esta noite</string>
+    <string name="oura_hrv_empty">Não foi possível calcular a HRV desta noite</string>
     <string name="oura_hrv_footnote">RMSSD tal como o anel o reporta: um valor a cada 5 minutos enquanto deteta sono. É uma estimativa: não é uma pontuação Oura e não é comparável com a VFC de outros dispositivos.</string>
     <string name="oura_sleep_temp_title">Temperatura da pele</string>
     <string name="oura_sleep_temp_value">%1$s em relação à tua referência · %2$s</string>
@@ -3048,4 +3048,9 @@
     <string name="oura_today_pull_hint">Deslize para baixo para atualizar. O anel envia novos dados sozinho de poucos em poucos minutos.</string>
     <string name="oura_today_setting_title">Novo início</string>
     <string name="oura_today_setting_detail">Abre o ecrã Hoje centrado no anel quando há um anel Oura ativo. Desative para usar o início original do NOOP.</string>
+    <string name="oura_hrv_title_est">HRV (estimativa)</string>
+    <string name="oura_hrv_footnote_est">RMSSD calculado neste telemóvel a partir dos intervalos entre batimentos do anel: um valor por cada 5 minutos de sono. É uma estimativa: não é uma pontuação Oura nem é comparável com a HRV de outros dispositivos.</string>
+    <string name="widget_rings_name">Anéis NOOP</string>
+    <string name="widget_rings_description">Anéis de sono, prontidão e atividade. Alargue para ver a frequência cardíaca e a bateria do anel.</string>
+    <string name="widget_rings_no_score">sem pontuação</string>
 </resources>

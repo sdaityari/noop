@@ -2993,7 +2993,7 @@
     <string name="oura_hrv_avg">śr. %1$d ms</string>
     <string name="oura_hrv_range">Zakres %1$d–%2$d ms · śr. tętno %3$d bpm</string>
     <string name="oura_hrv_readings">%1$d pięciominutowych odczytów podczas snu</string>
-    <string name="oura_hrv_empty">Pierścień nie przesłał odczytów HRV dla tej nocy</string>
+    <string name="oura_hrv_empty">Nie udało się obliczyć HRV dla tej nocy</string>
     <string name="oura_hrv_footnote">RMSSD zgłaszane przez pierścień: jedna wartość co 5 minut, gdy wykrywa sen. To szacunek: nie jest wynikiem Oura i nie można go porównywać z HRV z innych urządzeń.</string>
     <string name="oura_sleep_temp_title">Temperatura skóry</string>
     <string name="oura_sleep_temp_value">%1$s względem Twojej wartości odniesienia · %2$s</string>
@@ -3072,4 +3072,9 @@
     <string name="oura_today_pull_hint">Przeciągnij w dół, aby odświeżyć. Pierścień sam wysyła nowe dane co kilka minut.</string>
     <string name="oura_today_setting_title">Nowy ekran główny</string>
     <string name="oura_today_setting_detail">Otwiera ekran Dzisiaj skupiony na pierścieniu, gdy aktywny jest pierścień Oura. Wyłącz, aby używać oryginalnego ekranu głównego NOOP.</string>
+    <string name="oura_hrv_title_est">HRV (szacunek)</string>
+    <string name="oura_hrv_footnote_est">RMSSD obliczone na tym telefonie z odstępów między uderzeniami serca z pierścienia: jedna wartość na 5 minut snu. To szacunek: nie jest to wynik Oura i nie można go porównywać z HRV z innych urządzeń.</string>
+    <string name="widget_rings_name">Pierścienie NOOP</string>
+    <string name="widget_rings_description">Pierścienie snu, gotowości i aktywności. Poszerz, aby zobaczyć tętno i baterię pierścienia.</string>
+    <string name="widget_rings_no_score">brak wyniku</string>
 </resources>

@@ -2947,7 +2947,7 @@
     <string name="oura_hrv_avg">平均 %1$d 毫秒</string>
     <string name="oura_hrv_range">范围 %1$d–%2$d 毫秒 · 平均心率 %3$d 次/分</string>
     <string name="oura_hrv_readings">睡眠期间 %1$d 个五分钟读数</string>
-    <string name="oura_hrv_empty">戒指没有发送这一晚的心率变异性读数</string>
+    <string name="oura_hrv_empty">无法计算这一晚的 HRV</string>
     <string name="oura_hrv_footnote">RMSSD 为戒指所报告的数值：检测到睡眠时每 5 分钟一个值。这是估算值：不是 Oura 评分，也不能与其他设备的心率变异性相比较。</string>
     <string name="oura_sleep_temp_title">皮肤温度</string>
     <string name="oura_sleep_temp_value">相对你的基线 %1$s · %2$s</string>
@@ -3026,4 +3026,9 @@
     <string name="oura_today_pull_hint">下拉刷新。戒指每隔几分钟会自行发送新数据。</string>
     <string name="oura_today_setting_title">新主页</string>
     <string name="oura_today_setting_detail">当 Oura 戒指处于活动状态时，打开以戒指为先的今日页面。关闭后使用 NOOP 原版主页。</string>
+    <string name="oura_hrv_title_est">HRV（估算）</string>
+    <string name="oura_hrv_footnote_est">在本机根据戒指的逐搏间期计算的 RMSSD，每 5 分钟睡眠一个值。仅为估算：并非 Oura 评分，也不能与其他设备的 HRV 比较。</string>
+    <string name="widget_rings_name">NOOP 三环</string>
+    <string name="widget_rings_description">睡眠、准备度和活动三环。加宽可显示心率和戒指电量。</string>
+    <string name="widget_rings_no_score">暂无评分</string>
 </resources>

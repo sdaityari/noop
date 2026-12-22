@@ -789,15 +789,18 @@ private fun clockText(ts: Long, use24Hour: Boolean): String =
 // MARK: - Ring-reported HRV
 
 /**
- * The ring's own HRV: average RMSSD per 5-minute bucket (0x5D), summarised for the night. Labelled as the
- * ring's report; it is not an Oura score, not computed from R-R, and not an input to Readiness (est.).
+ * Average RMSSD per 5-minute bucket, summarised for the night: the ring's own 0x5D value, or the phone's
+ * estimate from beat intervals ([OuraRrHrv]), each labelled as such. Not an input to Readiness (est.).
  */
 @Composable
 private fun OuraHrvCard(hrv: OuraHrvNight?, use24Hour: Boolean) {
     NoopCard {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
-                Overline(stringResource(R.string.oura_hrv_title), modifier = Modifier.weight(1f))
+                Overline(
+                    stringResource(if (hrv?.computed == true) R.string.oura_hrv_title_est else R.string.oura_hrv_title),
+                    modifier = Modifier.weight(1f),
+                )
                 if (hrv != null) {
                     Text(
                         stringResource(R.string.oura_hrv_avg, hrv.avgRmssdMs),
@@ -823,7 +826,11 @@ private fun OuraHrvCard(hrv: OuraHrvNight?, use24Hour: Boolean) {
                     color = Palette.textTertiary,
                 )
             }
-            Text(stringResource(R.string.oura_hrv_footnote), style = NoopType.footnote, color = Palette.textTertiary)
+            Text(
+                stringResource(if (hrv?.computed == true) R.string.oura_hrv_footnote_est else R.string.oura_hrv_footnote),
+                style = NoopType.footnote,
+                color = Palette.textTertiary,
+            )
         }
     }
 }

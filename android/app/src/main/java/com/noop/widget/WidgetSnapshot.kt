@@ -105,7 +105,12 @@ object WidgetSnapshotStore {
         val stressIds = runCatching {
             GlanceAppWidgetManager(app).getGlanceIds(StressGlanceWidget::class.java)
         }.getOrDefault(emptyList())
-        if (standardIds.isEmpty() && compactIds.isEmpty() && hrIds.isEmpty() && stressIds.isEmpty()) {
+        val ringsIds = runCatching {
+            GlanceAppWidgetManager(app).getGlanceIds(RingsGlanceWidget::class.java)
+        }.getOrDefault(emptyList())
+        // The rings are scored by their own worker; a live push only nudges it when its scores are old.
+        if (ringsIds.isNotEmpty()) RingsWidgetRefresh.refreshIfStale(app)
+        if (standardIds.isEmpty() && compactIds.isEmpty() && hrIds.isEmpty() && stressIds.isEmpty() && ringsIds.isEmpty()) {
             // Admitted, but there is nowhere for it to go. Recorded rather than returned silently: an
             // export taken with the widget removed is half of the comparison that answers whether it
             // costs anything, and counting this as a send would have made both halves look alike.
@@ -140,6 +145,7 @@ object WidgetSnapshotStore {
         if (compactIds.isNotEmpty()) runCatching { NoopCompactGlanceWidget().updateAll(app) }
         if (hrIds.isNotEmpty()) runCatching { HrGlanceWidget().updateAll(app) }
         if (stressIds.isNotEmpty()) runCatching { StressGlanceWidget().updateAll(app) }
+        if (ringsIds.isNotEmpty()) runCatching { RingsGlanceWidget().updateAll(app) }
     }
 
     /**

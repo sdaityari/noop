@@ -2872,7 +2872,7 @@
     <string name="oura_hrv_avg">в среднем %1$d мс</string>
     <string name="oura_hrv_range">Диапазон %1$d–%2$d мс · средний пульс %3$d уд/мин</string>
     <string name="oura_hrv_readings">%1$d пятиминутных значений во сне</string>
-    <string name="oura_hrv_empty">Кольцо не передало данные ВСР за эту ночь</string>
+    <string name="oura_hrv_empty">Не удалось рассчитать ВСР за эту ночь</string>
     <string name="oura_hrv_footnote">RMSSD в том виде, в каком его сообщает кольцо: одно значение за 5 минут, пока оно определяет сон. Это оценка: не показатель Oura и не сопоставима с ВСР других устройств.</string>
     <string name="oura_sleep_temp_title">Температура кожи</string>
     <string name="oura_sleep_temp_value">%1$s относительно вашей базовой линии · %2$s</string>
@@ -2951,4 +2951,9 @@
     <string name="oura_today_pull_hint">Потяните вниз для обновления. Кольцо само отправляет новые данные каждые несколько минут.</string>
     <string name="oura_today_setting_title">Новая главная</string>
     <string name="oura_today_setting_detail">Открывает экран «Сегодня» с акцентом на кольце, когда активно кольцо Oura. Выключите, чтобы использовать прежнюю главную NOOP.</string>
+    <string name="oura_hrv_title_est">ВСР (оценка)</string>
+    <string name="oura_hrv_footnote_est">RMSSD рассчитан на этом телефоне по интервалам между ударами сердца от кольца: одно значение за 5 минут сна. Это оценка: не показатель Oura и не сравнима с ВСР других устройств.</string>
+    <string name="widget_rings_name">Кольца NOOP</string>
+    <string name="widget_rings_description">Кольца сна, готовности и активности. Растяните, чтобы видеть пульс и заряд кольца.</string>
+    <string name="widget_rings_no_score">нет оценки</string>
 </resources>

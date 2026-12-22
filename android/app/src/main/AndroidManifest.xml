@@ -284,6 +284,19 @@
                 android:resource="@xml/noop_widget_info" />
         </receiver>
 
+        <!-- Rings widget: the Oura Sleep, Readiness and Activity rings; heart rate and ring battery when wide. -->
+        <receiver
+            android:name="com.noop.widget.RingsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_rings_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/rings_widget_info" />
+        </receiver>
+
         <!-- Compact home-screen widget, offered as a separate picker entry so the existing 2x2 widget
              remains available unchanged. -->
         <receiver

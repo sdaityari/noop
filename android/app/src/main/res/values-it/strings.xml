@@ -2945,7 +2945,7 @@
     <string name="oura_hrv_avg">%1$d ms in media</string>
     <string name="oura_hrv_range">Intervallo %1$d–%2$d ms · FC media %3$d bpm</string>
     <string name="oura_hrv_readings">%1$d letture da cinque minuti durante il sonno</string>
-    <string name="oura_hrv_empty">L\'anello non ha inviato letture HRV per questa notte</string>
+    <string name="oura_hrv_empty">Non è stato possibile calcolare la HRV per questa notte</string>
     <string name="oura_hrv_footnote">RMSSD come lo riporta l\'anello: un valore ogni 5 minuti mentre rileva il sonno. Una stima: non è un punteggio Oura e non è confrontabile con l\'HRV di altri dispositivi.</string>
     <string name="oura_sleep_temp_title">Temperatura cutanea</string>
     <string name="oura_sleep_temp_value">%1$s rispetto alla tua baseline · %2$s</string>
@@ -3024,4 +3024,9 @@
     <string name="oura_today_pull_hint">Scorri verso il basso per aggiornare. L\'anello invia da solo nuovi dati ogni pochi minuti.</string>
     <string name="oura_today_setting_title">Nuova home</string>
     <string name="oura_today_setting_detail">Apre la schermata Oggi incentrata sull\'anello quando un anello Oura è attivo. Disattiva per usare la home NOOP originale.</string>
+    <string name="oura_hrv_title_est">HRV (stima)</string>
+    <string name="oura_hrv_footnote_est">RMSSD calcolato su questo telefono dagli intervalli tra i battiti dell\'anello: un valore ogni 5 minuti di sonno. È una stima: non è un punteggio Oura e non è confrontabile con la HRV di altri dispositivi.</string>
+    <string name="widget_rings_name">Anelli NOOP</string>
+    <string name="widget_rings_description">Anelli di sonno, prontezza e attività. Allargalo per frequenza cardiaca e batteria dell\'anello.</string>
+    <string name="widget_rings_no_score">nessun punteggio</string>
 </resources>

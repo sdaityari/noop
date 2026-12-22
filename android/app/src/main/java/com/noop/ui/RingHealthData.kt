@@ -8,6 +8,7 @@ import com.noop.data.DailyMetric
 import com.noop.data.OuraStreamMapping
 import com.noop.data.WhoopRepository
 import com.noop.ouraviews.sleep.OuraHrvMapper
+import com.noop.ouraviews.sleep.OuraRrHrv
 import org.json.JSONObject
 
 /**
@@ -22,18 +23,25 @@ internal object RingHealthData {
     private const val MOTION_LIMIT = 20_000
     private const val PRIOR_NIGHTS = 14
     private const val SLEEP_BUFFER_SEC = 1_800L
+    private const val COMPUTED_SESSIONS = PRIOR_NIGHTS + 1
 
     private fun dayKeyOf(): (Long) -> String {
         val tz = java.util.TimeZone.getDefault()
         return { ts -> AnalyticsEngine.dayString(ts, tz.getOffset(ts * 1000L) / 1000L) }
     }
 
-    /** Ring-reported average RMSSD (ms) of each night's main sleep run, keyed by wake day. */
+    /** Average RMSSD (ms) of each night, keyed by wake day. The ring's own value wins over the beat-interval estimate. */
     suspend fun hrvByDay(repo: WhoopRepository, deviceId: String, nowSec: Long): Map<String, Double> = runCatching {
         val buckets = repo.eventsByKind(
             deviceId, OuraStreamMapping.EVENT_HRV, nowSec - HRV_LOOKBACK_DAYS * DAY, nowSec, limit = HRV_LIMIT,
         ).mapNotNull { OuraHrvMapper.parse(it.ts, it.payloadJSON) }
-        OuraHrvMapper.nights(buckets, dayKeyOf()).associate { it.dayKey to it.avgRmssdMs.toDouble() }
+        val ring = OuraHrvMapper.nights(buckets, dayKeyOf()).associate { it.dayKey to it.avgRmssdMs.toDouble() }
+        val sessions = repo.sleepSessionsForDevice(deviceId, nowSec - HRV_LOOKBACK_DAYS * DAY, nowSec)
+            .sortedByDescending { it.endTs }
+            .take(COMPUTED_SESSIONS)
+        val computed = OuraHrvMapper.nights(OuraRrHrv.read(repo, deviceId, sessions), dayKeyOf())
+            .associate { it.dayKey to it.avgRmssdMs.toDouble() }
+        computed + ring
     }.getOrDefault(emptyMap())
 
     /** The stress estimate for right now, or null when fewer than two of HRV / heart rate / sleep are available. */

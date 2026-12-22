@@ -118,7 +118,18 @@ class OuraSleepViewModel internal constructor(
         ).let { ui ->
             // Selected night's wake day when a session exists; otherwise the newest night with ring HRV, so
             // the card still works while the ring is sending no sleep session.
-            ui.copy(hrv = if (night != null) OuraHrvMapper.forDay(hrvNights, dayKeyOf(night.endTs)) else hrvNights.firstOrNull())
+            ui.copy(
+                hrv = if (night == null) {
+                    hrvNights.firstOrNull()
+                } else {
+                    OuraHrvMapper.forDay(hrvNights, dayKeyOf(night.endTs))
+                        // No 0x5D from the ring for this night: estimate it from the night's beat intervals.
+                        ?: OuraHrvMapper.forDay(
+                            OuraHrvMapper.nights(OuraRrHrv.read(repo, deviceId, listOf(night)), dayKeyOf),
+                            dayKeyOf(night.endTs),
+                        )?.copy(computed = true)
+                },
+            )
         }
     } catch (e: CancellationException) {
         throw e

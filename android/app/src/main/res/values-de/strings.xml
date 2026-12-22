@@ -2990,7 +2990,7 @@
     <string name="oura_hrv_avg">Ø %1$d ms</string>
     <string name="oura_hrv_range">Bereich %1$d–%2$d ms · Ø Herzfrequenz %3$d bpm</string>
     <string name="oura_hrv_readings">%1$d Fünf-Minuten-Werte im Schlaf</string>
-    <string name="oura_hrv_empty">Der Ring hat für diese Nacht keine HRV-Werte gesendet</string>
+    <string name="oura_hrv_empty">Für diese Nacht konnte keine HRV berechnet werden</string>
     <string name="oura_hrv_footnote">RMSSD, wie der Ring ihn meldet: ein Wert pro 5 Minuten, solange er Schlaf erkennt. Eine Schätzung: kein Oura-Score und nicht mit HRV anderer Geräte vergleichbar.</string>
     <string name="oura_sleep_temp_title">Hauttemperatur</string>
     <string name="oura_sleep_temp_value">%1$s gegenüber deiner Baseline · %2$s</string>
@@ -3069,4 +3069,9 @@
     <string name="oura_today_pull_hint">Zum Aktualisieren nach unten ziehen. Der Ring sendet alle paar Minuten selbst neue Daten.</string>
     <string name="oura_today_setting_title">Neue Startseite</string>
     <string name="oura_today_setting_detail">Öffnet den Ring-zuerst-Heute-Bildschirm, wenn ein Oura-Ring aktiv ist. Ausschalten, um die ursprüngliche NOOP-Startseite zu nutzen.</string>
+    <string name="oura_hrv_title_est">HRV (Schätzung)</string>
+    <string name="oura_hrv_footnote_est">RMSSD, auf diesem Telefon aus den Schlagintervallen des Rings berechnet: ein Wert pro 5 Minuten Schlaf. Eine Schätzung: kein Oura-Score und nicht mit HRV anderer Geräte vergleichbar.</string>
+    <string name="widget_rings_name">NOOP-Ringe</string>
+    <string name="widget_rings_description">Ringe für Schlaf, Bereitschaft und Aktivität. Breiter zeigt Herzfrequenz und Ring-Akku.</string>
+    <string name="widget_rings_no_score">kein Wert</string>
 </resources>

@@ -248,7 +248,7 @@ private fun HomeRing(ring: TodayRingUi, expanded: Boolean, onClick: () -> Unit, 
     }
 }
 
-private fun shortRingNameRes(kind: TodayRingKind): Int = when (kind) {
+internal fun shortRingNameRes(kind: TodayRingKind): Int = when (kind) {
     TodayRingKind.SLEEP -> R.string.oura_vr_ring_sleep
     TodayRingKind.READINESS -> R.string.oura_vr_ring_readiness
     TodayRingKind.ACTIVITY -> R.string.oura_vr_ring_activity

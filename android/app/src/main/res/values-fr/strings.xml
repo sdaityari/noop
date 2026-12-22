@@ -2976,7 +2976,7 @@
     <string name="oura_hrv_avg">%1$d ms en moyenne</string>
     <string name="oura_hrv_range">Plage %1$d–%2$d ms · FC moyenne %3$d bpm</string>
     <string name="oura_hrv_readings">%1$d mesures de cinq minutes pendant le sommeil</string>
-    <string name="oura_hrv_empty">La bague n\'a envoyé aucune mesure de VFC pour cette nuit</string>
+    <string name="oura_hrv_empty">Impossible de calculer la VFC pour cette nuit</string>
     <string name="oura_hrv_footnote">RMSSD tel que la bague le rapporte : une valeur toutes les 5 minutes tant qu\'elle détecte le sommeil. Une estimation : ce n\'est pas un score Oura et elle n\'est pas comparable à la VFC d\'autres appareils.</string>
     <string name="oura_sleep_temp_title">Température cutanée</string>
     <string name="oura_sleep_temp_value">%1$s par rapport à votre référence · %2$s</string>
@@ -3055,4 +3055,9 @@
     <string name="oura_today_pull_hint">Tirez vers le bas pour actualiser. La bague envoie elle-même de nouvelles données toutes les quelques minutes.</string>
     <string name="oura_today_setting_title">Nouvel accueil</string>
     <string name="oura_today_setting_detail">Ouvre l\'écran Aujourd\'hui centré sur la bague quand une bague Oura est active. Désactivez pour utiliser l\'accueil NOOP d\'origine.</string>
+    <string name="oura_hrv_title_est">VFC (estimation)</string>
+    <string name="oura_hrv_footnote_est">RMSSD calculé sur ce téléphone à partir des intervalles entre battements de la bague : une valeur par tranche de 5 minutes de sommeil. Une estimation : ce n\'est pas un score Oura et elle n\'est pas comparable à la VFC d\'autres appareils.</string>
+    <string name="widget_rings_name">Anneaux NOOP</string>
+    <string name="widget_rings_description">Anneaux sommeil, récupération et activité. Élargissez-le pour la fréquence cardiaque et la batterie de la bague.</string>
+    <string name="widget_rings_no_score">aucun score</string>
 </resources>
