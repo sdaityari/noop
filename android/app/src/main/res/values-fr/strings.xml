@@ -3060,4 +3060,6 @@
     <string name="widget_rings_name">Anneaux NOOP</string>
     <string name="widget_rings_description">Anneaux sommeil, récupération et activité. Élargissez-le pour la fréquence cardiaque et la batterie de la bague.</string>
     <string name="widget_rings_no_score">aucun score</string>
+    <string name="oura_vr_hrv">VFC</string>
+    <string name="oura_vr_unit_ms">ms</string>
 </resources>

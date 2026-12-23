@@ -24,6 +24,7 @@ class HomeExtras(
     /** Stored nightly mean skin temperature (degrees C) by local day key. */
     val skinTempByDay: Map<String, Double>,
     val lastHr: Pair<Long, Int>?,
+    val hrv: HomeHrvUi? = null,
 )
 
 sealed interface HomeExtrasLoad {
@@ -57,6 +58,7 @@ object OuraHomeMapper {
             restingHr = days?.lastOrNull { it.restingHr != null }?.let {
                 HomeRestingUi(it.restingHr!!.roundToInt(), it.startTs)
             },
+            hrv = extras?.hrv,
             trends = HomeTrendMetric.entries.map { trend(it, i, days, extras) },
         )
     }

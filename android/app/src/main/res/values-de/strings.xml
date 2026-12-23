@@ -3074,4 +3074,6 @@
     <string name="widget_rings_name">NOOP-Ringe</string>
     <string name="widget_rings_description">Ringe für Schlaf, Bereitschaft und Aktivität. Breiter zeigt Herzfrequenz und Ring-Akku.</string>
     <string name="widget_rings_no_score">kein Wert</string>
+    <string name="oura_vr_hrv">HRV</string>
+    <string name="oura_vr_unit_ms">ms</string>
 </resources>

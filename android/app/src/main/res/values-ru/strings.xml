@@ -2956,4 +2956,6 @@
     <string name="widget_rings_name">Кольца NOOP</string>
     <string name="widget_rings_description">Кольца сна, готовности и активности. Растяните, чтобы видеть пульс и заряд кольца.</string>
     <string name="widget_rings_no_score">нет оценки</string>
+    <string name="oura_vr_hrv">ВСР</string>
+    <string name="oura_vr_unit_ms">мс</string>
 </resources>

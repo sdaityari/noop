@@ -3061,4 +3061,6 @@
     <string name="widget_rings_name">Anillos NOOP</string>
     <string name="widget_rings_description">Anillos de sueño, preparación y actividad. Ensánchalo para ver la frecuencia cardíaca y la batería del anillo.</string>
     <string name="widget_rings_no_score">sin puntuación</string>
+    <string name="oura_vr_hrv">HRV</string>
+    <string name="oura_vr_unit_ms">ms</string>
 </resources>

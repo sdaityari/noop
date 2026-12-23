@@ -3077,4 +3077,6 @@
     <string name="widget_rings_name">Pierścienie NOOP</string>
     <string name="widget_rings_description">Pierścienie snu, gotowości i aktywności. Poszerz, aby zobaczyć tętno i baterię pierścienia.</string>
     <string name="widget_rings_no_score">brak wyniku</string>
+    <string name="oura_vr_hrv">HRV</string>
+    <string name="oura_vr_unit_ms">ms</string>
 </resources>

@@ -52,6 +52,23 @@ object OuraRrHrv {
         return if (rmssd > 0) HrvBucket(ts, rmssd, (60_000.0 / median).roundToInt()) else null
     }
 
+    /**
+     * One night's HRV: the ring's own from [ringNights] when it sent any, else the estimate from that night's
+     * beats. The Sleep screen and the home card both resolve it here, so they cannot differ.
+     */
+    suspend fun nightFor(
+        repo: WhoopRepository,
+        deviceId: String,
+        night: SleepSession,
+        ringNights: List<OuraHrvNight>,
+        dayKeyOf: (Long) -> String,
+    ): OuraHrvNight? {
+        val day = dayKeyOf(night.endTs)
+        return OuraHrvMapper.forDay(ringNights, day)
+            ?: OuraHrvMapper.forDay(OuraHrvMapper.nights(read(repo, deviceId, listOf(night)), dayKeyOf), day)
+                ?.copy(computed = true)
+    }
+
     /** Buckets for each of [sessions]. Reads one night of beats at a time. */
     suspend fun read(repo: WhoopRepository, deviceId: String, sessions: List<SleepSession>): List<HrvBucket> =
         sessions.flatMap { s ->

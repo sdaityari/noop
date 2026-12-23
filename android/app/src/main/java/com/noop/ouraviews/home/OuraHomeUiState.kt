@@ -61,6 +61,10 @@ data class HomeSpo2Ui(
 @Immutable
 data class HomeRestingUi(val bpm: Int, val dayStartTs: Long)
 
+/** Last night's average HRV in ms; [computed] when worked out on the phone rather than sent by the ring. */
+@Immutable
+data class HomeHrvUi(val avgMs: Int, val computed: Boolean)
+
 @Immutable
 data class OuraHomeUiState(
     val range: HomeRange = HomeRange.D7,
@@ -75,6 +79,7 @@ data class OuraHomeUiState(
     /** Absolute skin temperature of the newest stored night, degrees C. */
     val skinTempAbsC: Double? = null,
     val restingHr: HomeRestingUi? = null,
+    val hrv: HomeHrvUi? = null,
     val trends: List<HomeTrendUi> = HomeTrendMetric.entries.map { HomeTrendUi(it, HomeTrendStatus.LOADING) },
 ) {
     fun trend(metric: HomeTrendMetric): HomeTrendUi? = trends.firstOrNull { it.metric == metric }

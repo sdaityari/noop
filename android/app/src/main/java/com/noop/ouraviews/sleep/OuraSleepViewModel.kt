@@ -122,12 +122,7 @@ class OuraSleepViewModel internal constructor(
                 hrv = if (night == null) {
                     hrvNights.firstOrNull()
                 } else {
-                    OuraHrvMapper.forDay(hrvNights, dayKeyOf(night.endTs))
-                        // No 0x5D from the ring for this night: estimate it from the night's beat intervals.
-                        ?: OuraHrvMapper.forDay(
-                            OuraHrvMapper.nights(OuraRrHrv.read(repo, deviceId, listOf(night)), dayKeyOf),
-                            dayKeyOf(night.endTs),
-                        )?.copy(computed = true)
+                    OuraRrHrv.nightFor(repo, deviceId, night, hrvNights, dayKeyOf)
                 },
             )
         }

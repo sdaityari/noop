@@ -3031,4 +3031,6 @@
     <string name="widget_rings_name">NOOP 三环</string>
     <string name="widget_rings_description">睡眠、准备度和活动三环。加宽可显示心率和戒指电量。</string>
     <string name="widget_rings_no_score">暂无评分</string>
+    <string name="oura_vr_hrv">HRV</string>
+    <string name="oura_vr_unit_ms">毫秒</string>
 </resources>

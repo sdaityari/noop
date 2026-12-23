@@ -1,6 +1,13 @@
 package com.noop.ouraviews.home
 
 import android.app.Application
+import java.util.TimeZone
+import com.noop.ouraviews.today.OuraTodayMapper
+import com.noop.ouraviews.sleep.OuraSleepMapper
+import com.noop.ouraviews.sleep.OuraRrHrv
+import com.noop.ouraviews.sleep.OuraHrvMapper
+import com.noop.data.OuraStreamMapping
+import com.noop.analytics.AnalyticsEngine
 import androidx.lifecycle.viewModelScope
 import com.noop.ouraviews.common.OuraDay
 import com.noop.ouraviews.common.OuraDayViewModel
@@ -120,10 +127,30 @@ class OuraHomeViewModel(app: Application) : OuraDayViewModel(app) {
             kcalByDay = daily.activeKcalByDay,
             skinTempByDay = daily.skinTempByDay,
             lastHr = noop.repository.latestHr(id)?.let { it.ts to it.bpm },
+            hrv = readLastNightHrv(id, now),
         )
     }
 
+    /** HRV of the newest night, or null when that night is too old to be "last night" or has no HRV. */
+    private suspend fun readLastNightHrv(deviceId: String, now: Long): HomeHrvUi? {
+        val zone = TimeZone.getDefault()
+        val dayKeyOf: (Long) -> String =
+            { ts -> AnalyticsEngine.dayString(ts, zone.getOffset(ts * 1000L) / 1000L) }
+        val sessions = noop.repository.sleepSessionsForDevice(deviceId, now - HomeRange.D30.seconds, now)
+        val night = OuraSleepMapper.selectNights(sessions, dayKeyOf).firstOrNull() ?: return null
+        if (now - night.endTs > OuraTodayMapper.STALE_NIGHT_SEC) return null
+        val buckets = noop.repository.eventsByKind(
+            deviceId, OuraStreamMapping.EVENT_HRV,
+            night.effectiveStartTs - HRV_MARGIN_SEC, night.endTs + HRV_MARGIN_SEC, limit = HRV_LIMIT,
+        ).mapNotNull { OuraHrvMapper.parse(it.ts, it.payloadJSON) }
+        return OuraRrHrv.nightFor(
+            noop.repository, deviceId, night, OuraHrvMapper.nights(buckets, dayKeyOf), dayKeyOf,
+        )?.let { HomeHrvUi(it.avgRmssdMs, it.computed) }
+    }
+
     private companion object {
+        const val HRV_MARGIN_SEC = 6 * 3_600L
+        const val HRV_LIMIT = 2_000
         /** How long a scored 90-day series is reused before a resume rebuilds it. */
         const val TREND_TTL_SEC = 600L
         const val BATTERY_LIMIT = 60_000

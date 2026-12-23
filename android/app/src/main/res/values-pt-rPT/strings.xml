@@ -3053,4 +3053,6 @@
     <string name="widget_rings_name">Anéis NOOP</string>
     <string name="widget_rings_description">Anéis de sono, prontidão e atividade. Alargue para ver a frequência cardíaca e a bateria do anel.</string>
     <string name="widget_rings_no_score">sem pontuação</string>
+    <string name="oura_vr_hrv">HRV</string>
+    <string name="oura_vr_unit_ms">ms</string>
 </resources>

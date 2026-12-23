@@ -34,7 +34,7 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Thermostat
-import androidx.compose.material.icons.outlined.TrendingDown
+import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -168,7 +168,7 @@ fun OuraHomeBlock(
         },
     )
 
-    HomeGroups(state, home, tempUnit, nowMs, onOpenHeartRate, onOpenTemperature, onOpenTrend)
+    HomeGroups(state, home, tempUnit, nowMs, onOpenSleep, onOpenHeartRate, onOpenTemperature, onOpenTrend)
 
     Overline(stringResource(R.string.oura_home_trends))
     OuraPillRow(
@@ -399,6 +399,7 @@ private fun HomeGroups(
     home: OuraHomeUiState,
     tempUnit: TemperatureUnit,
     nowMs: Long,
+    onOpenSleep: () -> Unit,
     onOpenHeartRate: () -> Unit,
     onOpenTemperature: () -> Unit,
     onOpenTrend: (TrendMetric) -> Unit,
@@ -471,9 +472,10 @@ private fun HomeGroups(
             },
             { m ->
                 OuraTile(
-                    Icons.Outlined.TrendingDown, stringResource(R.string.oura_vr_lowest_hr),
-                    stats?.lowestBpm?.toString() ?: NO_VALUE, m.tap(onOpenHeartRate),
-                    unit = if (stats?.lowestBpm != null) bpmUnit else null, caption = lastNight,
+                    Icons.Outlined.MonitorHeart, stringResource(R.string.oura_vr_hrv),
+                    home.hrv?.avgMs?.toString() ?: NO_VALUE, m.tap(onOpenSleep),
+                    unit = if (home.hrv != null) stringResource(R.string.oura_vr_unit_ms) else null,
+                    caption = lastNight, estimate = home.hrv?.computed == true,
                 )
             },
             { m ->

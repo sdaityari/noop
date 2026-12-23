@@ -3097,4 +3097,6 @@
     <string name="widget_rings_name">NOOP rings</string>
     <string name="widget_rings_description">Sleep, readiness and activity rings. Widen it for heart rate and ring battery.</string>
     <string name="widget_rings_no_score">no score</string>
+    <string name="oura_vr_hrv">HRV</string>
+    <string name="oura_vr_unit_ms">ms</string>
 </resources>

@@ -3029,4 +3029,6 @@
     <string name="widget_rings_name">Anelli NOOP</string>
     <string name="widget_rings_description">Anelli di sonno, prontezza e attività. Allargalo per frequenza cardiaca e batteria dell\'anello.</string>
     <string name="widget_rings_no_score">nessun punteggio</string>
+    <string name="oura_vr_hrv">HRV</string>
+    <string name="oura_vr_unit_ms">ms</string>
 </resources>
