@@ -85,7 +85,10 @@ class OuraHomeViewModel(app: Application) : OuraDayViewModel(app) {
         failed = { Stress(false, null) },
         withChip = { s, _ -> s },
     ) { _, day, _ ->
-        val result = RingHealthData.stressNow(noop.repository, deviceId(), day.nowSec)
+        val result = RingHealthData.stressNow(
+            noop.repository, deviceId(), day.nowSec,
+            com.noop.ble.OuraCadencePrefs.read(getApplication()).estimatedHypnogram,
+        )
         RingsWidgetRefresh.publishStress(getApplication<Application>(), result?.score)
         Stress(false, result)
     }

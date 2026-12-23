@@ -3088,4 +3088,5 @@
     <string name="oura_stress_how_hrv">Średnie HRV z ostatniej nocy na tle maksymalnie 14 wcześniejszych. Niższe niż zwykle zwiększa obciążenie. Wymaga co najmniej 4 wcześniejszych nocy.</string>
     <string name="oura_stress_how_hr">Mediana tętna w bezruchu i na jawie w ciągu dnia na tle ostatniego tętna spoczynkowego. Wymaga co najmniej 30 minut bezruchu.</string>
     <string name="oura_stress_how_sleep">Sen krótszy niż 8 godzin i wydajność snu poniżej 90% zwiększają obciążenie.</string>
+    <string name="oura_stress_calm_short">Spokojne bloki: %1$d z wymaganych %2$d. Bloki 5-minutowe z tętnem: %3$d, sen: %4$d, ruch: %5$d.</string>
 </resources>

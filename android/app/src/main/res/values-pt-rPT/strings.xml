@@ -3064,4 +3064,5 @@
     <string name="oura_stress_how_hrv">A VFC média da última noite face a um máximo de 14 noites anteriores. Um valor abaixo do habitual aumenta a tensão. Requer pelo menos 4 noites anteriores.</string>
     <string name="oura_stress_how_hr">Mediana da frequência cardíaca parado e acordado durante o dia, face à frequência em repouso recente. Requer pelo menos 30 minutos parado.</string>
     <string name="oura_stress_how_sleep">Dormir menos de 8 horas e uma eficiência do sono abaixo de 90% aumentam a tensão.</string>
+    <string name="oura_stress_calm_short">Blocos calmos: %1$d de %2$d necessários. Blocos de 5 min com pulso: %3$d, a dormir: %4$d, em movimento: %5$d.</string>
 </resources>

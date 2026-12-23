@@ -16,8 +16,7 @@ object ActivityEstimate {
      * Method.
      *  - Scope: [ActivityInput.dayStartTs, dayEndTs) minus [ActivityInput.excludedRanges] (sleep).
      *  - motionMinutes: the sum of the ring's own `motion_seconds` / 60 (never sample count x cadence).
-     *  - activeMinutes: clock minutes that are motion-active (summed motion_seconds >= the configured
-     *    threshold) UNION minutes whose HR is at or above the configured share of heart-rate reserve.
+     *  - activeMinutes: minutes of sustained movement (see [boutMinutes]) UNION minutes whose HR is at or above the configured share of heart-rate reserve.
      *  - hrLoad: an Edwards-style zone-weighted load in "load units" (minutes in each %HRR zone x its
      *    weight). Each HR sample covers the time to the next sample, capped, so a gap in HR is never
      *    filled. Needs restingHrBpm and maxHrBpm with a usable reserve, else null (never guessed).
@@ -97,10 +96,10 @@ object ActivityEstimate {
             }
         }
 
-        // Motion-active minutes.
+        // Sustained movement.
         val perMinute = HashMap<Long, Long>()
         for (w in motion) perMinute.merge(w.ts / 60, w.motionSeconds.toLong(), Long::plus)
-        for ((m, sec) in perMinute) if (sec >= cfg.activeMinuteMotionSec) activeMinuteSet.add(m)
+        activeMinuteSet.addAll(boutMinutes(perMinute.filterValues { it >= cfg.activeMinuteMotionSec }.keys))
 
         val zoneMinutes = zoneSec.map { it / 60.0 }
         val hrLoad = if (reserve != null) zoneMinutes.indices.sumOf { zoneMinutes[it] * cfg.zoneWeights[it] } else null
@@ -116,6 +115,20 @@ object ActivityEstimate {
             stepsState = OuraScoreState.NOT_FROM_RING, exerciseHrState = OuraScoreState.NOT_FROM_RING,
             configVersion = ScoringConfig.VERSION,
         )
+    }
+
+    /**
+     * The minutes of every walking-length bout: moving minutes no more than the allowed pause apart, kept when
+     * there are enough of them. A short pause inside a kept bout counts as part of it.
+     */
+    private fun boutMinutes(moving: Set<Long>): List<Long> {
+        val cfg = ScoringConfig.Activity
+        val bouts = ArrayList<MutableList<Long>>()
+        for (m in moving.sorted()) {
+            val bout = bouts.lastOrNull()
+            if (bout != null && m - bout.last() <= cfg.activeBoutMaxPauseMin + 1) bout.add(m) else bouts.add(mutableListOf(m))
+        }
+        return bouts.filter { it.size >= cfg.activeBoutMinMinutes }.flatMap { (it.first()..it.last()).toList() }
     }
 
     private fun zoneIndex(frac: Double): Int {

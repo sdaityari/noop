@@ -880,7 +880,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val ringStress: StateFlow<com.noop.analytics.oura.RingStress.Result?> =
         combine(recentDays, ringHrvByDay, activeIsOura) { _, _, isOura -> isOura }
             .map { isOura ->
-                if (!isOura) null else RingHealthData.stressNow(repository, deviceId, System.currentTimeMillis() / 1000L)
+                if (!isOura) null else RingHealthData.stressNow(
+                    repository, deviceId, System.currentTimeMillis() / 1000L,
+                    com.noop.ble.OuraCadencePrefs.read(noopApp).estimatedHypnogram,
+                )
             }.flowOn(Dispatchers.IO)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

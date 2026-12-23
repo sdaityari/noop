@@ -6,11 +6,18 @@ import com.noop.analytics.oura.HrPoint
 import com.noop.analytics.oura.MotionWindow
 import com.noop.analytics.oura.RingStress
 import com.noop.data.DailyMetric
+import com.noop.data.SleepSession
 import com.noop.data.OuraStreamMapping
 import com.noop.data.WhoopRepository
-import com.noop.ouraviews.sleep.HrvBucket
 import com.noop.ouraviews.sleep.OuraHrvMapper
+import com.noop.ouraviews.sleep.OuraHrvNight
+import com.noop.ouraviews.sleep.OuraSleepInputs
+import com.noop.ouraviews.sleep.OuraSleepMapper
+import com.noop.ouraviews.sleep.OuraSleepStatus
 import com.noop.ouraviews.sleep.OuraRrHrv
+import com.noop.ouraviews.today.OuraTodayMapper
+import com.noop.ouraviews.today.OuraTodayRowsReader
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
 import org.json.JSONObject
 
@@ -26,6 +33,7 @@ internal object RingHealthData {
     private const val MOTION_LIMIT = 20_000
     private const val PRIOR_NIGHTS = 14
     private const val SLEEP_BUFFER_SEC = 1_800L
+    private const val SETTLED_SEC = 2 * DAY
     private const val COMPUTED_SESSIONS = PRIOR_NIGHTS + 1
 
     private fun dayKeyOf(): (Long) -> String {
@@ -47,18 +55,44 @@ internal object RingHealthData {
         computed + ring
     }.getOrDefault(emptyMap())
 
-    /** A moment to score. A [strict] (past) day only counts that day's own night; today takes the newest. */
+    /** A moment to score. A [strict] (past) day only counts that day's own night; today takes a fresh newest one. */
     data class StressAsOf(val sec: Long, val dayKey: String, val strict: Boolean)
+
+    /** Figures of one night that are costly to derive and no longer change once it is [SETTLED_SEC] old. */
+    private class NightFigure(val value: Double?)
+    private val hrvCache = ConcurrentHashMap<String, NightFigure>()
+    private val restingCache = ConcurrentHashMap<String, NightFigure>()
+
+    private suspend fun settled(
+        cache: ConcurrentHashMap<String, NightFigure>,
+        deviceId: String,
+        night: SleepSession,
+        read: suspend () -> Double?,
+    ): Double? {
+        val key = "$deviceId|${night.effectiveStartTs}|${night.endTs}"
+        cache[key]?.let { return it.value }
+        val value = read()
+        if (System.currentTimeMillis() / 1000L - night.endTs > SETTLED_SEC) cache[key] = NightFigure(value)
+        return value
+    }
 
     /**
      * The stress estimate for right now, or null when fewer than two of HRV / heart rate / sleep are available.
      * The Health tab, home card, details screen and widget all resolve it through [stressFor], so they cannot differ.
      */
-    suspend fun stressNow(repo: WhoopRepository, deviceId: String, nowSec: Long): RingStress.Result? =
-        stressFor(repo, deviceId, listOf(StressAsOf(nowSec, dayKeyOf()(nowSec), strict = false))).single()
+    suspend fun stressNow(repo: WhoopRepository, deviceId: String, nowSec: Long, estimateStages: Boolean): RingStress.Result? =
+        stressFor(repo, deviceId, listOf(StressAsOf(nowSec, dayKeyOf()(nowSec), strict = false)), estimateStages).single()
 
-    /** One result per entry of [asOfs], in order. Rows shared between days are read once. */
-    suspend fun stressFor(repo: WhoopRepository, deviceId: String, asOfs: List<StressAsOf>): List<RingStress.Result?> {
+    /**
+     * One result per entry of [asOfs], in order. A night is the one the Sleep ring picks
+     * ([OuraSleepMapper.selectNights]), so time asleep here is the figure shown under Sleep.
+     */
+    suspend fun stressFor(
+        repo: WhoopRepository,
+        deviceId: String,
+        asOfs: List<StressAsOf>,
+        estimateStages: Boolean,
+    ): List<RingStress.Result?> {
         if (asOfs.isEmpty()) return emptyList()
         return try {
             val keyOf = dayKeyOf()
@@ -68,19 +102,9 @@ internal object RingHealthData {
                 repo.eventsByKind(deviceId, OuraStreamMapping.EVENT_HRV, from, to, limit = HRV_LIMIT)
                     .mapNotNull { OuraHrvMapper.parse(it.ts, it.payloadJSON) },
                 keyOf,
-            ).associate { it.dayKey to it.avgRmssdMs.toDouble() }
-            val sessions = repo.sleepSessionsForDevice(deviceId, from, to).sortedByDescending { it.endTs }
-            val beats = HashMap<Long, List<HrvBucket>>()
-            val days = repo.daysMerged(deviceId)
-            asOfs.map { asOf ->
-                val low = asOf.sec - HRV_LOOKBACK_DAYS * DAY
-                val buckets = sessions.filter { it.endTs in low..asOf.sec }
-                    .take(COMPUTED_SESSIONS)
-                    .flatMap { s -> beats.getOrPut(s.startTs) { OuraRrHrv.read(repo, deviceId, listOf(s)) } }
-                val computed = OuraHrvMapper.nights(buckets, keyOf).associate { it.dayKey to it.avgRmssdMs.toDouble() }
-                val ring = ringNights.filterKeys { it >= keyOf(low) && it <= asOf.dayKey }
-                scoreAsOf(repo, deviceId, asOf, days.filter { it.day <= asOf.dayKey }, computed + ring)
-            }
+            )
+            val nights = OuraSleepMapper.selectNights(repo.sleepSessionsForDevice(deviceId, from, to), keyOf)
+            asOfs.map { asOf -> scoreAsOf(repo, deviceId, asOf, nights, ringNights, estimateStages) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -93,9 +117,52 @@ internal object RingHealthData {
         repo: WhoopRepository,
         deviceId: String,
         asOf: StressAsOf,
-        days: List<DailyMetric>,
-        hrvByDay: Map<String, Double>,
+        allNights: List<SleepSession>,
+        ringNights: List<OuraHrvNight>,
+        estimateStages: Boolean,
     ): RingStress.Result? {
+        val keyOf = dayKeyOf()
+        val zone = java.util.TimeZone.getDefault()
+        // Newest first, as selectNights returns them.
+        val upTo = allNights.filter { it.endTs <= asOf.sec && it.endTs >= asOf.sec - HRV_LOOKBACK_DAYS * DAY }
+        val night = if (asOf.strict) {
+            upTo.firstOrNull { keyOf(it.endTs) == asOf.dayKey }
+        } else {
+            upTo.firstOrNull()?.takeIf { asOf.sec - it.endTs <= OuraTodayMapper.STALE_NIGHT_SEC }
+        }
+        val nightKey = night?.let { keyOf(it.endTs) } ?: asOf.dayKey
+        val prior = upTo.filter { keyOf(it.endTs) < nightKey }.take(PRIOR_NIGHTS)
+
+        suspend fun hrv(n: SleepSession): Double? = settled(hrvCache, deviceId, n) {
+            OuraRrHrv.nightFor(repo, deviceId, n, ringNights, keyOf)?.avgRmssdMs?.toDouble()
+        }
+        suspend fun nightHr(n: SleepSession) =
+            repo.hrSamplesForDevice(deviceId, n.effectiveStartTs, n.endTs).map { HrPoint(it.ts, it.bpm) }
+        suspend fun resting(n: SleepSession): Double? =
+            settled(restingCache, deviceId, n) { OuraTodayMapper.restingFor(n, nightHr(n)) }
+
+        val lastHrv = night?.let { hrv(it) }
+        val priorHrv = prior.mapNotNull { hrv(it) }
+        val restingHr = (listOfNotNull(night) + prior).take(PRIOR_NIGHTS)
+            .mapNotNull { resting(it) }.takeIf { it.isNotEmpty() }?.average()
+
+        val sleep = night?.let { n ->
+            val rows = OuraTodayRowsReader(repo, zone, { 0 }, { asOf.sec })
+            OuraSleepMapper.build(
+                OuraSleepInputs(
+                    nights = upTo.dropWhile { it.startTs != n.startTs },
+                    selectedOffset = 0,
+                    hr = nightHr(n),
+                    motion = rows.readMotionNight(deviceId, n),
+                    skinTempByDay = emptyMap(),
+                    utcOffsetSec = zone.getOffset(n.endTs * 1000L) / 1000,
+                    dayKeyOf = keyOf,
+                    dateLabelOf = { "" },
+                    estimateStages = estimateStages,
+                ),
+            ).takeIf { it.status == OuraSleepStatus.READY }?.summary
+        }
+
         val from = asOf.sec - DAY
         val hr = repo.hrSamplesForDevice(deviceId, from, asOf.sec).map { HrPoint(it.ts, it.bpm) }
         val motion = repo.eventsByKind(deviceId, OuraStreamMapping.EVENT_MOTION, from, asOf.sec, limit = MOTION_LIMIT)
@@ -105,23 +172,18 @@ internal object RingHealthData {
             }
         val sleepWindows = repo.sleepSessionsForDevice(deviceId, from - DAY, asOf.sec)
             .map { (it.effectiveStartTs - SLEEP_BUFFER_SEC)..(it.endTs + SLEEP_BUFFER_SEC) }
-        val (calm, calmEpochs) = RingStress.calmDaytimeHr(hr, motion, sleepWindows, from, asOf.sec)
+        val calm = RingStress.calmDaytimeHr(hr, motion, sleepWindows, from, asOf.sec)
 
-        val nights = hrvByDay.toSortedMap()
-        val lastDay = if (asOf.strict) asOf.dayKey else nights.keys.lastOrNull()
-        val prior = if (lastDay == null) emptyList() else nights.headMap(lastDay).values.toList().takeLast(PRIOR_NIGHTS)
-        val recent = days.filter { it.restingHr != null }.takeLast(PRIOR_NIGHTS)
-        val sleepDay = days.lastOrNull { it.totalSleepMin != null }?.takeIf { !asOf.strict || it.day == asOf.dayKey }
         return RingStress.score(
             RingStress.Inputs(
-                lastNightHrv = lastDay?.let { nights[it] },
-                priorHrv = prior,
-                calmDaytimeHr = calm,
-                calmEpochs = calmEpochs,
-                restingHr = recent.takeIf { it.isNotEmpty() }?.map { it.restingHr!!.toDouble() }?.average(),
-                sleepMinutes = sleepDay?.totalSleepMin,
-                sleepEfficiencyPct = sleepDay?.efficiency?.let { if (it <= 1.0) it * 100.0 else it },
+                lastNightHrv = lastHrv,
+                priorHrv = priorHrv,
+                calmDaytimeHr = calm.median,
+                calmEpochs = calm.epochs,
+                restingHr = restingHr,
+                sleepMinutes = sleep?.totalSleepMin?.toDouble(),
+                sleepEfficiencyPct = sleep?.efficiencyPercent?.toDouble(),
             ),
-        )
+        )?.copy(calm = calm)
     }
 }

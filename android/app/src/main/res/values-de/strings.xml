@@ -3085,4 +3085,5 @@
     <string name="oura_stress_how_hrv">Durchschnittliche HRV der letzten Nacht im Vergleich zu bis zu 14 früheren Nächten. Niedriger als üblich erhöht die Belastung. Benötigt mindestens 4 frühere Nächte.</string>
     <string name="oura_stress_how_hr">Mittlere Herzfrequenz (Median) in ruhigen Wachphasen des Tages im Vergleich zum jüngsten Ruhepuls. Benötigt mindestens 30 Minuten Ruhe.</string>
     <string name="oura_stress_how_sleep">Weniger als 8 Stunden Schlaf und eine Schlafeffizienz unter 90% erhöhen die Belastung.</string>
+    <string name="oura_stress_calm_short">Ruhige Blöcke: %1$d von %2$d nötigen. 5-Minuten-Blöcke mit Puls: %3$d, Schlaf: %4$d, Bewegung: %5$d.</string>
 </resources>

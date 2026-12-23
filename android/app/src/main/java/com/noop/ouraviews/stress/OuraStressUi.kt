@@ -47,6 +47,16 @@ fun StressFactorRows(result: RingStress.Result?, onClick: ((RingStress.Key) -> U
                 }
             }
             c?.let { OuraCaption(it.detail) }
+            // Say which filter left too little calm heart rate, not just "No data".
+            val calm = result?.calm
+            if (c == null && key == RingStress.Key.HEART_RATE && calm != null && calm.epochs < RingStress.MIN_CALM_EPOCHS) {
+                OuraCaption(
+                    stringResource(
+                        R.string.oura_stress_calm_short,
+                        calm.epochs, RingStress.MIN_CALM_EPOCHS, calm.withHr, calm.asleep, calm.moving,
+                    ),
+                )
+            }
         }
     }
 }

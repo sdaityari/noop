@@ -3071,4 +3071,5 @@
     <string name="oura_stress_how_hrv">La VFC moyenne de la nuit dernière face à 14 nuits précédentes au maximum. Une valeur plus basse que d\'habitude ajoute de la tension. Au moins 4 nuits précédentes sont requises.</string>
     <string name="oura_stress_how_hr">Fréquence cardiaque médiane au calme et éveillé dans la journée, face à votre fréquence au repos récente. Au moins 30 minutes de calme sont requises.</string>
     <string name="oura_stress_how_sleep">Dormir moins de 8 heures et une efficacité du sommeil sous 90% ajoutent de la tension.</string>
+    <string name="oura_stress_calm_short">Blocs calmes : %1$d sur %2$d requis. Blocs de 5 min avec pouls : %3$d, sommeil : %4$d, mouvement : %5$d.</string>
 </resources>

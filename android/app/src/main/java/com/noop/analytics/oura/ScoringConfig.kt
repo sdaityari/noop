@@ -149,8 +149,17 @@ object ScoringConfig {
 
     /** ActivityEstimate: motion + HR only. */
     object Activity {
-        /** A clock minute counts as motion-active when its summed motion_seconds reach this. */
-        const val activeMinuteMotionSec: Int = 15
+        /**
+         * A clock minute is moving when its summed motion_seconds reach this. A walk reads about 27 s in every
+         * 30 s window (OURA_PROTOCOL.md section 6.13), so it clears this; an occasional hand movement does not.
+         */
+        const val activeMinuteMotionSec: Int = 40
+
+        /** Moving minutes count only in a bout holding at least this many of them... */
+        const val activeBoutMinMinutes: Int = 5
+
+        /** ...where a pause of at most this many minutes (window jitter, a road crossing) does not end it. */
+        const val activeBoutMaxPauseMin: Int = 1
 
         /** One HR sample is taken to cover the time to the next sample, capped here. */
         const val maxHrSampleGapSec: Long = 300

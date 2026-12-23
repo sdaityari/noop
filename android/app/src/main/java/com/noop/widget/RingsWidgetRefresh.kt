@@ -190,7 +190,10 @@ object RingsWidgetRefresh {
             sleep = state.ring(TodayRingKind.SLEEP)?.value,
             readiness = state.ring(TodayRingKind.READINESS)?.value,
             activity = state.ring(TodayRingKind.ACTIVITY)?.value,
-            stress = RingHealthData.stressNow(repo, deviceId, System.currentTimeMillis() / 1000L)?.score,
+            stress = RingHealthData.stressNow(
+                repo, deviceId, System.currentTimeMillis() / 1000L,
+                com.noop.ble.OuraCadencePrefs.read(app).estimatedHypnogram,
+            )?.score,
             storedHr = hr?.bpm,
             storedHrTs = hr?.ts,
             batteryPct = app.sourceCoordinator.ouraBatteryPct.value ?: r.bankedBattery?.soc?.toInt(),

@@ -3108,4 +3108,5 @@
     <string name="oura_stress_how_hrv">Last night\'s average HRV against up to 14 earlier nights. Lower than usual adds strain. Needs at least 4 earlier nights.</string>
     <string name="oura_stress_how_hr">Median heart rate while still and awake over the day, against your recent resting heart rate. Needs at least 30 minutes of still time.</string>
     <string name="oura_stress_how_sleep">Time asleep below 8 hours and sleep efficiency below 90% both add strain.</string>
+    <string name="oura_stress_calm_short">Calm blocks: %1$d of %2$d needed. 5-minute blocks with heart rate: %3$d, asleep: %4$d, moving: %5$d.</string>
 </resources>

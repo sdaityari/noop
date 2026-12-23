@@ -121,6 +121,20 @@ class ActivityEstimateTest {
         assertEquals(50 / 60.0, r.motionMinutes, 1e-9)
     }
 
+    /** Two 30 s windows a minute, [sec] of motion in each, for the given minutes after 10:00. */
+    private fun moving(minutes: Iterable<Int>, sec: Int = 27) =
+        minutes.flatMap { m -> listOf(0L, 30L).map { MotionWindow(T0 + hm(10, m) + it, sec) } }
+
+    @Test
+    fun aWalkCountsButShortBurstsDoNot() {
+        fun active(w: List<MotionWindow>) = ActivityEstimate.estimate(input(w, emptyList())).activeMinutes
+        assertEquals(5, active(moving(0 until 5)))
+        assertEquals(0, active(moving(0 until 4)))                          // too short
+        assertEquals(0, active(moving(listOf(0, 5, 10, 15, 20, 25))))       // scattered
+        assertEquals(0, active(moving(0 until 20, sec = 10)))               // light fidgeting
+        assertEquals(9, active(moving((0 until 4) + (5 until 9))))          // a one-minute pause is bridged
+    }
+
     @Test
     fun gapsAreClippedAroundASleepNap() {
         val nap = TsRange(T0 + hm(12), T0 + hm(12, 30))

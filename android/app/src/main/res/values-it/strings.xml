@@ -3040,4 +3040,5 @@
     <string name="oura_stress_how_hrv">La HRV media della scorsa notte rispetto a un massimo di 14 notti precedenti. Un valore più basso del solito aggiunge tensione. Servono almeno 4 notti precedenti.</string>
     <string name="oura_stress_how_hr">Frequenza cardiaca mediana da fermo e sveglio durante il giorno, rispetto alla frequenza a riposo recente. Servono almeno 30 minuti di quiete.</string>
     <string name="oura_stress_how_sleep">Dormire meno di 8 ore e un\'efficienza del sonno sotto il 90% aggiungono tensione.</string>
+    <string name="oura_stress_calm_short">Blocchi calmi: %1$d su %2$d necessari. Blocchi di 5 min con battito: %3$d, sonno: %4$d, movimento: %5$d.</string>
 </resources>
