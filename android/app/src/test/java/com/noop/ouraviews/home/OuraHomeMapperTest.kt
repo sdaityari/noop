@@ -79,8 +79,9 @@ class OuraHomeMapperTest {
             TrendDay("d$i", now - (89 - i) * 86_400L, sleepScore = if (i % 2 == 0) 80.0 else null)
         }
         val t = build(HomeRange.D30, series = gappy).trend(HomeTrendMetric.SLEEP)!!
-        assertEquals(t.chart!!.points.count { it.y != null }, t.daysWithValue)
-        assertTrue(t.chart.points.any { it.y == null })
+        val chart = t.chart!!
+        assertEquals(chart.points.count { it.y != null }, t.daysWithValue)
+        assertTrue(chart.points.any { it.y == null })
         assertEquals(30, t.dayStartTs.size)
     }
 
