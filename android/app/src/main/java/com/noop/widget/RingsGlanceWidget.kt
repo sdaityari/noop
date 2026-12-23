@@ -1,6 +1,12 @@
 package com.noop.widget
 
 import android.content.Context
+import kotlinx.coroutines.withTimeoutOrNull
+import com.noop.NoopApplication
+import androidx.glance.layout.fillMaxWidth
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -49,6 +55,8 @@ private val WIDE = 250.dp
 private val SIDE_COLUMN = 72.dp
 /** Heights at or above this have room for a name under each ring. */
 private val LABELLED = 84.dp
+private const val STALE_MS = 15 * 60_000L
+private const val SCORE_TIMEOUT_MS = 20_000L
 
 /** The Oura Sleep, Readiness and Activity rings on one row; heart rate and ring battery when wide. */
 class RingsGlanceWidget : GlanceAppWidget() {
@@ -56,10 +64,20 @@ class RingsGlanceWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val rings = runCatching { RingsWidgetStore.load(context) }.getOrDefault(RingsSnapshot())
-        val live = runCatching { WidgetSnapshotStore.load(context) }.getOrDefault(WidgetSnapshot())
+        // Score here too when there is nothing recent, so a newly placed widget does not wait on WorkManager.
+        val app = context.applicationContext as? NoopApplication
+        val last = RingsWidgetStore.load(context)
+        if (app != null && (last.problem != null || System.currentTimeMillis() - last.scoredAtMs > STALE_MS)) {
+            withTimeoutOrNull(SCORE_TIMEOUT_MS) { RingsWidgetRefresh.scoreAndSave(app) }
+        }
         val dark = WidgetTheme.isDark(context)
-        provideContent { RingsContent(rings, live, dark) }
+        provideContent {
+            // Read inside the composition: values read outside it stay frozen while the Glance session lives.
+            val version by RingsWidgetStore.version.collectAsState()
+            val rings = remember(version) { RingsWidgetStore.load(context) }
+            val live = runCatching { WidgetSnapshotStore.load(context) }.getOrDefault(WidgetSnapshot())
+            RingsContent(rings, live, dark)
+        }
     }
 }
 
@@ -95,7 +113,10 @@ private fun RingsContent(rings: RingsSnapshot, live: WidgetSnapshot, dark: Boole
     val ringHeight = size.height - 8.dp - if (labelled) 16.dp else 0.dp
     val diameter = min(ringsWidth / 3 - 4.dp, ringHeight).coerceAtLeast(24.dp)
 
-    Row(
+    // All three blank and a known reason: say it where the names would be, or in place of them.
+    val problem = rings.problem?.takeIf { rings.sleep == null && rings.readiness == null && rings.activity == null }
+
+    Column(
         modifier = GlanceModifier
             .fillMaxSize()
             .background(surface)
@@ -103,33 +124,37 @@ private fun RingsContent(rings: RingsSnapshot, live: WidgetSnapshot, dark: Boole
             .clickable(actionStartActivity<MainActivity>())
             .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        listOf(
-            TodayRingKind.SLEEP to rings.sleep,
-            TodayRingKind.READINESS to rings.readiness,
-            TodayRingKind.ACTIVITY to rings.activity,
-        ).forEach { (kind, value) ->
-            RingCell(kind, value, diameter, labelled, primary, secondary, GlanceModifier.defaultWeight())
-        }
-        if (wide) {
-            // A recent live push wins; otherwise the newest stored sample, dimmed.
-            val bpm = live.heartRate ?: rings.storedHr
-            val stale = live.heartRate == null || live.heartRateStale
-            Column(modifier = GlanceModifier.width(SIDE_COLUMN), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "\u2665 ${bpm ?: "-"}",
-                    style = TextStyle(
-                        color = if (stale) secondary else ColorProvider(primary),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                )
-                Text(
-                    text = "\uD83D\uDD0B " + ((live.batteryPct ?: rings.batteryPct)?.let { "$it%" } ?: "-"),
-                    style = TextStyle(color = ColorProvider(primary), fontSize = 13.sp),
-                )
+        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            listOf(
+                TodayRingKind.SLEEP to rings.sleep,
+                TodayRingKind.READINESS to rings.readiness,
+                TodayRingKind.ACTIVITY to rings.activity,
+            ).forEach { (kind, value) ->
+                RingCell(kind, value, diameter, labelled, primary, secondary, GlanceModifier.defaultWeight())
+            }
+            if (wide) {
+                // A recent live push wins; otherwise the newest stored sample, dimmed.
+                val bpm = live.heartRate ?: rings.storedHr
+                val stale = live.heartRate == null || live.heartRateStale
+                Column(modifier = GlanceModifier.width(SIDE_COLUMN), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "\u2665 ${bpm ?: "-"}",
+                        style = TextStyle(
+                            color = if (stale) secondary else ColorProvider(primary),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    )
+                    Text(
+                        text = "\uD83D\uDD0B " + ((live.batteryPct ?: rings.batteryPct)?.let { "$it%" } ?: "-"),
+                        style = TextStyle(color = ColorProvider(primary), fontSize = 13.sp),
+                    )
+                }
             }
         }
+        if (problem != null) Text(text = problem, maxLines = 1, style = TextStyle(color = secondary, fontSize = 10.sp))
     }
 }
 

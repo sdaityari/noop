@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -125,6 +126,8 @@ class OuraTodayViewModel internal constructor(
             OuraTodayMapper.build(inputs(r, l, pull))
         }
     }
+        // The rings widget shows what this screen shows.
+        .onEach { com.noop.widget.RingsWidgetRefresh.publish(getApplication<Application>(), it) }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OuraTodayUiState.Loading)
 
