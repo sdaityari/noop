@@ -17,6 +17,9 @@ import com.noop.ouraviews.trends.OuraTrendSeries
 import com.noop.ouraviews.trends.OuraTrendsLoader
 import com.noop.ui.NoopPrefs
 import com.noop.ui.ProfileStore
+import com.noop.ui.RingHealthData
+import com.noop.analytics.oura.RingStress
+import com.noop.widget.RingsWidgetRefresh
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,6 +76,20 @@ class OuraHomeViewModel(app: Application) : OuraDayViewModel(app) {
         withChip = { s, _ -> s },
     ) { reader, day, _ -> HomeExtrasLoad.Ready(readExtras(reader, day)) }
 
+    private class Stress(val loading: Boolean, val result: RingStress.Result?)
+
+    /** Read apart from the tiles: it goes through several nights of beats and must not hold them up. */
+    private val stress: StateFlow<Stress> = screenState(
+        loading = Stress(true, null),
+        extra = MutableStateFlow(Unit),
+        failed = { Stress(false, null) },
+        withChip = { s, _ -> s },
+    ) { _, day, _ ->
+        val result = RingHealthData.stressNow(noop.repository, deviceId(), day.nowSec)
+        RingsWidgetRefresh.publishStress(getApplication<Application>(), result?.score)
+        Stress(false, result)
+    }
+
     /**
      * Heart rate from the connected ring, only while its live stream is running. Observed, never requested:
      * this ViewModel does not start or stop the stream.
@@ -88,7 +105,8 @@ class OuraHomeViewModel(app: Application) : OuraDayViewModel(app) {
     /** What the tiles and trends render. */
     val state: StateFlow<OuraHomeUiState> = combine(series, extras, range, spo2On, liveBpm) { s, e, r, on, live ->
         OuraHomeMapper.build(OuraHomeInputs(range = r, spo2On = on, liveBpm = live, series = s, extras = e))
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OuraHomeUiState.Loading)
+    }.combine(stress) { ui, s -> ui.copy(stress = s.result, stressLoading = s.loading) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OuraHomeUiState.Loading)
 
     private fun deviceId(): String = noop.sourceCoordinator.activeDeviceId.value ?: noop.activeDeviceId
 

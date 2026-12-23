@@ -1,6 +1,7 @@
 package com.noop.ouraviews.home
 
 import androidx.compose.runtime.Immutable
+import com.noop.analytics.oura.RingStress
 import com.noop.ouraviews.common.SeriesChartModel
 
 /*
@@ -80,6 +81,9 @@ data class OuraHomeUiState(
     val skinTempAbsC: Double? = null,
     val restingHr: HomeRestingUi? = null,
     val hrv: HomeHrvUi? = null,
+    /** The stress estimate for right now; null while loading or when there is too little data. */
+    val stress: RingStress.Result? = null,
+    val stressLoading: Boolean = true,
     val trends: List<HomeTrendUi> = HomeTrendMetric.entries.map { HomeTrendUi(it, HomeTrendStatus.LOADING) },
 ) {
     fun trend(metric: HomeTrendMetric): HomeTrendUi? = trends.firstOrNull { it.metric == metric }

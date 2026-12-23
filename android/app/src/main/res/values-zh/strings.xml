@@ -3029,8 +3029,17 @@
     <string name="oura_hrv_title_est">HRV（估算）</string>
     <string name="oura_hrv_footnote_est">在本机根据戒指的逐搏间期计算的 RMSSD，每 5 分钟睡眠一个值。仅为估算：并非 Oura 评分，也不能与其他设备的 HRV 比较。</string>
     <string name="widget_rings_name">NOOP 三环</string>
-    <string name="widget_rings_description">睡眠、准备度和活动三环。加宽可显示心率和戒指电量。</string>
+    <string name="widget_rings_description">睡眠、准备度、活动和压力四环。加宽可显示心率和戒指电量。</string>
     <string name="widget_rings_no_score">暂无评分</string>
     <string name="oura_vr_hrv">HRV</string>
     <string name="oura_vr_unit_ms">毫秒</string>
+    <string name="oura_stress_short">压力</string>
+    <string name="oura_stress_higher">数值越高，负荷越大。</string>
+    <string name="oura_stress_factors">压力因素</string>
+    <string name="oura_stress_factor_strain">该因素的负荷</string>
+    <string name="oura_stress_weight">三项因素齐全时占总分的 %1$d%%。</string>
+    <string name="oura_stress_trend">最近 14 天</string>
+    <string name="oura_stress_how_hrv">昨晚的平均 HRV 与此前最多 14 晚相比。低于平时会增加负荷。至少需要此前 4 晚的数据。</string>
+    <string name="oura_stress_how_hr">白天清醒静止时的心率中位数，与近期静息心率相比。至少需要 30 分钟静止时间。</string>
+    <string name="oura_stress_how_sleep">睡眠不足 8 小时以及睡眠效率低于 90% 都会增加负荷。</string>
 </resources>

@@ -3095,8 +3095,17 @@
     <string name="oura_hrv_title_est">HRV (estimate)</string>
     <string name="oura_hrv_footnote_est">RMSSD worked out on this phone from the ring\'s beat-to-beat intervals, one value per 5 minutes of sleep. An estimate: not an Oura score, and not comparable with HRV from other devices.</string>
     <string name="widget_rings_name">NOOP rings</string>
-    <string name="widget_rings_description">Sleep, readiness and activity rings. Widen it for heart rate and ring battery.</string>
+    <string name="widget_rings_description">Sleep, readiness, activity and stress rings. Widen it for heart rate and ring battery.</string>
     <string name="widget_rings_no_score">no score</string>
     <string name="oura_vr_hrv">HRV</string>
     <string name="oura_vr_unit_ms">ms</string>
+    <string name="oura_stress_short">Stress</string>
+    <string name="oura_stress_higher">Higher means more strain.</string>
+    <string name="oura_stress_factors">Stress factors</string>
+    <string name="oura_stress_factor_strain">Factor strain</string>
+    <string name="oura_stress_weight">%1$d%% of the score when all three factors are present.</string>
+    <string name="oura_stress_trend">Last 14 days</string>
+    <string name="oura_stress_how_hrv">Last night\'s average HRV against up to 14 earlier nights. Lower than usual adds strain. Needs at least 4 earlier nights.</string>
+    <string name="oura_stress_how_hr">Median heart rate while still and awake over the day, against your recent resting heart rate. Needs at least 30 minutes of still time.</string>
+    <string name="oura_stress_how_sleep">Time asleep below 8 hours and sleep efficiency below 90% both add strain.</string>
 </resources>

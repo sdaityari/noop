@@ -2954,8 +2954,17 @@
     <string name="oura_hrv_title_est">ВСР (оценка)</string>
     <string name="oura_hrv_footnote_est">RMSSD рассчитан на этом телефоне по интервалам между ударами сердца от кольца: одно значение за 5 минут сна. Это оценка: не показатель Oura и не сравнима с ВСР других устройств.</string>
     <string name="widget_rings_name">Кольца NOOP</string>
-    <string name="widget_rings_description">Кольца сна, готовности и активности. Растяните, чтобы видеть пульс и заряд кольца.</string>
+    <string name="widget_rings_description">Кольца сна, готовности, активности и стресса. Растяните, чтобы видеть пульс и заряд кольца.</string>
     <string name="widget_rings_no_score">нет оценки</string>
     <string name="oura_vr_hrv">ВСР</string>
     <string name="oura_vr_unit_ms">мс</string>
+    <string name="oura_stress_short">Стресс</string>
+    <string name="oura_stress_higher">Чем выше, тем больше нагрузка.</string>
+    <string name="oura_stress_factors">Факторы стресса</string>
+    <string name="oura_stress_factor_strain">Нагрузка фактора</string>
+    <string name="oura_stress_weight">%1$d%% оценки, когда есть все три фактора.</string>
+    <string name="oura_stress_trend">Последние 14 дней</string>
+    <string name="oura_stress_how_hrv">Средняя ВСР прошлой ночи в сравнении с 14 предыдущими (не более). Ниже обычного добавляет нагрузку. Нужно минимум 4 предыдущие ночи.</string>
+    <string name="oura_stress_how_hr">Медианный пульс в покое и бодрствовании за день в сравнении с недавним пульсом покоя. Нужно минимум 30 минут покоя.</string>
+    <string name="oura_stress_how_sleep">Сон меньше 8 часов и эффективность сна ниже 90% добавляют нагрузку.</string>
 </resources>

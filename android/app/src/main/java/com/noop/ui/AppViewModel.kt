@@ -878,10 +878,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Ring only: the experimental stress estimate (HRV + calm daytime heart rate + last night's sleep), or null. */
     val ringStress: StateFlow<com.noop.analytics.oura.RingStress.Result?> =
-        combine(recentDays, ringHrvByDay, activeIsOura) { days, hrv, isOura -> Triple(days, hrv, isOura) }
-            .map { (days, hrv, isOura) ->
-                if (!isOura || hrv.isEmpty()) null
-                else RingHealthData.stress(repository, deviceId, System.currentTimeMillis() / 1000L, days, hrv)
+        combine(recentDays, ringHrvByDay, activeIsOura) { _, _, isOura -> isOura }
+            .map { isOura ->
+                if (!isOura) null else RingHealthData.stressNow(repository, deviceId, System.currentTimeMillis() / 1000L)
             }.flowOn(Dispatchers.IO)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

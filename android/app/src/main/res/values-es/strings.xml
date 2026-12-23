@@ -3059,8 +3059,17 @@
     <string name="oura_hrv_title_est">HRV (estimación)</string>
     <string name="oura_hrv_footnote_est">RMSSD calculado en este teléfono a partir de los intervalos entre latidos del anillo: un valor por cada 5 minutos de sueño. Es una estimación: no es una puntuación de Oura ni se puede comparar con la HRV de otros dispositivos.</string>
     <string name="widget_rings_name">Anillos NOOP</string>
-    <string name="widget_rings_description">Anillos de sueño, preparación y actividad. Ensánchalo para ver la frecuencia cardíaca y la batería del anillo.</string>
+    <string name="widget_rings_description">Anillos de sueño, preparación, actividad y estrés. Ensánchalo para ver la frecuencia cardíaca y la batería del anillo.</string>
     <string name="widget_rings_no_score">sin puntuación</string>
     <string name="oura_vr_hrv">HRV</string>
     <string name="oura_vr_unit_ms">ms</string>
+    <string name="oura_stress_short">Estrés</string>
+    <string name="oura_stress_higher">Cuanto más alto, más tensión.</string>
+    <string name="oura_stress_factors">Factores de estrés</string>
+    <string name="oura_stress_factor_strain">Tensión del factor</string>
+    <string name="oura_stress_weight">%1$d%% de la puntuación cuando están los tres factores.</string>
+    <string name="oura_stress_trend">Últimos 14 días</string>
+    <string name="oura_stress_how_hrv">La VFC media de anoche frente a hasta 14 noches anteriores. Un valor menor de lo habitual suma tensión. Requiere al menos 4 noches anteriores.</string>
+    <string name="oura_stress_how_hr">Mediana de la frecuencia cardíaca en reposo y despierto durante el día, frente a tu frecuencia en reposo reciente. Requiere al menos 30 minutos de quietud.</string>
+    <string name="oura_stress_how_sleep">Dormir menos de 8 horas y una eficiencia del sueño inferior al 90% suman tensión.</string>
 </resources>

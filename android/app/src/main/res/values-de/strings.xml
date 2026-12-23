@@ -3072,8 +3072,17 @@
     <string name="oura_hrv_title_est">HRV (Schätzung)</string>
     <string name="oura_hrv_footnote_est">RMSSD, auf diesem Telefon aus den Schlagintervallen des Rings berechnet: ein Wert pro 5 Minuten Schlaf. Eine Schätzung: kein Oura-Score und nicht mit HRV anderer Geräte vergleichbar.</string>
     <string name="widget_rings_name">NOOP-Ringe</string>
-    <string name="widget_rings_description">Ringe für Schlaf, Bereitschaft und Aktivität. Breiter zeigt Herzfrequenz und Ring-Akku.</string>
+    <string name="widget_rings_description">Ringe für Schlaf, Bereitschaft, Aktivität und Stress. Breiter zeigt Herzfrequenz und Ring-Akku.</string>
     <string name="widget_rings_no_score">kein Wert</string>
     <string name="oura_vr_hrv">HRV</string>
     <string name="oura_vr_unit_ms">ms</string>
+    <string name="oura_stress_short">Stress</string>
+    <string name="oura_stress_higher">Höher bedeutet mehr Belastung.</string>
+    <string name="oura_stress_factors">Stressfaktoren</string>
+    <string name="oura_stress_factor_strain">Belastung durch den Faktor</string>
+    <string name="oura_stress_weight">%1$d%% der Wertung, wenn alle drei Faktoren vorliegen.</string>
+    <string name="oura_stress_trend">Letzte 14 Tage</string>
+    <string name="oura_stress_how_hrv">Durchschnittliche HRV der letzten Nacht im Vergleich zu bis zu 14 früheren Nächten. Niedriger als üblich erhöht die Belastung. Benötigt mindestens 4 frühere Nächte.</string>
+    <string name="oura_stress_how_hr">Mittlere Herzfrequenz (Median) in ruhigen Wachphasen des Tages im Vergleich zum jüngsten Ruhepuls. Benötigt mindestens 30 Minuten Ruhe.</string>
+    <string name="oura_stress_how_sleep">Weniger als 8 Stunden Schlaf und eine Schlafeffizienz unter 90% erhöhen die Belastung.</string>
 </resources>

@@ -71,6 +71,8 @@ import androidx.compose.ui.unit.dp
 import com.noop.R
 import com.noop.analytics.oura.OuraScoreState
 import com.noop.ouraviews.common.OuraSeriesChart
+import com.noop.ouraviews.stress.StressFactorRows
+import com.noop.ouraviews.stress.stressLevelRes
 import com.noop.ouraviews.today.ActivityFactKey
 import com.noop.ouraviews.today.ActivityRows
 import com.noop.ouraviews.today.ContributorRows
@@ -132,7 +134,9 @@ fun OuraHomeBlock(
     initialOpen: TodayRingKind? = null,
     /** Opens the Trends screen on this metric. Tiles with a trend (resting HR, temperature, sleep) use it. */
     onOpenTrend: (TrendMetric) -> Unit = {},
+    onOpenStress: () -> Unit = {},
 ) {
+    var stressOpen by rememberSaveable { mutableStateOf(false) }
     var openCode by rememberSaveable { mutableStateOf(RingAccordionState(initialOpen).code) }
     val accordion = RingAccordionState.fromCode(openCode)
     val rings = TodayRingKind.entries.map { kind ->
@@ -149,7 +153,10 @@ fun OuraHomeBlock(
             HomeRing(
                 ring = ring,
                 expanded = accordion.isOpen(ring.kind),
-                onClick = { openCode = accordion.onTap(ring.kind).code },
+                onClick = {
+                    openCode = accordion.onTap(ring.kind).code
+                    stressOpen = false
+                },
                 modifier = Modifier.weight(1f),
             )
         }
@@ -166,6 +173,17 @@ fun OuraHomeBlock(
                 TodayRingKind.ACTIVITY -> onOpenActivity()
             }
         },
+    )
+
+    // One section open at a time, shared with the rings.
+    StressCard(
+        home = home,
+        expanded = stressOpen,
+        onClick = {
+            stressOpen = !stressOpen
+            openCode = RingAccordionState.NONE
+        },
+        onOpenDetails = onOpenStress,
     )
 
     HomeGroups(state, home, tempUnit, nowMs, onOpenSleep, onOpenHeartRate, onOpenTemperature, onOpenTrend)
@@ -333,6 +351,72 @@ private fun SectionBody(kind: TodayRingKind, state: OuraTodayUiState, home: Oura
                 stringResource(R.string.oura_home_t_kcal),
                 home.kcalToday?.let { stringResource(R.string.oura_d_kcal, it) } ?: stringResource(R.string.oura_home_kcal_unavailable),
             )
+        }
+    }
+}
+
+@Composable
+private fun StressCard(home: OuraHomeUiState, expanded: Boolean, onClick: () -> Unit, onOpenDetails: () -> Unit) {
+    val reduced = rememberReduceMotion()
+    val ms = if (reduced) 0 else 240
+    val result = home.stress
+    val stateText = stringResource(if (expanded) R.string.oura_home_expanded else R.string.oura_home_collapsed)
+    NoopCard(
+        modifier = Modifier
+            .then(
+                if (expanded) Modifier.border(1.5.dp, Palette.stressColor, RoundedCornerShape(Metrics.cardRadius))
+                else Modifier,
+            )
+            .clip(RoundedCornerShape(Metrics.cardRadius))
+            .semantics { stateDescription = stateText }
+            .clickable(role = Role.Button, onClick = onClick),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+            Box(contentAlignment = Alignment.Center) {
+                GlowRing(
+                    fraction = (result?.score ?: 0) / 100f,
+                    value = (result?.score ?: 0).toDouble(),
+                    color = Palette.stressColor,
+                    diameter = 56.dp,
+                    lineWidth = 6.dp,
+                    showsLabel = result != null,
+                )
+                if (result == null) Text(NO_VALUE, style = NoopType.number(20f), color = Palette.textTertiary)
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.oura_stress_short), style = NoopType.body, color = Palette.textPrimary)
+                val caption = when {
+                    result != null -> stringResource(stressLevelRes(result.level))
+                    home.stressLoading -> ""
+                    else -> stringResource(R.string.oura_today_ring_no_data)
+                }
+                Text(caption, style = NoopType.footnote, color = Palette.textSecondary)
+                Text(stringResource(R.string.oura_stress_higher), style = NoopType.footnote, color = Palette.textTertiary)
+            }
+        }
+    }
+    AnimatedVisibility(
+        visible = expanded,
+        enter = expandVertically(tween(ms)) + fadeIn(tween(ms)),
+        exit = shrinkVertically(tween(ms)) + fadeOut(tween(ms)),
+    ) {
+        NoopCard {
+            Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+                Overline(stringResource(R.string.oura_stress_factors))
+                StressFactorRows(result)
+                if (result == null && !home.stressLoading) {
+                    Text(stringResource(R.string.oura_stress_none), style = NoopType.footnote, color = Palette.textSecondary)
+                }
+                Text(
+                    stringResource(R.string.oura_today_details),
+                    style = NoopType.subhead,
+                    color = Palette.accent,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(Metrics.cornerXs))
+                        .clickable(role = Role.Button, onClick = onOpenDetails)
+                        .padding(vertical = Metrics.space6),
+                )
+            }
         }
     }
 }

@@ -3075,8 +3075,17 @@
     <string name="oura_hrv_title_est">HRV (szacunek)</string>
     <string name="oura_hrv_footnote_est">RMSSD obliczone na tym telefonie z odstępów między uderzeniami serca z pierścienia: jedna wartość na 5 minut snu. To szacunek: nie jest to wynik Oura i nie można go porównywać z HRV z innych urządzeń.</string>
     <string name="widget_rings_name">Pierścienie NOOP</string>
-    <string name="widget_rings_description">Pierścienie snu, gotowości i aktywności. Poszerz, aby zobaczyć tętno i baterię pierścienia.</string>
+    <string name="widget_rings_description">Pierścienie snu, gotowości, aktywności i stresu. Poszerz, aby zobaczyć tętno i baterię pierścienia.</string>
     <string name="widget_rings_no_score">brak wyniku</string>
     <string name="oura_vr_hrv">HRV</string>
     <string name="oura_vr_unit_ms">ms</string>
+    <string name="oura_stress_short">Stres</string>
+    <string name="oura_stress_higher">Im wyżej, tym większe obciążenie.</string>
+    <string name="oura_stress_factors">Czynniki stresu</string>
+    <string name="oura_stress_factor_strain">Obciążenie czynnika</string>
+    <string name="oura_stress_weight">%1$d%% wyniku, gdy dostępne są wszystkie trzy czynniki.</string>
+    <string name="oura_stress_trend">Ostatnie 14 dni</string>
+    <string name="oura_stress_how_hrv">Średnie HRV z ostatniej nocy na tle maksymalnie 14 wcześniejszych. Niższe niż zwykle zwiększa obciążenie. Wymaga co najmniej 4 wcześniejszych nocy.</string>
+    <string name="oura_stress_how_hr">Mediana tętna w bezruchu i na jawie w ciągu dnia na tle ostatniego tętna spoczynkowego. Wymaga co najmniej 30 minut bezruchu.</string>
+    <string name="oura_stress_how_sleep">Sen krótszy niż 8 godzin i wydajność snu poniżej 90% zwiększają obciążenie.</string>
 </resources>

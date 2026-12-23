@@ -49,6 +49,7 @@ import com.noop.ouraviews.home.shortRingNameRes
 import com.noop.ouraviews.today.TodayRingKind
 import com.noop.ouraviews.today.ringColor
 import com.noop.ui.MainActivity
+import com.noop.ui.Palette
 
 /** Widths at or above this add the heart-rate and ring-battery column. */
 private val WIDE = 250.dp
@@ -58,7 +59,7 @@ private val LABELLED = 84.dp
 private const val STALE_MS = 15 * 60_000L
 private const val SCORE_TIMEOUT_MS = 20_000L
 
-/** The Oura Sleep, Readiness and Activity rings on one row; heart rate and ring battery when wide. */
+/** The Oura Sleep, Readiness, Activity and Stress rings on one row; heart rate and ring battery when wide. */
 class RingsGlanceWidget : GlanceAppWidget() {
 
     override val sizeMode: SizeMode = SizeMode.Exact
@@ -111,10 +112,10 @@ private fun RingsContent(rings: RingsSnapshot, live: WidgetSnapshot, dark: Boole
 
     val ringsWidth = size.width - 12.dp - if (wide) SIDE_COLUMN else 0.dp
     val ringHeight = size.height - 8.dp - if (labelled) 16.dp else 0.dp
-    val diameter = min(ringsWidth / 3 - 4.dp, ringHeight).coerceAtLeast(24.dp)
+    val diameter = min(ringsWidth / 4 - 4.dp, ringHeight).coerceAtLeast(24.dp)
 
-    // All three blank and a known reason: say it where the names would be, or in place of them.
-    val problem = rings.problem?.takeIf { rings.sleep == null && rings.readiness == null && rings.activity == null }
+    // All blank and a known reason: say it where the names would be, or in place of them.
+    val problem = rings.problem?.takeIf { rings.sleep == null && rings.readiness == null && rings.activity == null && rings.stress == null }
 
     Column(
         modifier = GlanceModifier
@@ -132,8 +133,13 @@ private fun RingsContent(rings: RingsSnapshot, live: WidgetSnapshot, dark: Boole
                 TodayRingKind.READINESS to rings.readiness,
                 TodayRingKind.ACTIVITY to rings.activity,
             ).forEach { (kind, value) ->
-                RingCell(kind, value, diameter, labelled, primary, secondary, GlanceModifier.defaultWeight())
+                val name = LocalContext.current.getString(shortRingNameRes(kind))
+                RingCell(name, ringColor(kind), value, diameter, labelled, primary, secondary, GlanceModifier.defaultWeight())
             }
+            RingCell(
+                LocalContext.current.getString(R.string.oura_stress_short), Palette.stressColor, rings.stress,
+                diameter, labelled, primary, secondary, GlanceModifier.defaultWeight(),
+            )
             if (wide) {
                 // A recent live push wins; otherwise the newest stored sample, dimmed.
                 val bpm = live.heartRate ?: rings.storedHr
@@ -160,7 +166,8 @@ private fun RingsContent(rings: RingsSnapshot, live: WidgetSnapshot, dark: Boole
 
 @Composable
 private fun RingCell(
-    kind: TodayRingKind,
+    name: String,
+    color: Color,
     value: Int?,
     diameter: Dp,
     labelled: Boolean,
@@ -169,11 +176,10 @@ private fun RingCell(
     modifier: GlanceModifier,
 ) {
     val context = LocalContext.current
-    val name = context.getString(shortRingNameRes(kind))
     val px = (diameter.value * context.resources.displayMetrics.density).toInt().coerceIn(48, 256)
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Image(
-            provider = ImageProvider(ringBitmap(px, value, ringColor(kind).toArgb(), textColor.toArgb())),
+            provider = ImageProvider(ringBitmap(px, value, color.toArgb(), textColor.toArgb())),
             contentDescription = "$name ${value ?: context.getString(R.string.widget_rings_no_score)}",
             modifier = GlanceModifier.size(diameter),
         )

@@ -176,6 +176,7 @@ internal enum class Destination(
     OuraHeartRate("oura_heart_rate", R.string.oura_d_hr_title, Icons.Filled.MonitorHeart),
     OuraTemperature("oura_temperature", R.string.oura_d_temp_title, Icons.Filled.MonitorHeart),
     OuraReadiness("oura_readiness", R.string.oura_d_ready_title, Icons.Filled.MonitorHeart),
+    OuraStress("oura_stress", R.string.oura_stress_title, Icons.Filled.MonitorHeart),
     OuraActivity("oura_activity", R.string.oura_d_act_title, Icons.Filled.Bolt),
     OuraTrends("oura_trends", R.string.oura_tr_title, Icons.AutoMirrored.Filled.TrendingUp),
     OuraInsights("oura_insights", R.string.oura_ins_title, Icons.Filled.Insights),
@@ -669,6 +670,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                             onOpenActivity = { nav.navigate(Destination.OuraActivity.route) },
                             onOpenHeartRate = { nav.navigate(Destination.OuraHeartRate.route) },
                             onOpenTemperature = { nav.navigate(Destination.OuraTemperature.route) },
+                            onOpenStress = { nav.navigate(Destination.OuraStress.route) },
                             onOpenTrend = { metric ->
                                 com.noop.ouraviews.trends.OuraTrendsLaunch.request(metric)
                                 nav.navigate(Destination.OuraTrends.route)
@@ -733,6 +735,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 composable(Destination.OuraHeartRate.route) { com.noop.ouraviews.heartrate.OuraHeartRateRoute() }
                 composable(Destination.OuraTemperature.route) { com.noop.ouraviews.temperature.OuraTemperatureRoute() }
                 composable(Destination.OuraReadiness.route) { com.noop.ouraviews.readiness.OuraReadinessRoute() }
+                composable(Destination.OuraStress.route) { com.noop.ouraviews.stress.OuraStressRoute() }
                 composable(Destination.OuraActivity.route) { com.noop.ouraviews.activity.OuraActivityRoute() }
                 composable(Destination.OuraTrends.route) { com.noop.ouraviews.trends.OuraTrendsRoute() }
                 composable(Destination.OuraInsights.route) { com.noop.ouraviews.insights.OuraInsightsRoute() }

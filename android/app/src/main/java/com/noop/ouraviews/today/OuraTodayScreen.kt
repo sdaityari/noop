@@ -90,6 +90,7 @@ fun OuraTodayRoute(
     onOpenTemperature: () -> Unit = {},
     onOpenTrend: (TrendMetric) -> Unit = {},
     moreContent: @Composable () -> Unit = {},
+    onOpenStress: () -> Unit = {},
     vm: OuraTodayViewModel = viewModel(),
     homeVm: OuraHomeViewModel = viewModel(),
 ) {
@@ -117,6 +118,7 @@ fun OuraTodayRoute(
         onOpenTemperature = onOpenTemperature,
         onOpenTrend = onOpenTrend,
         moreContent = moreContent,
+        onOpenStress = onOpenStress,
         tempUnit = UnitPrefs.temperature(context),
         nowMs = System.currentTimeMillis(),
     )
@@ -142,6 +144,7 @@ fun OuraTodayContent(
     home: OuraHomeUiState = OuraHomeUiState.Loading,
     onSelectRange: (HomeRange) -> Unit = {},
     initialOpen: TodayRingKind? = null,
+    onOpenStress: () -> Unit = {},
 ) {
     val pull = rememberPullToRefreshState()
     LaunchedEffect(pull.isRefreshing) {
@@ -182,11 +185,11 @@ fun OuraTodayContent(
                     )
                     // Heart rate, battery and the rest can arrive before any score, so the tiles still show.
                     OuraHomeBlock(state, home, tempUnit, nowMs, onSelectRange, onPullToSync, onOpenFindRing, onOpenSleep,
-                        onOpenReadiness, onOpenActivity, onOpenHeartRate, onOpenTemperature, moreContent, initialOpen, onOpenTrend)
+                        onOpenReadiness, onOpenActivity, onOpenHeartRate, onOpenTemperature, moreContent, initialOpen, onOpenTrend, onOpenStress)
                 }
 
                 OuraTodayStatus.READY -> OuraHomeBlock(state, home, tempUnit, nowMs, onSelectRange, onPullToSync, onOpenFindRing,
-                    onOpenSleep, onOpenReadiness, onOpenActivity, onOpenHeartRate, onOpenTemperature, moreContent, initialOpen, onOpenTrend)
+                    onOpenSleep, onOpenReadiness, onOpenActivity, onOpenHeartRate, onOpenTemperature, moreContent, initialOpen, onOpenTrend, onOpenStress)
             }
         }
         // Compose the indicator only while a pull is in progress, as the original Today does, so an idle

@@ -22,6 +22,7 @@ import com.noop.ouraviews.today.OuraTodayRowsReader
 import com.noop.ouraviews.today.RingStatusUi
 import com.noop.ouraviews.today.TodayRingKind
 import com.noop.ui.ProfileStore
+import com.noop.ui.RingHealthData
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
@@ -30,6 +31,8 @@ data class RingsSnapshot(
     val sleep: Int? = null,
     val readiness: Int? = null,
     val activity: Int? = null,
+    /** Stress estimate, where higher means more strain. */
+    val stress: Int? = null,
     /** Newest stored heart-rate sample and its time (unix seconds), for when no live push is recent. */
     val storedHr: Int? = null,
     val storedHrTs: Long? = null,
@@ -52,6 +55,7 @@ object RingsWidgetStore {
             sleep = int("sleep"),
             readiness = int("readiness"),
             activity = int("activity"),
+            stress = int("stress"),
             storedHr = int("hr"),
             storedHrTs = p.getLong("hrTs", 0L).takeIf { it > 0L },
             batteryPct = int("battery"),
@@ -65,6 +69,7 @@ object RingsWidgetStore {
             .putInt("sleep", s.sleep ?: -1)
             .putInt("readiness", s.readiness ?: -1)
             .putInt("activity", s.activity ?: -1)
+            .putInt("stress", s.stress ?: -1)
             .putInt("hr", s.storedHr ?: -1)
             .putLong("hrTs", s.storedHrTs ?: 0L)
             .putInt("battery", s.batteryPct ?: -1)
@@ -144,6 +149,15 @@ object RingsWidgetRefresh {
         runCatching { RingsGlanceWidget().updateAll(app) }
     }
 
+    /** The home card's own stress score, pushed as it shows it. */
+    suspend fun publishStress(context: Context, stress: Int?) {
+        val app = context.applicationContext
+        val old = RingsWidgetStore.load(app)
+        if (old.stress == stress) return
+        RingsWidgetStore.save(app, old.copy(stress = stress))
+        runCatching { RingsGlanceWidget().updateAll(app) }
+    }
+
     /** The same reads and mapper as the home screen, so the widget cannot show a different score. */
     private suspend fun score(app: NoopApplication): Pair<OuraTodayUiState, RingsSnapshot> {
         val repo = app.repository
@@ -176,6 +190,7 @@ object RingsWidgetRefresh {
             sleep = state.ring(TodayRingKind.SLEEP)?.value,
             readiness = state.ring(TodayRingKind.READINESS)?.value,
             activity = state.ring(TodayRingKind.ACTIVITY)?.value,
+            stress = RingHealthData.stressNow(repo, deviceId, System.currentTimeMillis() / 1000L)?.score,
             storedHr = hr?.bpm,
             storedHrTs = hr?.ts,
             batteryPct = app.sourceCoordinator.ouraBatteryPct.value ?: r.bankedBattery?.soc?.toInt(),

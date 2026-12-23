@@ -3058,8 +3058,17 @@
     <string name="oura_hrv_title_est">VFC (estimation)</string>
     <string name="oura_hrv_footnote_est">RMSSD calculé sur ce téléphone à partir des intervalles entre battements de la bague : une valeur par tranche de 5 minutes de sommeil. Une estimation : ce n\'est pas un score Oura et elle n\'est pas comparable à la VFC d\'autres appareils.</string>
     <string name="widget_rings_name">Anneaux NOOP</string>
-    <string name="widget_rings_description">Anneaux sommeil, récupération et activité. Élargissez-le pour la fréquence cardiaque et la batterie de la bague.</string>
+    <string name="widget_rings_description">Anneaux sommeil, récupération, activité et stress. Élargissez-le pour la fréquence cardiaque et la batterie de la bague.</string>
     <string name="widget_rings_no_score">aucun score</string>
     <string name="oura_vr_hrv">VFC</string>
     <string name="oura_vr_unit_ms">ms</string>
+    <string name="oura_stress_short">Stress</string>
+    <string name="oura_stress_higher">Plus c\'est élevé, plus la tension est forte.</string>
+    <string name="oura_stress_factors">Facteurs de stress</string>
+    <string name="oura_stress_factor_strain">Tension du facteur</string>
+    <string name="oura_stress_weight">%1$d%% du score quand les trois facteurs sont présents.</string>
+    <string name="oura_stress_trend">14 derniers jours</string>
+    <string name="oura_stress_how_hrv">La VFC moyenne de la nuit dernière face à 14 nuits précédentes au maximum. Une valeur plus basse que d\'habitude ajoute de la tension. Au moins 4 nuits précédentes sont requises.</string>
+    <string name="oura_stress_how_hr">Fréquence cardiaque médiane au calme et éveillé dans la journée, face à votre fréquence au repos récente. Au moins 30 minutes de calme sont requises.</string>
+    <string name="oura_stress_how_sleep">Dormir moins de 8 heures et une efficacité du sommeil sous 90% ajoutent de la tension.</string>
 </resources>

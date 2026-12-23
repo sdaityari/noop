@@ -3051,8 +3051,17 @@
     <string name="oura_hrv_title_est">HRV (estimativa)</string>
     <string name="oura_hrv_footnote_est">RMSSD calculado neste telemóvel a partir dos intervalos entre batimentos do anel: um valor por cada 5 minutos de sono. É uma estimativa: não é uma pontuação Oura nem é comparável com a HRV de outros dispositivos.</string>
     <string name="widget_rings_name">Anéis NOOP</string>
-    <string name="widget_rings_description">Anéis de sono, prontidão e atividade. Alargue para ver a frequência cardíaca e a bateria do anel.</string>
+    <string name="widget_rings_description">Anéis de sono, prontidão, atividade e stress. Alargue para ver a frequência cardíaca e a bateria do anel.</string>
     <string name="widget_rings_no_score">sem pontuação</string>
     <string name="oura_vr_hrv">HRV</string>
     <string name="oura_vr_unit_ms">ms</string>
+    <string name="oura_stress_short">Stress</string>
+    <string name="oura_stress_higher">Quanto mais alto, maior a tensão.</string>
+    <string name="oura_stress_factors">Fatores de stress</string>
+    <string name="oura_stress_factor_strain">Tensão do fator</string>
+    <string name="oura_stress_weight">%1$d%% da pontuação quando existem os três fatores.</string>
+    <string name="oura_stress_trend">Últimos 14 dias</string>
+    <string name="oura_stress_how_hrv">A VFC média da última noite face a um máximo de 14 noites anteriores. Um valor abaixo do habitual aumenta a tensão. Requer pelo menos 4 noites anteriores.</string>
+    <string name="oura_stress_how_hr">Mediana da frequência cardíaca parado e acordado durante o dia, face à frequência em repouso recente. Requer pelo menos 30 minutos parado.</string>
+    <string name="oura_stress_how_sleep">Dormir menos de 8 horas e uma eficiência do sono abaixo de 90% aumentam a tensão.</string>
 </resources>

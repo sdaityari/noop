@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One row high. Three cells show the rings; widening adds heart rate and ring battery. updatePeriodMillis=0:
+<!-- One row high. Three cells show the four rings; widening adds heart rate and ring battery. updatePeriodMillis=0:
      the app and RingsWidgetRefresh push updates. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_rings_description"
