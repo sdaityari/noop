@@ -53,7 +53,7 @@ fun StressFactorRows(result: RingStress.Result?, onClick: ((RingStress.Key) -> U
                 OuraCaption(
                     stringResource(
                         R.string.oura_stress_calm_short,
-                        calm.epochs, RingStress.MIN_CALM_EPOCHS, calm.withHr, calm.asleep, calm.moving,
+                        calm.epochs, RingStress.MIN_CALM_EPOCHS, calm.withHr, calm.asleep,
                     ),
                 )
             }

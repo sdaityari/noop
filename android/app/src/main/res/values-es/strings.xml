@@ -3070,7 +3070,7 @@
     <string name="oura_stress_weight">%1$d%% de la puntuación cuando están los tres factores.</string>
     <string name="oura_stress_trend">Últimos 14 días</string>
     <string name="oura_stress_how_hrv">La VFC media de anoche frente a hasta 14 noches anteriores. Un valor menor de lo habitual suma tensión. Requiere al menos 4 noches anteriores.</string>
-    <string name="oura_stress_how_hr">Mediana de la frecuencia cardíaca en reposo y despierto durante el día, frente a tu frecuencia en reposo reciente. Requiere al menos 30 minutos de quietud.</string>
+    <string name="oura_stress_how_hr">Mediana de la frecuencia cardíaca en el cuarto más tranquilo de tu tiempo despierto del día, frente a tu frecuencia en reposo reciente. Requiere al menos 30 minutos de pulso despierto.</string>
     <string name="oura_stress_how_sleep">Dormir menos de 8 horas y una eficiencia del sueño inferior al 90% suman tensión.</string>
-    <string name="oura_stress_calm_short">Bloques tranquilos: %1$d de %2$d necesarios. Bloques de 5 min con pulso: %3$d, dormido: %4$d, en movimiento: %5$d.</string>
+    <string name="oura_stress_calm_short">Bloques de 5 min despierto: %1$d de %2$d necesarios. Bloques con pulso: %3$d, dormido: %4$d.</string>
 </resources>

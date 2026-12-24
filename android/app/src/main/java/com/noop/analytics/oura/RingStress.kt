@@ -1,5 +1,6 @@
 package com.noop.analytics.oura
 
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -12,8 +13,9 @@ import kotlin.math.sqrt
  *
  *  - HRV: last night's ring-reported RMSSD against the mean of the nights before it. Lower than usual is
  *    more stress; 2 standard deviations below usual is 100. Needs [MIN_HRV_BASELINE] earlier nights.
- *  - Heart rate: the median heart rate of calm waking 5-minute epochs (under [MOVING_MOTION_SEC] of 0x47 motion
- *    in the epoch and in the one before it) against your recent overnight resting heart rate. [HR_RELAXED_EXCESS_BPM] above resting is
+ *  - Heart rate: the median heart rate of the quietest [QUIET_SHARE] of waking 5-minute epochs, ranked by 0x47
+ *    motion in the epoch and the one before it, against your recent overnight resting heart rate. The ranking is
+ *    relative because the ring reports heavy motion for ordinary hand use. [HR_RELAXED_EXCESS_BPM] above resting is
  *    typical for sitting still and scores 0; [HR_HIGH_EXCESS_BPM] above scores 100.
  *  - Sleep: shortfall from [SLEEP_NEED_MIN] minutes (60 %) and efficiency under [EFF_FULL_PCT] % (40 %).
  *
@@ -21,7 +23,7 @@ import kotlin.math.sqrt
  */
 object RingStress {
     const val MIN_HRV_BASELINE: Int = 4
-    const val MIN_CALM_EPOCHS: Int = 6                 // 30 minutes of calm waking heart rate
+    const val MIN_CALM_EPOCHS: Int = 6                 // 30 minutes of waking heart rate
     const val HR_RELAXED_EXCESS_BPM: Double = 8.0
     const val HR_HIGH_EXCESS_BPM: Double = 30.0
     const val SLEEP_NEED_MIN: Double = 480.0
@@ -36,11 +38,11 @@ object RingStress {
     const val MIN_COMPONENTS: Int = 2
     const val EPOCH_SEC: Long = 300L
     private const val MIN_HR_PER_EPOCH = 1             // ring daytime heart rate is sparse
-    /** Motion seconds that make a 5-minute epoch a moving one; the figure the heart-rate chart also uses. */
-    const val MOVING_MOTION_SEC: Int = 60
+    /** Share of waking epochs, stillest first, that the calm heart rate is taken from. */
+    const val QUIET_SHARE: Double = 0.25
 
-    /** Calm waking heart rate, with how many epochs held heart rate and why the rest were left out. */
-    data class CalmHr(val median: Double?, val epochs: Int, val withHr: Int, val asleep: Int, val moving: Int)
+    /** Calm waking heart rate: the epochs it was taken from, how many held heart rate and how many of those were asleep. */
+    data class CalmHr(val median: Double?, val epochs: Int, val withHr: Int, val asleep: Int)
 
     enum class Key { HRV, HEART_RATE, SLEEP }
     enum class Level { RELAXED, STEADY, ELEVATED, HIGH }
@@ -113,8 +115,9 @@ object RingStress {
     private fun clamp100(v: Double): Int = Math.round(min(100.0, max(0.0, v))).toInt()
 
     /**
-     * Median heart rate of calm waking epochs in [fromTs, toTs): epochs with heart rate, not inside a sleep window,
-     * and not moving themselves or just after a moving one (heart rate lags movement).
+     * Median heart rate of the quietest waking epochs in [fromTs, toTs): of the epochs with heart rate outside
+     * every sleep window, the [QUIET_SHARE] (at least [MIN_CALM_EPOCHS], or all if fewer) with the least motion
+     * in the epoch and the one before it (heart rate lags movement).
      */
     fun calmDaytimeHr(
         hr: List<HrPoint>,
@@ -124,7 +127,7 @@ object RingStress {
         toTs: Long,
     ): CalmHr {
         val n = ((toTs - fromTs) / EPOCH_SEC).toInt()
-        if (n <= 0) return CalmHr(null, 0, 0, 0, 0)
+        if (n <= 0) return CalmHr(null, 0, 0, 0)
         val by = Array(n) { ArrayList<Int>() }
         for (p in hr) {
             if (p.ts < fromTs || p.ts >= fromTs + n * EPOCH_SEC) continue
@@ -138,23 +141,22 @@ object RingStress {
         }
         var withHr = 0
         var asleep = 0
-        var moved = 0
-        val meds = ArrayList<Double>()
+        val awake = ArrayList<Pair<Int, Double>>()   // motion seconds to epoch median heart rate
         for (k in 0 until n) {
             if (by[k].size < MIN_HR_PER_EPOCH) continue
             withHr++
             val mid = fromTs + k * EPOCH_SEC + EPOCH_SEC / 2
             if (sleepWindows.any { mid in it }) { asleep++; continue }
-            if (motionSec[k] >= MOVING_MOTION_SEC || (k > 0 && motionSec[k - 1] >= MOVING_MOTION_SEC)) { moved++; continue }
-            val s = by[k].sorted()
-            meds.add(if (s.size % 2 == 1) s[s.size / 2].toDouble() else (s[s.size / 2 - 1] + s[s.size / 2]) / 2.0)
+            val moved = motionSec[k] + if (k > 0) motionSec[k - 1] else 0
+            awake.add(moved to median(by[k].map { it.toDouble() }))
         }
-        meds.sort()
-        val med = when {
-            meds.isEmpty() -> null
-            meds.size % 2 == 1 -> meds[meds.size / 2]
-            else -> (meds[meds.size / 2 - 1] + meds[meds.size / 2]) / 2.0
-        }
-        return CalmHr(med, meds.size, withHr, asleep, moved)
+        val take = maxOf(MIN_CALM_EPOCHS, ceil(awake.size * QUIET_SHARE).toInt())
+        val quiet = awake.sortedBy { it.first }.take(take).map { it.second }
+        return CalmHr(quiet.takeIf { it.isNotEmpty() }?.let(::median), quiet.size, withHr, asleep)
+    }
+
+    private fun median(values: List<Double>): Double {
+        val s = values.sorted()
+        return if (s.size % 2 == 1) s[s.size / 2] else (s[s.size / 2 - 1] + s[s.size / 2]) / 2.0
     }
 }

@@ -135,7 +135,7 @@ internal class OuraTodayRowsReader(
     suspend fun readHr(deviceId: String, from: Long, to: Long): List<HrPoint> =
         repo.hrSamplesForDevice(deviceId, from, to, limit = HR_LIMIT).map { HrPoint(it.ts, it.bpm) }
 
-    private suspend fun readMotionWindows(deviceId: String, from: Long, to: Long): List<MotionWindow> =
+    suspend fun readMotionWindows(deviceId: String, from: Long, to: Long): List<MotionWindow> =
         repo.events(deviceId, from, to)
             .asSequence()
             .filter { it.kind == OuraStreamMapping.EVENT_MOTION }

@@ -3,7 +3,6 @@ package com.noop.ui
 import android.util.Log
 import com.noop.analytics.AnalyticsEngine
 import com.noop.analytics.oura.HrPoint
-import com.noop.analytics.oura.MotionWindow
 import com.noop.analytics.oura.RingStress
 import com.noop.data.DailyMetric
 import com.noop.data.SleepSession
@@ -19,7 +18,6 @@ import com.noop.ouraviews.today.OuraTodayMapper
 import com.noop.ouraviews.today.OuraTodayRowsReader
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
-import org.json.JSONObject
 
 /**
  * Reads for the ring's Health tab: ring-reported nightly HRV (display only) and the experimental stress
@@ -30,7 +28,6 @@ internal object RingHealthData {
     private const val DAY = 86_400L
     private const val HRV_LOOKBACK_DAYS = 60L
     private const val HRV_LIMIT = 60_000
-    private const val MOTION_LIMIT = 20_000
     private const val PRIOR_NIGHTS = 14
     private const val SLEEP_BUFFER_SEC = 1_800L
     private const val SETTLED_SEC = 2 * DAY
@@ -165,11 +162,8 @@ internal object RingHealthData {
 
         val from = asOf.sec - DAY
         val hr = repo.hrSamplesForDevice(deviceId, from, asOf.sec).map { HrPoint(it.ts, it.bpm) }
-        val motion = repo.eventsByKind(deviceId, OuraStreamMapping.EVENT_MOTION, from, asOf.sec, limit = MOTION_LIMIT)
-            .mapNotNull { row ->
-                val s = runCatching { JSONObject(row.payloadJSON).optInt("motion_seconds", -1) }.getOrDefault(-1)
-                if (s < 0) null else MotionWindow(row.ts, s)
-            }
+        // Through the reader, which drops the duplicate rows a history re-read leaves behind.
+        val motion = OuraTodayRowsReader(repo, zone, { 0 }, { asOf.sec }).readMotionWindows(deviceId, from, asOf.sec)
         val sleepWindows = repo.sleepSessionsForDevice(deviceId, from - DAY, asOf.sec)
             .map { (it.effectiveStartTs - SLEEP_BUFFER_SEC)..(it.endTs + SLEEP_BUFFER_SEC) }
         val calm = RingStress.calmDaytimeHr(hr, motion, sleepWindows, from, asOf.sec)

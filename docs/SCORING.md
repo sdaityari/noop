@@ -131,7 +131,7 @@ Not Charge, not `ReadinessEngine` (which is HRV-based), not an Oura score.
 | Component | Weight | Stress 0 -> 100 |
 |---|---|---|
 | HRV | 0.40 | last night's ring HRV vs the mean of at least 4 prior nights: `50 - 25*z` (SD floored at 10% of the mean) |
-| Daytime heart rate | 0.35 | calm waking HR minus resting HR: 8 bpm excess -> 0, 30 bpm -> 100. Calm = 5-min epochs with at least 3 samples, no 0x47 motion (in the epoch or the one before) and outside sleep windows; needs at least 6 |
+| Daytime heart rate | 0.35 | calm waking HR minus resting HR: 8 bpm excess -> 0, 30 bpm -> 100. Calm = the quietest quarter (at least 6) of waking 5-min epochs with heart rate, ranked by de-duplicated 0x47 motion in the epoch and the one before; needs at least 6 waking epochs |
 | Sleep | 0.25 | 0.6 x duration shortfall vs 480 min (180 min short = 100) + 0.4 x efficiency (90% -> 0, 65% -> 100) |
 
 Levels: <25 Relaxed, <50 Steady, <75 Elevated, else High. All weights and curves are unvalidated proposals with no ground truth behind them; the UI labels it an estimate.

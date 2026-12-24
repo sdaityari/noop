@@ -84,16 +84,23 @@ class RingStressTest {
     private val from = 1_800_000_000L
     private fun hrAt(epoch: Int, bpm: Int) = (0 until 4).map { HrPoint(from + epoch * 300L + it * 60L, bpm) }
 
-    @Test fun calmEpochsExcludeMotionTheNextEpochAndSleep() {
-        val hr = (0 until 12).flatMap { hrAt(it, 60 + it) }
-        val motion = listOf(MotionWindow(from + 3 * 300L + 10, 30), MotionWindow(from + 3 * 300L + 40, 30), MotionWindow(from + 7 * 300L, 5))
-        val sleep = listOf((from + 10 * 300L)..(from + 12 * 300L))         // epochs 10, 11 asleep
-        val calm = RingStress.calmDaytimeHr(hr, motion, sleep, from, from + 12 * 300L)
-        // Epoch 3 moves, so 3 and 4 go; the 5 s twitch in epoch 7 does not. Left: 0,1,2,5,6,7,8,9.
-        assertEquals(8, calm.epochs)
-        assertEquals(12, calm.withHr)
+    @Test fun calmHeartRateComesFromTheStillestWakingEpochs() {
+        // 26 epochs: the last two asleep, epochs 0..11 still, 12..23 full of motion with a higher heart rate.
+        val hr = (0 until 26).flatMap { hrAt(it, if (it < 12) 70 else 100) }
+        val motion = (12 until 24).map { MotionWindow(from + it * 300L + 10, 250) }
+        val sleep = listOf((from + 24 * 300L)..(from + 26 * 300L))
+        val calm = RingStress.calmDaytimeHr(hr, motion, sleep, from, from + 26 * 300L)
+        assertEquals(26, calm.withHr)
         assertEquals(2, calm.asleep)
-        assertEquals(2, calm.moving)
+        assertEquals(6, calm.epochs)
+        assertEquals(70.0, calm.median!!, 0.0)
+    }
+
+    @Test fun aDayWithNoStillTimeStillHasACalmFigure() {
+        val hr = (0 until 8).flatMap { hrAt(it, 80 + it) }
+        val motion = (0 until 8).map { MotionWindow(from + it * 300L, 200 + it) }
+        val calm = RingStress.calmDaytimeHr(hr, motion, emptyList(), from, from + 8 * 300L)
+        assertEquals(6, calm.epochs)
         assertNotNull(calm.median)
     }
 

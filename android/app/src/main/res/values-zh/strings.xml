@@ -3040,7 +3040,7 @@
     <string name="oura_stress_weight">三项因素齐全时占总分的 %1$d%%。</string>
     <string name="oura_stress_trend">最近 14 天</string>
     <string name="oura_stress_how_hrv">昨晚的平均 HRV 与此前最多 14 晚相比。低于平时会增加负荷。至少需要此前 4 晚的数据。</string>
-    <string name="oura_stress_how_hr">白天清醒静止时的心率中位数，与近期静息心率相比。至少需要 30 分钟静止时间。</string>
+    <string name="oura_stress_how_hr">白天清醒时间中最安静的四分之一内的心率中位数，与近期静息心率相比。至少需要 30 分钟清醒心率数据。</string>
     <string name="oura_stress_how_sleep">睡眠不足 8 小时以及睡眠效率低于 90% 都会增加负荷。</string>
-    <string name="oura_stress_calm_short">平静时段：%1$d，需要 %2$d。有心率的 5 分钟时段：%3$d，睡眠：%4$d，活动：%5$d。</string>
+    <string name="oura_stress_calm_short">清醒的 5 分钟时段：%1$d，需要 %2$d。有心率的时段：%3$d，睡眠：%4$d。</string>
 </resources>
