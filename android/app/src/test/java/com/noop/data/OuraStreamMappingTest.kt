@@ -375,10 +375,9 @@ class OuraStreamMappingTest {
     }
 
     @Test
-    fun tierBAndActivityInfoNeverMapToAStream() {
-        // HONEST-DATA INVARIANT (PR #960): Tier-B raw summaries AND the decoded-but-unvalidated 0x50
-        // activity/MET events must never produce a durable stream row (in particular no step count is
-        // ever minted from MET - it is not one), exactly like the Swift twin's drop test.
+    fun tierBSummariesNeverMapToAStream() {
+        // HONEST-DATA INVARIANT (PR #960): Tier-B raw summaries must never produce a durable stream
+        // row (in particular no step count), exactly like the Swift twin's drop test.
         val s = OuraStreamMapping.streams(
             listOf(
                 OuraEvent.TierB(
@@ -386,9 +385,6 @@ class OuraStreamMappingTest {
                         tag = 0x7E, ringTimestamp = 100, rawPayload = intArrayOf(1, 2, 3),
                         kind = "real_steps",
                     ),
-                ),
-                OuraEvent.ActivityInfo(
-                    com.noop.oura.OuraActivityInfo(ringTimestamp = 100, state = 0x41, met = listOf(1.8, 1.9)),
                 ),
                 // 0x7E/0x7F real_steps_features: decoded but Tier-B - must never mint a `steps` row
                 // either. Ground truth showed no field is a count; they are model inputs (s6.13).
@@ -405,6 +401,19 @@ class OuraStreamMappingTest {
         assertTrue(s.spo2.isEmpty())
         assertTrue(s.skinTemp.isEmpty())
         assertTrue(s.resp.isEmpty())
+    }
+
+    @Test
+    fun activityInfoMapsToOneMetEventPerMinuteAndNothingElse() {
+        // Android only: the MET series feeds the ring's active minutes. The last value ends at the record's time.
+        val s = OuraStreamMapping.streams(
+            listOf(OuraEvent.ActivityInfo(com.noop.oura.OuraActivityInfo(ringTimestamp = 100, state = 0x41, met = listOf(1.8, 2.4)))),
+        ) { 1_000 }
+        assertEquals(listOf(880, 940), s.events.map { it.ts })
+        assertEquals(listOf(OuraStreamMapping.EVENT_MET, OuraStreamMapping.EVENT_MET), s.events.map { it.kind })
+        assertEquals(listOf(1.8, 2.4), s.events.map { it.payload["met"] })
+        assertTrue(s.hr.isEmpty())
+        assertTrue(s.rr.isEmpty())
     }
 
     // MARK: - 0x6A sleep_period_info -> respiration instrumentation
