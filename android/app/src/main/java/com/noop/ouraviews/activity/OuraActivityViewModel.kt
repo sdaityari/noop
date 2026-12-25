@@ -44,6 +44,7 @@ class OuraActivityViewModel(app: Application) : OuraDayViewModel(app) {
                 hr = hr,
                 restingHrBpm = resting,
                 maxHrBpm = maxHr,
+                met = reader.met(d.startTs, end),
             )
             Triple(result, motion, hr)
         }

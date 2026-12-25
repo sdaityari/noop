@@ -86,7 +86,7 @@ A contributor's `score` and `label` are null exactly when its `state` is not `ES
 
 **Method**
 - `motionMinutes`: sum of the ring's `motion_seconds` / 60 (never sample count x cadence).
-- `activeMinutes`: minutes of sustained movement (a bout of at least 5 minutes with >= 40 s of summed motion each, pauses of 1 minute allowed), unioned with minutes at or above 40% of heart-rate reserve.
+- `activeMinutes`: minutes of sustained effort (a bout of at least 5 minutes at 2.0 MET or more on the ring's 0x50 series, pauses of 1 minute allowed; 0x47 motion is not used, and days synced before the series was stored count heart-rate minutes only), unioned with minutes at or above 40% of heart-rate reserve.
 - `hrLoad`: Edwards-style zone-weighted minutes (zones at 50/60/70/80/90% of reserve, weights 1-5). Each HR sample covers the time to the next sample, capped at 5 minutes, so an HR gap is never filled. Null (with a `loadNote`) when resting or max HR is missing or the reserve is under 10 bpm.
 - `inactivityBlocks`: gaps of >= 10 minutes between consecutive motion windows, clipped around sleep ranges. A gap is `STILL_WORN` only if at least half its 5-minute buckets hold an HR sample, otherwise `UNKNOWN` (the ring may be off the finger). `longestStillMin` ignores `UNKNOWN`. The day's leading and trailing stretches are not reported.
 - `hrCoverage`: HR-covered share of waking time.

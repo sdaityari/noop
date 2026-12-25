@@ -89,6 +89,9 @@ data class MotionWindow(val ts: Long, val motionSeconds: Int)
 /** One 30-second 0x72 accelerometer period: [activity] is the sum of its first three raw statistics. */
 data class AcmWindow(val ts: Long, val activity: Int)
 
+/** One minute of the ring's own MET series, stamped at the minute's start. */
+data class MetMinute(val ts: Long, val met: Double)
+
 /** One heart-rate sample. */
 data class HrPoint(val ts: Long, val bpm: Int)
 
@@ -214,6 +217,7 @@ data class ActivityInput(
     val hr: List<HrPoint>,
     val restingHrBpm: Double?,
     val maxHrBpm: Double?,
+    val met: List<MetMinute> = emptyList(),
 )
 
 /** Whether an inactivity gap is known to be "still while worn" or simply unobserved. */

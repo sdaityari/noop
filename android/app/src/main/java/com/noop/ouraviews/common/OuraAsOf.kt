@@ -2,6 +2,7 @@ package com.noop.ouraviews.common
 
 import com.noop.analytics.oura.DailyLoad
 import com.noop.analytics.oura.HrPoint
+import com.noop.analytics.oura.MetMinute
 import com.noop.analytics.oura.MotionWindow
 import com.noop.analytics.oura.TsRange
 import com.noop.data.SleepSession
@@ -19,6 +20,7 @@ import com.noop.ouraviews.today.RingStatusUi
 interface OuraSampleSource {
     suspend fun hr(from: Long, to: Long): List<HrPoint>
     suspend fun motion(from: Long, to: Long): List<MotionWindow>
+    suspend fun met(from: Long, to: Long): List<MetMinute>
 }
 
 /** Memoises resting HR per night and the activity inputs behind each day's load, for one screen load. */
@@ -83,6 +85,7 @@ class OuraAsOf(
                     hr = source.hr(start, end),
                     restingHrBpm = rest,
                     maxHrBpm = maxHrBpm,
+                    met = source.met(start, end),
                 ).hrLoad
             }
             DailyLoad(key, loads[cacheKey])

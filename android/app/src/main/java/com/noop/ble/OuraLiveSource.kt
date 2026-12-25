@@ -2655,11 +2655,12 @@ class OuraLiveSource(
                 // INVESTIGATION ONLY (0x50 activity/MET, Tier B - a plausible third-party formula, NOT
                 // ground-truth-validated; see OuraActivityInfo). Logged with the DECODED state/MET values
                 // every time (not once-per-kind): this is the tag under active plausibility evaluation, so
-                // every real capture is evidence. Never persisted, never scored, and NEVER converted into
-                // steps (MET is not a step count; OuraStreamMapping drops ActivityInfo unconditionally).
+                // every real capture is evidence. Persisted per minute for the ring's active minutes and NEVER
+                // converted into steps (MET is not a step count).
                 log("Oura: activity (Tier-B) state=${e.value.state} met=${e.value.met}")
                 // Append the raw record to the Tier-B research corpus (anchored records only; deduped by
-                // ring-time in the writer). Diagnostic sidecar - never persisted to the DB, never scored.
+                // ring-time in the writer). The sidecar is diagnostic only; the event row below is what is read.
+                enqueueAnchoredOrPark(e, e.value.ringTimestamp, d)
                 d.unixSeconds(forRingTimestamp = e.value.ringTimestamp)?.let { utc ->
                     activityDump?.record(
                         ringTs = e.value.ringTimestamp, utc = utc, state = e.value.state,

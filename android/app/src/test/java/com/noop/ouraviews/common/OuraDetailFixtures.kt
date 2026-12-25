@@ -1,6 +1,7 @@
 package com.noop.ouraviews.common
 
 import com.noop.analytics.oura.HrPoint
+import com.noop.analytics.oura.MetMinute
 import com.noop.analytics.oura.MotionWindow
 import com.noop.data.SleepSession
 import java.util.TimeZone
@@ -48,5 +49,6 @@ object OuraDetailFixtures {
             }.filter { it.ts in from..to }.sortedBy { it.ts }
 
         override suspend fun motion(from: Long, to: Long): List<MotionWindow> = emptyList()
+        override suspend fun met(from: Long, to: Long): List<MetMinute> = emptyList()
     }
 }

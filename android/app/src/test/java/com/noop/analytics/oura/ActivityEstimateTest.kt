@@ -24,8 +24,8 @@ class ActivityEstimateTest {
 
     private fun input(
         motion: List<MotionWindow>, hr: List<HrPoint>,
-        rest: Double? = 55.0, max: Double? = 185.0, excluded: List<TsRange> = sleep,
-    ) = ActivityInput(dayStart, dayEnd, excluded, motion, hr, rest, max)
+        rest: Double? = 55.0, max: Double? = 185.0, excluded: List<TsRange> = sleep, met: List<MetMinute> = emptyList(),
+    ) = ActivityInput(dayStart, dayEnd, excluded, motion, hr, rest, max, met)
 
     @Test
     fun activeDay_motionMinutesActiveMinutesAndLoad() {
@@ -86,7 +86,7 @@ class ActivityEstimateTest {
         val noRest = ActivityEstimate.estimate(input(m, h, rest = null))
         assertNull(noRest.hrLoad)
         assertTrue(noRest.loadNote.contains("Resting HR"))
-        assertEquals(30, noRest.activeMinutes)                             // motion alone still marks the walk
+        assertEquals(0, noRest.activeMinutes)                              // motion alone no longer marks a walk
         val noMax = ActivityEstimate.estimate(input(m, h, max = null))
         assertNull(noMax.hrLoad)
         assertTrue(noMax.loadNote.contains("Max HR"))
@@ -127,12 +127,14 @@ class ActivityEstimateTest {
 
     @Test
     fun aWalkCountsButShortBurstsDoNot() {
-        fun active(w: List<MotionWindow>) = ActivityEstimate.estimate(input(w, emptyList())).activeMinutes
-        assertEquals(5, active(moving(0 until 5)))
-        assertEquals(0, active(moving(0 until 4)))                          // too short
-        assertEquals(0, active(moving(listOf(0, 5, 10, 15, 20, 25))))       // scattered
-        assertEquals(0, active(moving(0 until 20, sec = 10)))               // light fidgeting
-        assertEquals(9, active(moving((0 until 4) + (5 until 9))))          // a one-minute pause is bridged
+        fun minutes(at: Iterable<Int>, level: Double = 3.0) = at.map { MetMinute(T0 + hm(9) + it * 60L, level) }
+        fun active(m: List<MetMinute>) = ActivityEstimate.estimate(input(emptyList(), emptyList(), met = m)).activeMinutes
+        assertEquals(5, active(minutes(0 until 5, 2.0)))
+        assertEquals(0, active(minutes(0 until 4)))                             // too short
+        assertEquals(0, active(minutes(listOf(0, 5, 10, 15, 20, 25))))          // scattered
+        assertEquals(0, active(minutes(0 until 20, 1.9)))                       // sitting, driving
+        assertEquals(9, active(minutes((0 until 4) + (5 until 9))))             // a one-minute pause is bridged
+        assertEquals(5, active(minutes(0 until 5) + minutes(0 until 5)))        // a row stored twice counts once
     }
 
     @Test

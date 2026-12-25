@@ -5,8 +5,10 @@ import com.noop.analytics.oura.DailyLoad
 import com.noop.analytics.oura.HrPoint
 import com.noop.analytics.oura.MotionDedup
 import com.noop.analytics.oura.MotionRow
+import com.noop.analytics.oura.MetMinute
 import com.noop.analytics.oura.MotionWindow
 import com.noop.analytics.oura.TsRange
+import com.noop.ouraviews.common.metMinute
 import com.noop.data.BatterySample
 import com.noop.data.OuraStreamMapping
 import com.noop.data.SleepSession
@@ -97,6 +99,7 @@ internal class OuraTodayRowsReader(
                 hr = readHr(deviceId, start, end),
                 restingHrBpm = restingByDay[day] ?: fallbackResting,
                 maxHrBpm = maxHr,
+                met = readMetMinutes(deviceId, start, end),
             )
             DailyLoad(day, est.hrLoad)
         }
@@ -109,6 +112,7 @@ internal class OuraTodayRowsReader(
             hr = readHr(deviceId, todayStart, now),
             restingHrBpm = fallbackResting,
             maxHrBpm = maxHr,
+            met = readMetMinutes(deviceId, todayStart, now),
         )
 
         return OuraTodayRows(
@@ -145,6 +149,10 @@ internal class OuraTodayRowsReader(
             }
             .toList()
             .let { MotionDedup.toWindows(MotionDedup.collapse(it)) }
+
+    suspend fun readMetMinutes(deviceId: String, from: Long, to: Long): List<MetMinute> =
+        repo.eventsByKind(deviceId, OuraStreamMapping.EVENT_MET, from, to)
+            .mapNotNull { metMinute(it.ts, it.payloadJSON) }
 
     /** Null (unavailable) when no window exists, so an empty read is not scored as a perfectly still night. */
     suspend fun readMotionNight(deviceId: String, night: SleepSession): List<MotionWindow>? =

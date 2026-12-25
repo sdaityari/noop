@@ -45,6 +45,8 @@ object OuraStreamMapping {
 
     /** One row per 30-second 0x72 period: the six raw statistics `a0`..`a5`. */
     const val EVENT_ACM = "OURA_ACM"
+    /** One row per minute of the ring's 0x50 MET series. Android only: it feeds the ring's active minutes. */
+    const val EVENT_MET = "OURA_MET"
 
     /**
      * Fold a batch of decoded [events] into a protocol [Streams] for one flush. [anchor] maps a
@@ -202,6 +204,15 @@ object OuraStreamMapping {
                 // synthesising still samples to fill the gaps would be inventing data. The usable signal is
                 // motion_seconds / intensity as an ACTIVITY input on a separate path (#804 option B). Held
                 // here until that path lands. Dropped, not faked. Mirrors the Swift twin.
+                is OuraEvent.ActivityInfo -> {
+                    // 0x50 MET, one value per minute, the last one ending at the record's time. Tier B (third-party
+                    // formula): read only by the Android activity estimate, never a step count. No Swift twin.
+                    val end = anchor(ev.value.ringTimestamp) ?: continue
+                    val count = ev.value.met.size
+                    ev.value.met.forEachIndexed { i, met ->
+                        out.events.add(WhoopEvent(ts = end - (count - i) * 60, kind = EVENT_MET, payload = mapOf("met" to met)))
+                    }
+                }
                 is OuraEvent.AcmPeriod -> {
                     // 0x72 sleep accelerometer statistics -> an OURA_ACM event, one row per 30 s period at its
                     // own anchored ts. Raw counts, never scored; read only by the estimated hypnogram.
@@ -229,7 +240,7 @@ object OuraStreamMapping {
                     out.events.add(WhoopEvent(ts = ts, kind = EVENT_MOTION, payload = payload))
                 }
 
-                // Motion / state / time-sync / rtc / debug / TierB / ActivityInfo / RealStepsFields never
+                // Motion / state / time-sync / rtc / debug / TierB / RealStepsFields never
                 // map onto a scored stream. In particular the 0x50 activity/MET decode (PR #960) NEVER
                 // mints a `steps` row: the formula is third-party and unvalidated (Tier B, OURA_PROTOCOL.md
                 // s6.13), and MET is not a step count - fabricating one would break the honest-data

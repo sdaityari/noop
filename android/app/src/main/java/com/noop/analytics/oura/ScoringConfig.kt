@@ -150,12 +150,13 @@ object ScoringConfig {
     /** ActivityEstimate: motion + HR only. */
     object Activity {
         /**
-         * A clock minute is moving when its summed motion_seconds reach this. A walk reads about 27 s in every
-         * 30 s window (OURA_PROTOCOL.md section 6.13), so it clears this; an occasional hand movement does not.
+         * A minute is active when the ring's MET for it reaches this. Set against one labelled session (two
+         * 5-minute walks with a stroller read mostly 2.3-7.4; driving and taking photos stayed under 2.0 in a
+         * row). 0x47 motion_seconds cannot do this: it read as high while driving as while walking.
          */
-        const val activeMinuteMotionSec: Int = 40
+        const val activeMinuteMet: Double = 2.0
 
-        /** Moving minutes count only in a bout holding at least this many of them... */
+        /** Such minutes count only in a bout holding at least this many of them... */
         const val activeBoutMinMinutes: Int = 5
 
         /** ...where a pause of at most this many minutes (window jitter, a road crossing) does not end it. */

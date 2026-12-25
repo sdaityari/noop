@@ -3,7 +3,7 @@ package com.noop.analytics.oura
 import kotlin.math.ceil
 
 /*
- * ActivityEstimate.kt — daytime activity from ring motion windows and heart rate ONLY.
+ * ActivityEstimate.kt — daytime activity from the ring's MET series, motion windows and heart rate.
  *
  * Android-only (no Swift twin) — see ScoringConfig.kt. Pure, deterministic, DB-free. Always an
  * estimate. There is NO step count: the ring cannot supply one, so none is computed.
@@ -16,7 +16,7 @@ object ActivityEstimate {
      * Method.
      *  - Scope: [ActivityInput.dayStartTs, dayEndTs) minus [ActivityInput.excludedRanges] (sleep).
      *  - motionMinutes: the sum of the ring's own `motion_seconds` / 60 (never sample count x cadence).
-     *  - activeMinutes: minutes of sustained movement (see [boutMinutes]) UNION minutes whose HR is at or above the configured share of heart-rate reserve.
+     *  - activeMinutes: minutes of sustained effort by the ring's MET (see [boutMinutes]) UNION minutes whose HR is at or above the configured share of heart-rate reserve.
      *  - hrLoad: an Edwards-style zone-weighted load in "load units" (minutes in each %HRR zone x its
      *    weight). Each HR sample covers the time to the next sample, capped, so a gap in HR is never
      *    filled. Needs restingHrBpm and maxHrBpm with a usable reserve, else null (never guessed).
@@ -48,7 +48,8 @@ object ActivityEstimate {
             .sortedBy { it.ts }
 
         val wakingSec = (dayRange.endTs - dayRange.startTs) - overlapSec(dayRange, excluded)
-        if (motion.isEmpty() && hr.isEmpty()) {
+        val met = input.met.filter { it.ts >= dayRange.startTs && it.ts < dayRange.endTs && !inAny(it.ts, excluded) }
+        if (motion.isEmpty() && hr.isEmpty() && met.isEmpty()) {
             return ActivityEstimateResult(
                 state = OuraScoreState.NO_DATA_YET, motionMinutes = 0.0, activeMinutes = 0,
                 inactivityBlocks = emptyList(), longestStillMin = null, hrLoad = null,
@@ -96,10 +97,8 @@ object ActivityEstimate {
             }
         }
 
-        // Sustained movement.
-        val perMinute = HashMap<Long, Long>()
-        for (w in motion) perMinute.merge(w.ts / 60, w.motionSeconds.toLong(), Long::plus)
-        activeMinuteSet.addAll(boutMinutes(perMinute.filterValues { it >= cfg.activeMinuteMotionSec }.keys))
+        // Sustained effort. A set of minutes, so a row stored twice after a history re-read counts once.
+        activeMinuteSet.addAll(boutMinutes(met.filter { it.met >= cfg.activeMinuteMet }.map { it.ts / 60 }.toSet()))
 
         val zoneMinutes = zoneSec.map { it / 60.0 }
         val hrLoad = if (reserve != null) zoneMinutes.indices.sumOf { zoneMinutes[it] * cfg.zoneWeights[it] } else null
@@ -119,7 +118,7 @@ object ActivityEstimate {
 
     /**
      * The minutes of every walking-length bout: moving minutes no more than the allowed pause apart, kept when
-     * there are enough of them. A short pause inside a kept bout counts as part of it.
+     * there are enough of them. Here a moving minute is one at or above [ScoringConfig.Activity.activeMinuteMet]. A short pause inside a kept bout counts as part of it.
      */
     private fun boutMinutes(moving: Set<Long>): List<Long> {
         val cfg = ScoringConfig.Activity

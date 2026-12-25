@@ -8,6 +8,7 @@ import com.noop.analytics.oura.DailyLoad
 import com.noop.analytics.oura.HrPoint
 import com.noop.analytics.oura.HrvFreeReadiness
 import com.noop.analytics.oura.ReadinessConfidence
+import com.noop.analytics.oura.MetMinute
 import com.noop.analytics.oura.MotionWindow
 import com.noop.analytics.oura.NightSleepTotal
 import com.noop.analytics.oura.NightTiming
@@ -287,6 +288,7 @@ object OuraTodayMapper {
         hr: List<HrPoint>,
         restingHrBpm: Double?,
         maxHrBpm: Double?,
+        met: List<MetMinute>,
     ): ActivityEstimateResult = ActivityEstimate.estimate(
         ActivityInput(
             dayStartTs = dayStartTs,
@@ -296,6 +298,7 @@ object OuraTodayMapper {
             hr = hr,
             restingHrBpm = restingHrBpm,
             maxHrBpm = maxHrBpm,
+            met = met,
         ),
     )
 

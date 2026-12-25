@@ -18,7 +18,7 @@ class OuraActivityMapperTest {
 
     private fun estimate(motion: List<MotionWindow>, hr: List<HrPoint>) = OuraTodayMapper.activityFor(
         dayStartTs = today.startTs, dayEndTs = NOW, sleepRanges = emptyList(),
-        motion = motion, hr = hr, restingHrBpm = 55.0, maxHrBpm = 190.0,
+        motion = motion, hr = hr, restingHrBpm = 55.0, maxHrBpm = 190.0, met = emptyList(),
     )
 
     private fun build(motion: List<MotionWindow>, hr: List<HrPoint>, effort: Double? = null) =
