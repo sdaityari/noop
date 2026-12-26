@@ -165,8 +165,6 @@ object ScoringConfig {
         /** One HR sample is taken to cover the time to the next sample, capped here. */
         const val maxHrSampleGapSec: Long = 300
 
-        /** A minute with HR at or above this fraction of heart-rate reserve counts as active. */
-        const val hrElevatedHrrFraction: Double = 0.40
 
         /** Heart-rate reserve needs max above resting by at least this, else load is not computed. */
         const val minHrReserveBpm: Double = 10.0

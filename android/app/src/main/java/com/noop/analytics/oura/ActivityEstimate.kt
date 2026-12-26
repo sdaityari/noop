@@ -16,7 +16,7 @@ object ActivityEstimate {
      * Method.
      *  - Scope: [ActivityInput.dayStartTs, dayEndTs) minus [ActivityInput.excludedRanges] (sleep).
      *  - motionMinutes: the sum of the ring's own `motion_seconds` / 60 (never sample count x cadence).
-     *  - activeMinutes: minutes of sustained effort by the ring's MET (see [boutMinutes]) UNION minutes whose HR is at or above the configured share of heart-rate reserve.
+     *  - activeMinutes: minutes of sustained effort by the ring's MET (see [boutMinutes]) Heart rate does not add to them.
      *  - hrLoad: an Edwards-style zone-weighted load in "load units" (minutes in each %HRR zone x its
      *    weight). Each HR sample covers the time to the next sample, capped, so a gap in HR is never
      *    filled. Needs restingHrBpm and maxHrBpm with a usable reserve, else null (never guessed).
@@ -76,7 +76,6 @@ object ActivityEstimate {
 
         val zoneSec = DoubleArray(cfg.zoneFloors.size)
         var coveredSec = 0L
-        val activeMinuteSet = HashSet<Long>()
 
         // HR coverage and zones: each sample covers up to maxHrSampleGapSec, clipped to waking time.
         for (i in hr.indices) {
@@ -90,15 +89,13 @@ object ActivityEstimate {
                     val frac = (p.bpm - rest!!) / reserve
                     val z = zoneIndex(frac)
                     if (z >= 0) zoneSec[z] += len.toDouble()
-                    if (frac >= cfg.hrElevatedHrrFraction) {
-                        for (m in (piece.startTs / 60)..((piece.endTs - 1) / 60)) activeMinuteSet.add(m)
-                    }
                 }
             }
         }
 
         // Sustained effort. A set of minutes, so a row stored twice after a history re-read counts once.
-        activeMinuteSet.addAll(boutMinutes(met.filter { it.met >= cfg.activeMinuteMet }.map { it.ts / 60 }.toSet()))
+        // Heart rate is left to hrLoad: counting raised-heart-rate minutes here added hours to quiet days.
+        val activeMinuteSet = boutMinutes(met.filter { it.met >= cfg.activeMinuteMet }.map { it.ts / 60 }.toSet())
 
         val zoneMinutes = zoneSec.map { it / 60.0 }
         val hrLoad = if (reserve != null) zoneMinutes.indices.sumOf { zoneMinutes[it] * cfg.zoneWeights[it] } else null

@@ -30,10 +30,10 @@ class ActivityEstimateTest {
     @Test
     fun activeDay_motionMinutesActiveMinutesAndLoad() {
         val (m, h) = activeDay()
-        val r = ActivityEstimate.estimate(input(m, h))
+        val r = ActivityEstimate.estimate(input(m, h, met = List(30) { MetMinute(T0 + hm(9) + it * 60L, 3.0) }))
         assertEquals(OuraScoreState.ESTIMATE, r.state)
         assertEquals((60 * 20 + 5 + 5) / 60.0, r.motionMinutes, 1e-9)     // summed motion_seconds, not samples x cadence
-        assertEquals(30, r.activeMinutes)                                  // motion and HR agree on the same 30 minutes
+        assertEquals(30, r.activeMinutes)                                  // the 30 minutes of MET
         assertEquals(30.0, r.zoneMinutes[0], 1e-9)                         // 130 bpm = 58% of reserve -> zone 1
         assertEquals(30.0, r.hrLoad!!, 1e-9)                               // 30 min x weight 1
         assertEquals("", r.loadNote)
@@ -135,6 +135,14 @@ class ActivityEstimateTest {
         assertEquals(0, active(minutes(0 until 20, 1.9)))                       // sitting, driving
         assertEquals(9, active(minutes((0 until 4) + (5 until 9))))             // a one-minute pause is bridged
         assertEquals(5, active(minutes(0 until 5) + minutes(0 until 5)))        // a row stored twice counts once
+    }
+
+    @Test
+    fun raisedHeartRateAloneIsNotAnActiveMinute() {
+        val hr = OuraFixtures.hrSeries(T0 + hm(9), T0 + hm(9, 10), 60) { 130 }
+        val r = ActivityEstimate.estimate(input(emptyList(), hr))
+        assertEquals(0, r.activeMinutes)
+        assertTrue(r.hrLoad!! > 0.0)
     }
 
     @Test
