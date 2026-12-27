@@ -202,4 +202,21 @@ class EstimatedHypnogramTest {
         val r = EstimatedHypnogram.estimate(start, end, h, motion(20 to 61), acm(85))!!
         assertEquals(SleepStage.WAKE, at(r, 20))
     }
+
+    @Test
+    fun aRestlessEndingWithACalmHeartDoesNotEndTheNight() {
+        val h = hr { e -> if (e >= 38) 56 else 62 }
+        val moves = (38 until epochs).map { it to 25 }.toTypedArray()
+        val r = EstimatedHypnogram.estimate(start, end, h, motion(*moves))!!
+        assertEquals(end, r.wakeTs)
+        assertTrue(r.segments.none { it.stage == SleepStage.WAKE })
+    }
+
+    @Test
+    fun aRestlessEndingWithARaisedHeartStillEndsTheNight() {
+        val h = hr { e -> if (e >= 38) 72 else 60 }
+        val moves = (38 until epochs).map { it to 25 }.toTypedArray()
+        val r = EstimatedHypnogram.estimate(start, end, h, motion(*moves))!!
+        assertTrue(r.wakeTs < end)
+    }
 }

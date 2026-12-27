@@ -20,7 +20,8 @@ import kotlin.math.abs
  *  1. Per epoch: median heart rate (gaps carry the previous value) and seconds of motion.
  *  2. WAKE: a lot of motion ([STRONG_MOTION_SEC]), or some motion WITH a heart rate well above the night's
  *     median. Movement with a calm heart is restlessness, not waking. At either end of the window, two
- *     epochs of motion alone are enough.
+ *     epochs of motion alone are enough, except that a stretch of 30 minutes or more at the end must also
+ *     have a heart rate reaching the night's median.
  *  3. FINAL WAKE: a long wake late in the night with little window left afterwards ends the night
  *     ([Result.wakeTs]); the ring's window can run on through getting up and lying back down.
  *  4. REM: fairly still, heart rate above its 2-hour trend, at least an hour after onset.
@@ -142,7 +143,12 @@ object EstimatedHypnogram {
             if (ms[i] < WAKE_MOTION_SEC) { i++; continue }
             var j = i
             while (j < n && ms[j] >= WAKE_MOTION_SEC) j++
-            if (j - i >= MIN_EDGE_WAKE_EPOCHS && (i <= 1 || j >= n - 2)) for (k in i until j) wake[k] = true
+            // A short stir at the end is getting up. A long restless stretch with a calm heart is dozing, so
+            // from FINAL_WAKE_MIN_EPOCHS on, its heart rate must reach the night's median too.
+            val atStart = i <= 1
+            val atEnd = j >= n - 2 &&
+                (j - i < FINAL_WAKE_MIN_EPOCHS || median(hrS.copyOfRange(i, j).toList()) >= night)
+            if (j - i >= MIN_EDGE_WAKE_EPOCHS && (atStart || atEnd)) for (k in i until j) wake[k] = true
             i = j
         }
         val onset = (0 until n).firstOrNull { !wake[it] } ?: 0

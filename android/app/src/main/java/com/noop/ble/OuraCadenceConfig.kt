@@ -1,5 +1,8 @@
 package com.noop.ble
 
+import java.util.Calendar
+import java.util.TimeZone
+
 /**
  * How aggressively NOOP keeps the Oura ring's link busy. ONE place for every cadence knob that costs
  * phone or ring battery, each with a documented default. Pure (no Android types) so the decisions are
@@ -119,6 +122,16 @@ object OuraSyncSchedule {
 
 /** Whether the ring should be held in daytime-HR mode right now. One predicate, so no two gates disagree. */
 object OuraLiveHrPolicy {
+    /** "All day" pauses from this local hour until [SLEEP_PAUSE_END_HOUR], so the ring can record sleep. */
+    const val SLEEP_PAUSE_START_HOUR = 22
+    const val SLEEP_PAUSE_END_HOUR = 8
+
+    /** Whether [nowMs] falls inside the overnight pause of the "all day" setting. */
+    fun inSleepPause(nowMs: Long, zone: TimeZone = TimeZone.getDefault()): Boolean {
+        val hour = Calendar.getInstance(zone).apply { timeInMillis = nowMs }.get(Calendar.HOUR_OF_DAY)
+        return hour >= SLEEP_PAUSE_START_HOUR || hour < SLEEP_PAUSE_END_HOUR
+    }
+
     /**
      * @param screenOn the display is interactive.
      * @param foregroundActivities how many NOOP activities are started (>0 means NOOP is on screen).
@@ -130,18 +143,24 @@ object OuraLiveHrPolicy {
         foregroundActivities: Int,
         backgroundedAtMs: Long?,
         nowMs: Long,
+        zone: TimeZone = TimeZone.getDefault(),
     ): Boolean {
         val c = config.sanitized()
-        if (c.liveHrMode == OuraLiveHrMode.ALWAYS) return true
+        if (c.liveHrMode == OuraLiveHrMode.ALWAYS && !inSleepPause(nowMs, zone)) return true
         if (screenOn && foregroundActivities > 0) return true
         val since = backgroundedAtMs ?: return false
         return nowMs - since < c.liveHrGraceMs
     }
 
     /** Milliseconds until [wanted] flips from true to false by grace expiry alone, or null if it will not. */
-    fun msUntilGraceExpiry(config: OuraCadenceConfig, backgroundedAtMs: Long?, nowMs: Long): Long? {
+    fun msUntilGraceExpiry(
+        config: OuraCadenceConfig,
+        backgroundedAtMs: Long?,
+        nowMs: Long,
+        zone: TimeZone = TimeZone.getDefault(),
+    ): Long? {
         val c = config.sanitized()
-        if (c.liveHrMode == OuraLiveHrMode.ALWAYS) return null
+        if (c.liveHrMode == OuraLiveHrMode.ALWAYS && !inSleepPause(nowMs, zone)) return null
         val since = backgroundedAtMs ?: return null
         return (c.liveHrGraceMs - (nowMs - since)).coerceAtLeast(0L)
     }

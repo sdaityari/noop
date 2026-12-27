@@ -77,8 +77,9 @@ internal fun OuraLinkDiagnostics() {
         SettingsToggleRow(
             title = "Keep live heart rate on all day",
             detail = "Off (default): live HR runs only while NOOP is on screen, then is switched off after about a " +
-                "minute. On: the ring is held in daytime-HR mode whenever connected, which costs ring battery and " +
-                "can stop the ring recording its own sleep. Takes effect within ~15 s.",
+                "minute. On: the ring is held in daytime-HR mode whenever connected, which costs ring battery. " +
+                "Pauses from 22:00 to 08:00 so the ring can record sleep (live HR then runs only while NOOP is " +
+                "on screen). Takes effect within ~15 s.",
             checked = cfg.liveHrMode == OuraLiveHrMode.ALWAYS,
             onCheckedChange = {
                 OuraCadencePrefs.setLiveHrAlways(ctx, it)

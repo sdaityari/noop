@@ -62,11 +62,13 @@ object OuraRrHrv {
         night: SleepSession,
         ringNights: List<OuraHrvNight>,
         dayKeyOf: (Long) -> String,
+        shownEndTs: Long = night.endTs,
     ): OuraHrvNight? {
         val day = dayKeyOf(night.endTs)
-        return OuraHrvMapper.forDay(ringNights, day)
+        val hrv = OuraHrvMapper.forDay(ringNights, day)
             ?: OuraHrvMapper.forDay(OuraHrvMapper.nights(read(repo, deviceId, listOf(night)), dayKeyOf), day)
                 ?.copy(computed = true)
+        return hrv?.let { OuraHrvMapper.clip(it, night.effectiveStartTs, shownEndTs) }
     }
 
     /** Buckets for each of [sessions]. Reads one night of beats at a time. */

@@ -63,4 +63,16 @@ class OuraHrvMapperTest {
         val rows = run(t0, 40, 50, 60)
         assertEquals(3, OuraHrvMapper.nights(rows + rows, dayKey).single().count)
     }
+
+    @Test fun clipDropsBucketsOutsideTheSleepWindowAndRecomputes() {
+        val n = OuraHrvMapper.nights(run(t0, 30, 40, 50, 80, 90), dayKey).single().copy(computed = true)
+        val c = OuraHrvMapper.clip(n, t0, t0 + 3 * 300L)!!
+        assertEquals(3, c.count)
+        assertEquals(40, c.avgRmssdMs)
+        assertEquals(50, c.maxRmssdMs)
+        assertEquals(t0 + 3 * 300L, c.endTs)
+        assertEquals(true, c.computed)
+        assertNull(OuraHrvMapper.clip(n, t0, t0 + 2 * 300L))
+    }
 }
+

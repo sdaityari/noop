@@ -96,7 +96,7 @@ class OuraSleepViewModel internal constructor(
 
         val hr = night?.let { readHr(deviceId, it) }.orEmpty()
         val motion = night?.let { readMotion(deviceId, it) }
-        val acm = night?.let { readAcm(deviceId, it) }
+        val acm = night?.let { readSleepAcm(repo, deviceId, it) }
         val cfg = com.noop.ble.OuraCadencePrefs.read(getApplication())
         if (cfg.estimatedHypnogram && night != null) dumpEstimatorInputs(night, hr, motion, acm)
 
@@ -122,7 +122,11 @@ class OuraSleepViewModel internal constructor(
                 hrv = if (night == null) {
                     hrvNights.firstOrNull()
                 } else {
-                    OuraRrHrv.nightFor(repo, deviceId, night, hrvNights, dayKeyOf)
+                    OuraRrHrv.nightFor(
+                        repo, deviceId, night, hrvNights, dayKeyOf,
+                        // The end the sleep card shows, which an estimate can put before the window's end.
+                        shownEndTs = ui.stages?.wakeTs ?: night.endTs,
+                    )
                 },
             )
         }
@@ -173,17 +177,6 @@ class OuraSleepViewModel internal constructor(
 
     private suspend fun readHr(deviceId: String, night: SleepSession): List<HrPoint> =
         repo.hrSamplesForDevice(deviceId, night.effectiveStartTs, night.endTs).map { HrPoint(it.ts, it.bpm) }
-
-    /** The ring's 0x72 accelerometer periods inside the session, oldest first. Null when none are banked. */
-    private suspend fun readAcm(deviceId: String, night: SleepSession): List<AcmWindow>? =
-        repo.eventsByKind(deviceId, OuraStreamMapping.EVENT_ACM, night.effectiveStartTs, night.endTs, limit = ACM_LIMIT)
-            .mapNotNull { row ->
-                val o = runCatching { JSONObject(row.payloadJSON) }.getOrNull() ?: return@mapNotNull null
-                val a0 = o.optInt("a0", -1); val a1 = o.optInt("a1", -1); val a2 = o.optInt("a2", -1)
-                if (a0 < 0 || a1 < 0 || a2 < 0) null else AcmWindow(row.ts, a0 + a1 + a2)
-            }
-            .sortedBy { it.ts }
-            .ifEmpty { null }
 
     /**
      * The ring's own motion windows inside the session. Null (unavailable) when no window exists at all:
@@ -237,6 +230,18 @@ class OuraSleepViewModel internal constructor(
         const val SEC_PER_DAY = 86_400L
         const val SESSION_LIMIT = 500
         const val HRV_LIMIT = 60_000
-        const val ACM_LIMIT = 20_000
     }
 }
+
+private const val SLEEP_ACM_LIMIT = 20_000
+
+/** The ring's 0x72 accelerometer periods inside the session, oldest first. Null when none are banked. */
+internal suspend fun readSleepAcm(repo: WhoopRepository, deviceId: String, night: SleepSession): List<AcmWindow>? =
+    repo.eventsByKind(deviceId, OuraStreamMapping.EVENT_ACM, night.effectiveStartTs, night.endTs, limit = SLEEP_ACM_LIMIT)
+        .mapNotNull { row ->
+            val o = runCatching { JSONObject(row.payloadJSON) }.getOrNull() ?: return@mapNotNull null
+            val a0 = o.optInt("a0", -1); val a1 = o.optInt("a1", -1); val a2 = o.optInt("a2", -1)
+            if (a0 < 0 || a1 < 0 || a2 < 0) null else AcmWindow(row.ts, a0 + a1 + a2)
+        }
+        .sortedBy { it.ts }
+        .ifEmpty { null }

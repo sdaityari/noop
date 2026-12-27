@@ -104,8 +104,10 @@ class OuraCadenceConfigTest {
     @Test
     fun alwaysModeKeepsLiveHrOnRegardlessOfScreen() {
         val c = OuraCadenceConfig(liveHrMode = OuraLiveHrMode.ALWAYS)
-        assertTrue(OuraLiveHrPolicy.wanted(c, false, 0, 0L, 99_999_999L))
-        assertNull(OuraLiveHrPolicy.msUntilGraceExpiry(c, 0L, 5L))
+        val utc = java.util.TimeZone.getTimeZone("UTC")
+        val noon = 12 * 3_600_000L
+        assertTrue(OuraLiveHrPolicy.wanted(c, false, 0, 0L, noon, utc))
+        assertNull(OuraLiveHrPolicy.msUntilGraceExpiry(c, 0L, noon, utc))
     }
 
     @Test
@@ -113,5 +115,20 @@ class OuraCadenceConfigTest {
         assertEquals(40_000L, OuraLiveHrPolicy.msUntilGraceExpiry(d, backgroundedAtMs = 1_000L, nowMs = 21_000L))
         assertEquals(0L, OuraLiveHrPolicy.msUntilGraceExpiry(d, backgroundedAtMs = 1_000L, nowMs = 500_000L))
         assertNull(OuraLiveHrPolicy.msUntilGraceExpiry(d, backgroundedAtMs = null, nowMs = 5L))
+    }
+
+    @Test
+    fun allDayLiveHrPausesOvernight() {
+        val c = OuraCadenceConfig(liveHrMode = OuraLiveHrMode.ALWAYS)
+        val utc = java.util.TimeZone.getTimeZone("UTC")
+        fun at(h: Int, m: Int = 0) = (h * 60L + m) * 60_000L
+        fun offScreen(t: Long) = OuraLiveHrPolicy.wanted(c, false, 0, 0L, t, utc)
+        assertTrue(offScreen(at(21, 59)))
+        assertFalse(offScreen(at(22)))
+        assertFalse(offScreen(at(3)))
+        assertFalse(offScreen(at(7, 59)))
+        assertTrue(offScreen(at(8)))
+        // NOOP on screen still gets live HR overnight.
+        assertTrue(OuraLiveHrPolicy.wanted(c, true, 1, null, at(3), utc))
     }
 }

@@ -65,6 +65,14 @@ object OuraHrvMapper {
     /** The night for [dayKey], or null. */
     fun forDay(nights: List<OuraHrvNight>, dayKey: String): OuraHrvNight? = nights.firstOrNull { it.dayKey == dayKey }
 
+    /**
+     * [night] cut down to the buckets that overlap [startTs, endTs), so HRV never runs past the sleep shown
+     * beside it. Average and range are recomputed; null when too few buckets remain.
+     */
+    fun clip(night: OuraHrvNight, startTs: Long, endTs: Long): OuraHrvNight? =
+        summarise(night.dayKey, night.buckets.filter { it.ts + BUCKET_SEC > startTs && it.ts < endTs })
+            ?.copy(computed = night.computed)
+
     /** The longest run of buckets with no gap above [MAX_GAP_SEC]; the later run wins a tie. [sorted] ascending. */
     internal fun mainRun(sorted: List<HrvBucket>): List<HrvBucket> {
         if (sorted.isEmpty()) return sorted

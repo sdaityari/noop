@@ -29,6 +29,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import com.noop.analytics.oura.HrPoint
+import com.noop.ouraviews.sleep.OuraSleepInputs
+import com.noop.ouraviews.sleep.readSleepAcm
+import com.noop.ouraviews.today.OuraTodayRowsReader
 
 /**
  * State holder for the "Right now" tiles and the trend stack on Today. Reads through the existing
@@ -148,12 +152,12 @@ class OuraHomeViewModel(app: Application) : OuraDayViewModel(app) {
             kcalByDay = daily.activeKcalByDay,
             skinTempByDay = daily.skinTempByDay,
             lastHr = noop.repository.latestHr(id)?.let { it.ts to it.bpm },
-            hrv = readLastNightHrv(id, now),
+            hrv = readLastNightHrv(reader, id, now),
         )
     }
 
     /** HRV of the newest night, or null when that night is too old to be "last night" or has no HRV. */
-    private suspend fun readLastNightHrv(deviceId: String, now: Long): HomeHrvUi? {
+    private suspend fun readLastNightHrv(reader: OuraRingReader, deviceId: String, now: Long): HomeHrvUi? {
         val zone = TimeZone.getDefault()
         val dayKeyOf: (Long) -> String =
             { ts -> AnalyticsEngine.dayString(ts, zone.getOffset(ts * 1000L) / 1000L) }
@@ -164,8 +168,23 @@ class OuraHomeViewModel(app: Application) : OuraDayViewModel(app) {
             deviceId, OuraStreamMapping.EVENT_HRV,
             night.effectiveStartTs - HRV_MARGIN_SEC, night.endTs + HRV_MARGIN_SEC, limit = HRV_LIMIT,
         ).mapNotNull { OuraHrvMapper.parse(it.ts, it.payloadJSON) }
+        // Same window as the Sleep screen's card: an estimated night can end before the ring's window does.
+        val shownEnd = OuraSleepMapper.build(
+            OuraSleepInputs(
+                nights = listOf(night),
+                selectedOffset = 0,
+                hr = reader.hr(night.effectiveStartTs, night.endTs).map { HrPoint(it.ts, it.bpm) },
+                motion = OuraTodayRowsReader(noop.repository, zone, { 0 }, { now }).readMotionNight(deviceId, night),
+                acm = readSleepAcm(noop.repository, deviceId, night),
+                skinTempByDay = emptyMap(),
+                utcOffsetSec = zone.getOffset(night.endTs * 1000L) / 1000,
+                dayKeyOf = dayKeyOf,
+                dateLabelOf = { "" },
+                estimateStages = com.noop.ble.OuraCadencePrefs.read(getApplication()).estimatedHypnogram,
+            ),
+        ).stages?.wakeTs ?: night.endTs
         return OuraRrHrv.nightFor(
-            noop.repository, deviceId, night, OuraHrvMapper.nights(buckets, dayKeyOf), dayKeyOf,
+            noop.repository, deviceId, night, OuraHrvMapper.nights(buckets, dayKeyOf), dayKeyOf, shownEnd,
         )?.let { HomeHrvUi(it.avgRmssdMs, it.computed) }
     }
 
