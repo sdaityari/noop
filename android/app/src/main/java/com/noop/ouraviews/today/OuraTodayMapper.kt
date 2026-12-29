@@ -1,5 +1,6 @@
 package com.noop.ouraviews.today
 
+import com.noop.analytics.oura.AcmWindow
 import com.noop.analytics.oura.ActivityEstimate
 import com.noop.analytics.oura.ActivityEstimateResult
 import com.noop.analytics.oura.ActivityInput
@@ -69,6 +70,8 @@ data class OuraTodayInputs(
     val ring: RingStatusUi,
     /** The Diagnostics "estimated hypnogram" switch, so Today builds the same sleep state as the Sleep tab. */
     val estimateStages: Boolean = false,
+    /** The newest night\'s 0x72 periods. The estimate needs them, or Today and the Sleep tab stage it differently. */
+    val latestNightAcm: List<AcmWindow>? = null,
 )
 
 object OuraTodayMapper {
@@ -137,6 +140,7 @@ object OuraTodayMapper {
                 selectedOffset = 0,
                 hr = i.latestNightHr,
                 motion = i.latestNightMotion,
+                acm = i.latestNightAcm,
                 skinTempByDay = i.skinTempByDay,
                 utcOffsetSec = i.utcOffsetSec,
                 dayKeyOf = i.dayKeyOf,

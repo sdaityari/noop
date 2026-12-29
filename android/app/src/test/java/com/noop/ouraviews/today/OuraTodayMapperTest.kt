@@ -1,5 +1,6 @@
 package com.noop.ouraviews.today
 
+import com.noop.analytics.oura.AcmWindow
 import com.noop.analytics.oura.HrPoint
 import com.noop.analytics.oura.OuraScoreState
 import com.noop.data.SleepSession
@@ -184,6 +185,28 @@ class OuraTodayMapperTest {
         assertEquals(3, s.rings.size)
         assertTrue(s.rings.all { it.isEstimate })
         assertEquals(listOf(TodayRingKind.SLEEP, TodayRingKind.READINESS, TodayRingKind.ACTIVITY), s.rings.map { it.kind })
+    }
+
+    @Test
+    fun estimatedNight_timeAsleepMatchesTheSleepScreen_includingAcm() {
+        val bare = night(20).copy(stagesJSON = null)
+        val nights = listOf(bare)
+        // Still all night, except one hour of large movement that only the 0x72 stream reports.
+        val acm = (0 until 8 * 120).map { k ->
+            AcmWindow(bare.startTs + k * 30L, if (k / 10 in 30..41) 100_000 else 85)
+        }
+        fun todayMin(rows: List<AcmWindow>?) = OuraTodayMapper.build(
+            inputs(nights, noonOnDay20).copy(estimateStages = true, latestNightAcm = rows),
+        ).stats!!.timeAsleepMin!!
+        val sleep = OuraSleepMapper.build(
+            com.noop.ouraviews.sleep.OuraSleepInputs(
+                nights = nights, selectedOffset = 0, hr = hrFor(bare), motion = null, acm = acm,
+                skinTempByDay = emptyMap(), utcOffsetSec = 0, dayKeyOf = dayKeyOf, dateLabelOf = { "" },
+                estimateStages = true,
+            ),
+        )
+        assertEquals(sleep.summary!!.totalSleepMin.toDouble(), todayMin(acm).toDouble(), 0.5)
+        assertTrue(todayMin(acm) < todayMin(null))
     }
 
     // MARK: - helpers

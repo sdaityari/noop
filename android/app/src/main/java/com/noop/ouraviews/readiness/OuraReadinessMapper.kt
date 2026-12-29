@@ -37,6 +37,7 @@ object OuraReadinessMapper {
                 selectedOffset = 0,
                 hr = i.latestNightHr,
                 motion = i.latestNightMotion,
+                acm = i.latestNightAcm,
                 skinTempByDay = i.skinTempByDay,
                 utcOffsetSec = i.utcOffsetSec,
                 dayKeyOf = i.dayKeyOf,

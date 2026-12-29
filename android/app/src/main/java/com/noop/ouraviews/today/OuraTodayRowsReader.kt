@@ -1,5 +1,7 @@
 package com.noop.ouraviews.today
 
+import com.noop.ouraviews.sleep.readSleepAcm
+import com.noop.analytics.oura.AcmWindow
 import com.noop.analytics.AnalyticsEngine
 import com.noop.analytics.oura.DailyLoad
 import com.noop.analytics.oura.HrPoint
@@ -44,6 +46,7 @@ internal class OuraTodayRows(
     val dateLabel: String,
     val lastDataTs: Long?,
     val bankedBattery: BatterySample?,
+    val latestNightAcm: List<AcmWindow>?,
 )
 
 /** Stored daily values the Oura screens read from the ring's own id and its computed sibling. */
@@ -71,6 +74,7 @@ internal class OuraTodayRowsReader(
 
         val latestHr = latest?.let { readHr(deviceId, it.effectiveStartTs, it.endTs) }.orEmpty()
         val latestMotion = latest?.let { readMotionNight(deviceId, it) }
+        val latestAcm = latest?.let { readSleepAcm(repo, deviceId, it) }
 
         // Resting HR per night, one night at a time so no more than one night of raw HR is ever held.
         val restingByDay = HashMap<String, Double>()
@@ -119,6 +123,7 @@ internal class OuraTodayRowsReader(
             nights = nights,
             latestNightHr = latestHr,
             latestNightMotion = latestMotion,
+            latestNightAcm = latestAcm,
             priorResting = priorResting,
             skinTempByDay = metrics.skinTempByDay,
             dailyLoad = dailyLoad,

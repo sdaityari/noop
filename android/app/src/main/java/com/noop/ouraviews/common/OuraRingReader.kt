@@ -1,5 +1,7 @@
 package com.noop.ouraviews.common
 
+import com.noop.ouraviews.sleep.readSleepAcm
+import com.noop.analytics.oura.AcmWindow
 import com.noop.analytics.oura.HrPoint
 import com.noop.analytics.oura.MetMinute
 import com.noop.analytics.oura.MotionWindow
@@ -32,6 +34,7 @@ class OuraRingReader(
     private val deviceId: String,
     private val days: OuraDays,
 ) : OuraSampleSource {
+    override suspend fun acm(night: SleepSession): List<AcmWindow>? = readSleepAcm(repo, deviceId, night)
 
     /** One session per night, newest first. */
     suspend fun nights(from: Long, to: Long): List<SleepSession> =

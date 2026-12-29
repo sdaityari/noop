@@ -1,5 +1,6 @@
 package com.noop.ui
 
+import com.noop.ouraviews.sleep.readSleepAcm
 import android.util.Log
 import com.noop.analytics.AnalyticsEngine
 import com.noop.analytics.oura.HrPoint
@@ -151,6 +152,7 @@ internal object RingHealthData {
                     selectedOffset = 0,
                     hr = nightHr(n),
                     motion = rows.readMotionNight(deviceId, n),
+                    acm = readSleepAcm(repo, deviceId, n),
                     skinTempByDay = emptyMap(),
                     utcOffsetSec = zone.getOffset(n.endTs * 1000L) / 1000,
                     dayKeyOf = keyOf,

@@ -81,10 +81,12 @@ object OuraTrendsLoader {
                         selectedOffset = 0,
                         hr = hr,
                         motion = motion,
+                        acm = reader.acm(night),
                         skinTempByDay = skin,
                         utcOffsetSec = days.zone.getOffset(night.endTs * 1000L) / 1000,
                         dayKeyOf = days::key,
                         dateLabelOf = { "" },
+                        estimateStages = estimateStages,
                     ),
                 )
                 if (ui.status == OuraSleepStatus.READY) {

@@ -1,5 +1,6 @@
 package com.noop.ouraviews.coach
 
+import com.noop.ouraviews.sleep.readSleepAcm
 import com.noop.analytics.oura.ReadinessBand
 import com.noop.analytics.oura.ScoreLabel
 import com.noop.analytics.oura.SleepStage
@@ -74,6 +75,7 @@ internal class OuraCoachReader(
                     selectedOffset = offset,
                     hr = rowsReader.readHr(deviceId, night.effectiveStartTs, night.endTs),
                     motion = rowsReader.readMotionNight(deviceId, night),
+                    acm = readSleepAcm(repo, deviceId, night),
                     skinTempByDay = skinTempByDay,
                     utcOffsetSec = zone.getOffset(night.endTs * 1000L) / 1000,
                     dayKeyOf = dayKeyOf,
@@ -94,6 +96,7 @@ internal class OuraCoachReader(
                 nights = r.nights,
                 latestNightHr = r.latestNightHr,
                 latestNightMotion = r.latestNightMotion,
+                latestNightAcm = r.latestNightAcm,
                 priorResting = r.priorResting,
                 skinTempByDay = r.skinTempByDay,
                 dailyLoad = r.dailyLoad,

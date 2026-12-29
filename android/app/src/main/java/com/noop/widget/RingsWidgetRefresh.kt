@@ -171,6 +171,7 @@ object RingsWidgetRefresh {
                 nights = r.nights,
                 latestNightHr = r.latestNightHr,
                 latestNightMotion = r.latestNightMotion,
+                latestNightAcm = r.latestNightAcm,
                 priorResting = r.priorResting,
                 skinTempByDay = r.skinTempByDay,
                 dailyLoad = r.dailyLoad,

@@ -167,6 +167,7 @@ class OuraTodayViewModel internal constructor(
             nights = r.nights,
             latestNightHr = r.latestNightHr,
             latestNightMotion = r.latestNightMotion,
+            latestNightAcm = r.latestNightAcm,
             priorResting = r.priorResting,
             skinTempByDay = r.skinTempByDay,
             dailyLoad = r.dailyLoad,

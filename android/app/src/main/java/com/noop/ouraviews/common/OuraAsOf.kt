@@ -1,5 +1,6 @@
 package com.noop.ouraviews.common
 
+import com.noop.analytics.oura.AcmWindow
 import com.noop.analytics.oura.DailyLoad
 import com.noop.analytics.oura.HrPoint
 import com.noop.analytics.oura.MetMinute
@@ -18,6 +19,9 @@ import com.noop.ouraviews.today.RingStatusUi
 
 /** Raw ring rows by time range. The app implements it over the repository; tests use lists. */
 interface OuraSampleSource {
+    /** 0x72 periods inside one night, for the stage estimate. */
+    suspend fun acm(night: SleepSession): List<AcmWindow>? = null
+
     suspend fun hr(from: Long, to: Long): List<HrPoint>
     suspend fun motion(from: Long, to: Long): List<MotionWindow>
     suspend fun met(from: Long, to: Long): List<MetMinute>
@@ -95,6 +99,7 @@ class OuraAsOf(
             nights = nights,
             latestNightHr = latest?.let { source.hr(it.effectiveStartTs, it.endTs) }.orEmpty(),
             latestNightMotion = latest?.let { source.motion(it.effectiveStartTs, it.endTs).ifEmpty { null } },
+            latestNightAcm = latest?.let { source.acm(it) },
             priorResting = nights.drop(1).reversed().map { restingFor(it) },
             skinTempByDay = skinTempByDay,
             dailyLoad = dailyLoad,
