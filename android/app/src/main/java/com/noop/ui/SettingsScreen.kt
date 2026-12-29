@@ -1254,44 +1254,47 @@ fun SettingsScreen(
                 // @57 counter divisor above): a 4.0 sends no step count, so NOOP estimates steps from
                 // motion and calibrates that to the phone. Opens the explainer + fit + comparison + manual
                 // override screen. Mirrors the macOS Profile "Steps estimate" row.
-                val stepsSummary = when {
-                    profile.stepsManualCoefficient > 0 -> "Manual"
-                    profile.stepsCalibrationCoefficient > 0 ->
-                        "Auto · ${StepsCalibrationFormat.confidenceLabel(profile.stepsCalibrationConfidence)} confidence"
-                    else -> "Not calibrated"
-                }
-                val stepsRowInteraction = remember { MutableInteractionSource() }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .liquidPress(stepsRowInteraction)
-                        .clickable(
-                            interactionSource = stepsRowInteraction,
-                            indication = null,
-                        ) { onOpenStepsCalibration() }
-                        .semantics {
-                            contentDescription =
-                                uiString(R.string.l10n_settings_screen_steps_estimate_calibration_stepssummary_opens_the_d6fbf995, stepsSummary)
-                        }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(uiString(R.string.l10n_settings_screen_steps_estimate_ce7a604d), style = NoopType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
-                    Text(
-                        stepsSummary,
-                        style = NoopType.footnote,
-                        color = if (profile.stepsManualCoefficient > 0) Palette.accent else Palette.textTertiary,
-                    )
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = Palette.textTertiary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+                // WHOOP-only, disabled in this fork
+                // val stepsSummary = when {
+                    // profile.stepsManualCoefficient > 0 -> "Manual"
+                    // profile.stepsCalibrationCoefficient > 0 ->
+                        // "Auto · ${StepsCalibrationFormat.confidenceLabel(profile.stepsCalibrationConfidence)} confidence"
+                    // else -> "Not calibrated"
+                // }
+                // WHOOP-only, disabled in this fork
+                // val stepsRowInteraction = remember { MutableInteractionSource() }
+                // WHOOP-only, disabled in this fork
+                // Row(
+                    // modifier = Modifier
+                        // .fillMaxWidth()
+                        // .heightIn(min = 44.dp)
+                        // .clip(RoundedCornerShape(8.dp))
+                        // .liquidPress(stepsRowInteraction)
+                        // .clickable(
+                            // interactionSource = stepsRowInteraction,
+                            // indication = null,
+                        // ) { onOpenStepsCalibration() }
+                        // .semantics {
+                            // contentDescription =
+                                // uiString(R.string.l10n_settings_screen_steps_estimate_calibration_stepssummary_opens_the_d6fbf995, stepsSummary)
+                        // }
+                        // .padding(vertical = 4.dp),
+                    // verticalAlignment = Alignment.CenterVertically,
+                    // horizontalArrangement = Arrangement.spacedBy(16.dp),
+                // ) {
+                    // Text(uiString(R.string.l10n_settings_screen_steps_estimate_ce7a604d), style = NoopType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+                    // Text(
+                        // stepsSummary,
+                        // style = NoopType.footnote,
+                        // color = if (profile.stepsManualCoefficient > 0) Palette.accent else Palette.textTertiary,
+                    // )
+                    // Icon(
+                        // Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        // contentDescription = null,
+                        // tint = Palette.textTertiary,
+                        // modifier = Modifier.size(18.dp),
+                    // )
+                // }
                 Text(
                     uiString(R.string.l10n_settings_screen_for_a_whoop_4_0_which_df865854),
                     style = NoopType.footnote,
@@ -2133,52 +2136,55 @@ fun SettingsScreen(
         SettingsCard(
             icon = Icons.Filled.Sensors,
             title = uiString(R.string.l10n_settings_screen_strap_02b88eeb),
-            blurb = "NOOP pairs directly with your WHOOP over Bluetooth: no WHOOP app, no cloud.",
+            blurb = "Keep the Bluetooth link alive in the background.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    StatePill(
-                        title = strapStatusTitle(live.encryptedBond, live.bonded, live.connected),
-                        tone = strapTone(live.encryptedBond, live.bonded, live.connected),
-                        pulsing = live.connected,
-                    )
-                    live.batteryPct?.let { pct ->
-                        StatePill(
-                            title = uiString(
-                                R.string.l10n_settings_screen_battery_pct_roundtoint_e02e2891,
-                                pct.roundToInt(),
-                                if (live.charging == true) " · " + uiString(R.string.l10n_live_screen_charging_5f99fe21) else "",
-                            ),
-                            tone = batteryTone(pct),
-                            showsDot = false,
-                        )
-                    }
-                }
-                Text(
-                    strapStatusDetail(live.encryptedBond, live.bonded, live.connected, live.scanning),
-                    style = NoopType.subhead,
-                    color = Palette.textSecondary,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    NoopButton(
-                        text = if (live.scanning) "Searching…" else "Re-scan",
-                        leadingIcon = Icons.Filled.Refresh,
-                        kind = NoopButtonKind.Primary,
-                        enabled = !live.scanning,
-                        onClick = { requestScan() },
-                    )
+                // WHOOP-only, disabled in this fork
+                // Row(
+                    // verticalAlignment = Alignment.CenterVertically,
+                    // horizontalArrangement = Arrangement.spacedBy(12.dp),
+                // ) {
+                    // StatePill(
+                        // title = strapStatusTitle(live.encryptedBond, live.bonded, live.connected),
+                        // tone = strapTone(live.encryptedBond, live.bonded, live.connected),
+                        // pulsing = live.connected,
+                    // )
+                    // live.batteryPct?.let { pct ->
+                        // StatePill(
+                            // title = uiString(
+                                // R.string.l10n_settings_screen_battery_pct_roundtoint_e02e2891,
+                                // pct.roundToInt(),
+                                // if (live.charging == true) " · " + uiString(R.string.l10n_live_screen_charging_5f99fe21) else "",
+                            // ),
+                            // tone = batteryTone(pct),
+                            // showsDot = false,
+                        // )
+                    // }
+                // }
+                // WHOOP-only, disabled in this fork
+                // Text(
+                    // strapStatusDetail(live.encryptedBond, live.bonded, live.connected, live.scanning),
+                    // style = NoopType.subhead,
+                    // color = Palette.textSecondary,
+                // )
+                // WHOOP-only, disabled in this fork
+                // Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // NoopButton(
+                        // text = if (live.scanning) "Searching…" else "Re-scan",
+                        // leadingIcon = Icons.Filled.Refresh,
+                        // kind = NoopButtonKind.Primary,
+                        // enabled = !live.scanning,
+                        // onClick = { requestScan() },
+                    // )
 
-                    NoopButton(
-                        text = uiString(R.string.l10n_settings_screen_disconnect_ed28e068),
-                        leadingIcon = Icons.Filled.Cancel,
-                        kind = NoopButtonKind.Secondary,
-                        enabled = live.connected || live.bonded,
-                        onClick = { vm.disconnect() },
-                    )
-                }
+                    // NoopButton(
+                        // text = uiString(R.string.l10n_settings_screen_disconnect_ed28e068),
+                        // leadingIcon = Icons.Filled.Cancel,
+                        // kind = NoopButtonKind.Secondary,
+                        // enabled = live.connected || live.bonded,
+                        // onClick = { vm.disconnect() },
+                    // )
+                // }
 
                 // #2338: the section is shown for a 5/MG too, where it used to be absent entirely. A
                 // second-hand band arrives carrying the previous owner's name, and a section that is not
@@ -2193,103 +2199,106 @@ fun SettingsScreen(
                 // the payload shape is mirrored from the 4.0 form rather than observed. Reversible
                 // (rename again), which is what the BLE contract asks, and the read-only check beside it
                 // is how you find out whether the write landed.
-                val fiveMgRenameUnlocked = TestCentre.from(context).active(TestDomain.CONNECTION)
-                if (live.connected && live.whoop5Detected) {
-                    var nameDraft5 by remember(live.advertisingName) { mutableStateOf(live.advertisingName ?: "") }
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(uiString(R.string.l10n_settings_screen_strap_name_350de547), style = NoopType.subhead, color = Palette.textPrimary)
-                        Text(
-                            uiString(
-                                if (fiveMgRenameUnlocked) R.string.l10n_settings_screen_experimental_on_a_whoop_5_0_711d5341
-                                else R.string.l10n_settings_screen_renaming_is_not_supported_on_a_02f7af2c,
-                            ),
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
-                        )
-                        if (fiveMgRenameUnlocked) {
-                            OutlinedTextField(
-                                value = nameDraft5,
-                                onValueChange = { nameDraft5 = it.take(24) },
-                                singleLine = true,
-                                placeholder = { Text(uiString(R.string.l10n_settings_screen_whoop_a3650379), style = NoopType.body, color = Palette.textTertiary) },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = Palette.textPrimary,
-                                    unfocusedTextColor = Palette.textPrimary,
-                                    focusedBorderColor = Palette.accent,
-                                    unfocusedBorderColor = Palette.hairline,
-                                    cursorColor = Palette.accent,
-                                    focusedContainerColor = Palette.surfaceInset,
-                                    unfocusedContainerColor = Palette.surfaceInset,
-                                ),
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                NoopButton(
-                                    text = uiString(R.string.l10n_settings_screen_rename_d3f4cb89),
-                                    leadingIcon = Icons.Filled.Edit,
-                                    kind = NoopButtonKind.Primary,
-                                    enabled = live.bonded && nameDraft5.isNotBlank(),
-                                    onClick = { vm.ble.renameStrap(nameDraft5) },
-                                )
-                                // Read-only: GET_ADVERTISING_NAME(141), nothing is written. This is how you
-                                // check whether the write above did anything at all.
-                                NoopButton(
-                                    text = uiString(R.string.l10n_settings_screen_check_current_name_read_only_acb2f01a),
-                                    leadingIcon = Icons.Filled.Search,
-                                    kind = NoopButtonKind.Secondary,
-                                    enabled = live.bonded,
-                                    onClick = { vm.ble.probeAdvertisingName() },
-                                )
-                            }
-                            (live.renameStatus ?: advertisingNameProbe)?.let {
-                                Text(it, style = NoopType.footnote, color = Palette.textSecondary)
-                            }
-                        }
-                    }
-                }
+                // WHOOP-only, disabled in this fork
+                // val fiveMgRenameUnlocked = TestCentre.from(context).active(TestDomain.CONNECTION)
+                // WHOOP-only, disabled in this fork
+                // if (live.connected && live.whoop5Detected) {
+                    // var nameDraft5 by remember(live.advertisingName) { mutableStateOf(live.advertisingName ?: "") }
+                    // Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Text(uiString(R.string.l10n_settings_screen_strap_name_350de547), style = NoopType.subhead, color = Palette.textPrimary)
+                        // Text(
+                            // uiString(
+                                // if (fiveMgRenameUnlocked) R.string.l10n_settings_screen_experimental_on_a_whoop_5_0_711d5341
+                                // else R.string.l10n_settings_screen_renaming_is_not_supported_on_a_02f7af2c,
+                            // ),
+                            // style = NoopType.footnote,
+                            // color = Palette.textTertiary,
+                        // )
+                        // if (fiveMgRenameUnlocked) {
+                            // OutlinedTextField(
+                                // value = nameDraft5,
+                                // onValueChange = { nameDraft5 = it.take(24) },
+                                // singleLine = true,
+                                // placeholder = { Text(uiString(R.string.l10n_settings_screen_whoop_a3650379), style = NoopType.body, color = Palette.textTertiary) },
+                                // modifier = Modifier.fillMaxWidth(),
+                                // colors = OutlinedTextFieldDefaults.colors(
+                                    // focusedTextColor = Palette.textPrimary,
+                                    // unfocusedTextColor = Palette.textPrimary,
+                                    // focusedBorderColor = Palette.accent,
+                                    // unfocusedBorderColor = Palette.hairline,
+                                    // cursorColor = Palette.accent,
+                                    // focusedContainerColor = Palette.surfaceInset,
+                                    // unfocusedContainerColor = Palette.surfaceInset,
+                                // ),
+                            // )
+                            // Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                // NoopButton(
+                                    // text = uiString(R.string.l10n_settings_screen_rename_d3f4cb89),
+                                    // leadingIcon = Icons.Filled.Edit,
+                                    // kind = NoopButtonKind.Primary,
+                                    // enabled = live.bonded && nameDraft5.isNotBlank(),
+                                    // onClick = { vm.ble.renameStrap(nameDraft5) },
+                                // )
+                                // // Read-only: GET_ADVERTISING_NAME(141), nothing is written. This is how you
+                                // // check whether the write above did anything at all.
+                                // NoopButton(
+                                    // text = uiString(R.string.l10n_settings_screen_check_current_name_read_only_acb2f01a),
+                                    // leadingIcon = Icons.Filled.Search,
+                                    // kind = NoopButtonKind.Secondary,
+                                    // enabled = live.bonded,
+                                    // onClick = { vm.ble.probeAdvertisingName() },
+                                // )
+                            // }
+                            // (live.renameStatus ?: advertisingNameProbe)?.let {
+                                // Text(it, style = NoopType.footnote, color = Palette.textSecondary)
+                            // }
+                        // }
+                    // }
+                // }
 
                 // Rename the strap's BLE advertising name (WHOOP 4.0 only). Writes the name to the strap
                 // firmware (cmd 77); it reboots to apply, so the new name shows on the next connect. Handy
                 // for a second-hand band stuck on the previous owner's name. Reversible.
-                if (live.connected && !live.whoop5Detected) {
-                    var nameDraft by remember(live.advertisingName) { mutableStateOf(live.advertisingName ?: "") }
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(uiString(R.string.l10n_settings_screen_strap_name_350de547), style = NoopType.subhead, color = Palette.textPrimary)
-                        Text(
-                            uiString(R.string.l10n_settings_screen_rename_your_strap_s_bluetooth_name_6032668b),
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
-                        )
-                        OutlinedTextField(
-                            value = nameDraft,
-                            onValueChange = { nameDraft = it.take(24) },
-                            singleLine = true,
-                            placeholder = { Text(uiString(R.string.l10n_settings_screen_whoop_a3650379), style = NoopType.body, color = Palette.textTertiary) },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Palette.textPrimary,
-                                unfocusedTextColor = Palette.textPrimary,
-                                focusedBorderColor = Palette.accent,
-                                unfocusedBorderColor = Palette.hairline,
-                                cursorColor = Palette.accent,
-                                focusedContainerColor = Palette.surfaceInset,
-                                unfocusedContainerColor = Palette.surfaceInset,
-                            ),
-                        )
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            NoopButton(
-                                text = uiString(R.string.l10n_settings_screen_rename_d3f4cb89),
-                                leadingIcon = Icons.Filled.Edit,
-                                kind = NoopButtonKind.Primary,
-                                enabled = live.bonded && nameDraft.isNotBlank(),
-                                onClick = { vm.ble.renameStrap(nameDraft) },
-                            )
-                            live.renameStatus?.let {
-                                Text(it, style = NoopType.footnote, color = Palette.textSecondary, modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
+                // WHOOP-only, disabled in this fork
+                // if (live.connected && !live.whoop5Detected) {
+                    // var nameDraft by remember(live.advertisingName) { mutableStateOf(live.advertisingName ?: "") }
+                    // Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Text(uiString(R.string.l10n_settings_screen_strap_name_350de547), style = NoopType.subhead, color = Palette.textPrimary)
+                        // Text(
+                            // uiString(R.string.l10n_settings_screen_rename_your_strap_s_bluetooth_name_6032668b),
+                            // style = NoopType.footnote,
+                            // color = Palette.textTertiary,
+                        // )
+                        // OutlinedTextField(
+                            // value = nameDraft,
+                            // onValueChange = { nameDraft = it.take(24) },
+                            // singleLine = true,
+                            // placeholder = { Text(uiString(R.string.l10n_settings_screen_whoop_a3650379), style = NoopType.body, color = Palette.textTertiary) },
+                            // modifier = Modifier.fillMaxWidth(),
+                            // colors = OutlinedTextFieldDefaults.colors(
+                                // focusedTextColor = Palette.textPrimary,
+                                // unfocusedTextColor = Palette.textPrimary,
+                                // focusedBorderColor = Palette.accent,
+                                // unfocusedBorderColor = Palette.hairline,
+                                // cursorColor = Palette.accent,
+                                // focusedContainerColor = Palette.surfaceInset,
+                                // unfocusedContainerColor = Palette.surfaceInset,
+                            // ),
+                        // )
+                        // Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            // NoopButton(
+                                // text = uiString(R.string.l10n_settings_screen_rename_d3f4cb89),
+                                // leadingIcon = Icons.Filled.Edit,
+                                // kind = NoopButtonKind.Primary,
+                                // enabled = live.bonded && nameDraft.isNotBlank(),
+                                // onClick = { vm.ble.renameStrap(nameDraft) },
+                            // )
+                            // live.renameStatus?.let {
+                                // Text(it, style = NoopType.footnote, color = Palette.textSecondary, modifier = Modifier.weight(1f))
+                            // }
+                        // }
+                    // }
+                // }
 
                 // Keep streaming when the app is closed (Android foreground service). On Mac, NOOP
                 // already keeps your strap connected from the menu bar — just close the window.
@@ -2330,38 +2339,39 @@ fun SettingsScreen(
                 // interval for the BOUNDED historical-offload burst only. Off by default — BLE behaviour
                 // can't be CI-tested, so this needs real-strap field reports on both the speedup and the
                 // battery cost. The live/overnight stream deliberately never escalates.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.fast_history_sync),
-                            style = NoopType.subhead,
-                            color = Palette.textPrimary,
-                        )
-                        Text(
-                            stringResource(R.string.fast_history_sync_desc),
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
-                        )
-                    }
-                    Switch(
-                        checked = fastHistorySync,
-                        onCheckedChange = {
-                            fastHistorySync = it
-                            vm.setFastHistorySync(it)
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                    )
-                }
+                // WHOOP-only, disabled in this fork
+                // Row(
+                    // modifier = Modifier.fillMaxWidth(),
+                    // verticalAlignment = Alignment.CenterVertically,
+                    // horizontalArrangement = Arrangement.spacedBy(16.dp),
+                // ) {
+                    // Column(modifier = Modifier.weight(1f)) {
+                        // Text(
+                            // stringResource(R.string.fast_history_sync),
+                            // style = NoopType.subhead,
+                            // color = Palette.textPrimary,
+                        // )
+                        // Text(
+                            // stringResource(R.string.fast_history_sync_desc),
+                            // style = NoopType.footnote,
+                            // color = Palette.textTertiary,
+                        // )
+                    // }
+                    // Switch(
+                        // checked = fastHistorySync,
+                        // onCheckedChange = {
+                            // fastHistorySync = it
+                            // vm.setFastHistorySync(it)
+                        // },
+                        // colors = SwitchDefaults.colors(
+                            // checkedThumbColor = Palette.surfaceBase,
+                            // checkedTrackColor = Palette.accent,
+                            // uncheckedThumbColor = Palette.textSecondary,
+                            // uncheckedTrackColor = Palette.surfaceInset,
+                            // uncheckedBorderColor = Palette.hairline,
+                        // ),
+                    // )
+                // }
 
                 // "Faster Bluetooth link" (#533, EXPERIMENTAL): the other, orthogonal sync-speed lever —
                 // prefer the LE 2M PHY around the offload. Same bytes in half the airtime, so unlike the
@@ -2369,38 +2379,39 @@ fun SettingsScreen(
                 // a field report can attribute which lever did what. Off by default: the strap may decline
                 // it, 2M trades range for speed, and BLE behaviour can't be CI-tested. The negotiated PHY
                 // lands in the strap log (onPhyUpdate).
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.fast_link_phy),
-                            style = NoopType.subhead,
-                            color = Palette.textPrimary,
-                        )
-                        Text(
-                            stringResource(R.string.fast_link_phy_desc),
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
-                        )
-                    }
-                    Switch(
-                        checked = fastLinkPhy,
-                        onCheckedChange = {
-                            fastLinkPhy = it
-                            vm.setFastLinkPhy(it)
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                    )
-                }
+                // WHOOP-only, disabled in this fork
+                // Row(
+                    // modifier = Modifier.fillMaxWidth(),
+                    // verticalAlignment = Alignment.CenterVertically,
+                    // horizontalArrangement = Arrangement.spacedBy(16.dp),
+                // ) {
+                    // Column(modifier = Modifier.weight(1f)) {
+                        // Text(
+                            // stringResource(R.string.fast_link_phy),
+                            // style = NoopType.subhead,
+                            // color = Palette.textPrimary,
+                        // )
+                        // Text(
+                            // stringResource(R.string.fast_link_phy_desc),
+                            // style = NoopType.footnote,
+                            // color = Palette.textTertiary,
+                        // )
+                    // }
+                    // Switch(
+                        // checked = fastLinkPhy,
+                        // onCheckedChange = {
+                            // fastLinkPhy = it
+                            // vm.setFastLinkPhy(it)
+                        // },
+                        // colors = SwitchDefaults.colors(
+                            // checkedThumbColor = Palette.surfaceBase,
+                            // checkedTrackColor = Palette.accent,
+                            // uncheckedThumbColor = Palette.textSecondary,
+                            // uncheckedTrackColor = Palette.surfaceInset,
+                            // uncheckedBorderColor = Palette.hairline,
+                        // ),
+                    // )
+                // }
 
                 // "Keep NOOP alive overnight" (#386): the battery-optimisation whitelist, as a one-way
                 // PROMPT rather than a setting.
@@ -2527,76 +2538,78 @@ fun SettingsScreen(
                 // screen open, so the strap banks far more data overnight for better HRV/recovery/sleep.
                 // Honest battery framing — continuous HR streaming uses more battery. Needs background
                 // connection on (there's no background link to stream over otherwise). Default OFF.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_continuous_hrv_capture_1f0805d8),
-                            style = NoopType.subhead,
-                            color = Palette.textPrimary,
-                        )
-                        Text(
-                            uiString(R.string.l10n_settings_screen_keeps_the_detailed_beat_to_beat_87b78edd),
-                            style = NoopType.footnote,
-                            color = Palette.textTertiary,
-                        )
-                    }
-                    Switch(
-                        checked = continuousHrv,
-                        onCheckedChange = {
-                            continuousHrv = it
-                            vm.setContinuousHrv(it)
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                    )
-                }
+                // WHOOP-only, disabled in this fork
+                // Row(
+                    // modifier = Modifier.fillMaxWidth(),
+                    // verticalAlignment = Alignment.CenterVertically,
+                    // horizontalArrangement = Arrangement.spacedBy(16.dp),
+                // ) {
+                    // Column(modifier = Modifier.weight(1f)) {
+                        // Text(
+                            // uiString(R.string.l10n_settings_screen_continuous_hrv_capture_1f0805d8),
+                            // style = NoopType.subhead,
+                            // color = Palette.textPrimary,
+                        // )
+                        // Text(
+                            // uiString(R.string.l10n_settings_screen_keeps_the_detailed_beat_to_beat_87b78edd),
+                            // style = NoopType.footnote,
+                            // color = Palette.textTertiary,
+                        // )
+                    // }
+                    // Switch(
+                        // checked = continuousHrv,
+                        // onCheckedChange = {
+                            // continuousHrv = it
+                            // vm.setContinuousHrv(it)
+                        // },
+                        // colors = SwitchDefaults.colors(
+                            // checkedThumbColor = Palette.surfaceBase,
+                            // checkedTrackColor = Palette.accent,
+                            // uncheckedThumbColor = Palette.textSecondary,
+                            // uncheckedTrackColor = Palette.surfaceInset,
+                            // uncheckedBorderColor = Palette.hairline,
+                        // ),
+                    // )
+                // }
 
                 // Overnight only (#927): window-gate the continuous stream to the nightly quiet-hours
                 // window. Shown only while Continuous HRV capture is on; default OFF so existing users
                 // keep the always-on behaviour with no migration.
-                if (continuousHrv) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                uiString(R.string.l10n_settings_screen_overnight_only_05747985),
-                                style = NoopType.subhead,
-                                color = Palette.textPrimary,
-                            )
-                            Text(
-                                uiString(R.string.l10n_settings_screen_runs_the_continuous_hrv_stream_only_3fed47c5),
-                                style = NoopType.footnote,
-                                color = Palette.textTertiary,
-                            )
-                        }
-                        Switch(
-                            checked = continuousHrvOvernight,
-                            onCheckedChange = {
-                                continuousHrvOvernight = it
-                                vm.setContinuousHrvOvernight(it)
-                            },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Palette.surfaceBase,
-                                checkedTrackColor = Palette.accent,
-                                uncheckedThumbColor = Palette.textSecondary,
-                                uncheckedTrackColor = Palette.surfaceInset,
-                                uncheckedBorderColor = Palette.hairline,
-                            ),
-                        )
-                    }
-                }
+                // WHOOP-only, disabled in this fork
+                // if (continuousHrv) {
+                    // Row(
+                        // modifier = Modifier.fillMaxWidth(),
+                        // verticalAlignment = Alignment.CenterVertically,
+                        // horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    // ) {
+                        // Column(modifier = Modifier.weight(1f)) {
+                            // Text(
+                                // uiString(R.string.l10n_settings_screen_overnight_only_05747985),
+                                // style = NoopType.subhead,
+                                // color = Palette.textPrimary,
+                            // )
+                            // Text(
+                                // uiString(R.string.l10n_settings_screen_runs_the_continuous_hrv_stream_only_3fed47c5),
+                                // style = NoopType.footnote,
+                                // color = Palette.textTertiary,
+                            // )
+                        // }
+                        // Switch(
+                            // checked = continuousHrvOvernight,
+                            // onCheckedChange = {
+                                // continuousHrvOvernight = it
+                                // vm.setContinuousHrvOvernight(it)
+                            // },
+                            // colors = SwitchDefaults.colors(
+                                // checkedThumbColor = Palette.surfaceBase,
+                                // checkedTrackColor = Palette.accent,
+                                // uncheckedThumbColor = Palette.textSecondary,
+                                // uncheckedTrackColor = Palette.surfaceInset,
+                                // uncheckedBorderColor = Palette.hairline,
+                            // ),
+                        // )
+                    // }
+                // }
 
                 // HRV window (#141) — grouped with the other HRV settings (#155). Measure nightly HRV over
                 // the whole night (NOOP's long-standing value) or DEEP sleep only (WHOOP-style, reads lower
@@ -2662,43 +2675,45 @@ fun SettingsScreen(
 
                 // "WHOOP 4.0 vs 5.0/MG — what each can read and why" (FI-2 / #490). Shown to BOTH model
                 // owners, so either generation's supported features and protocol differences are clear.
-                val modelComparisonInteraction = remember { MutableInteractionSource() }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .liquidPress(modelComparisonInteraction)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Palette.surfaceInset)
-                        .border(1.dp, Palette.hairline, RoundedCornerShape(10.dp))
-                        .clickable(
-                            interactionSource = modelComparisonInteraction,
-                            indication = null,
-                        ) { showModelComparison = true }
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
-                        .semantics { contentDescription = uiString(R.string.l10n_settings_screen_whoop_4_0_versus_5_0_a54c5504) },
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(
-                            Icons.Filled.Info,
-                            contentDescription = null,
-                            tint = Palette.accent,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(uiString(R.string.l10n_settings_screen_whoop_4_0_vs_5_0_2babb05a), style = NoopType.headline, color = Palette.textPrimary)
-                            Text(
-                                uiString(R.string.l10n_settings_screen_what_each_strap_can_read_and_51e7d3fc),
-                                style = NoopType.footnote,
-                                color = Palette.textSecondary,
-                            )
-                        }
-                        Text("›", style = NoopType.title2, color = Palette.accent)
-                    }
-                }
+                // WHOOP-only, disabled in this fork
+                // val modelComparisonInteraction = remember { MutableInteractionSource() }
+                // WHOOP-only, disabled in this fork
+                // Box(
+                    // modifier = Modifier
+                        // .fillMaxWidth()
+                        // .liquidPress(modelComparisonInteraction)
+                        // .clip(RoundedCornerShape(10.dp))
+                        // .background(Palette.surfaceInset)
+                        // .border(1.dp, Palette.hairline, RoundedCornerShape(10.dp))
+                        // .clickable(
+                            // interactionSource = modelComparisonInteraction,
+                            // indication = null,
+                        // ) { showModelComparison = true }
+                        // .padding(horizontal = 14.dp, vertical = 12.dp)
+                        // .semantics { contentDescription = uiString(R.string.l10n_settings_screen_whoop_4_0_versus_5_0_a54c5504) },
+                // ) {
+                    // Row(
+                        // modifier = Modifier.fillMaxWidth(),
+                        // verticalAlignment = Alignment.CenterVertically,
+                        // horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    // ) {
+                        // Icon(
+                            // Icons.Filled.Info,
+                            // contentDescription = null,
+                            // tint = Palette.accent,
+                            // modifier = Modifier.size(18.dp),
+                        // )
+                        // Column(modifier = Modifier.weight(1f)) {
+                            // Text(uiString(R.string.l10n_settings_screen_whoop_4_0_vs_5_0_2babb05a), style = NoopType.headline, color = Palette.textPrimary)
+                            // Text(
+                                // uiString(R.string.l10n_settings_screen_what_each_strap_can_read_and_51e7d3fc),
+                                // style = NoopType.footnote,
+                                // color = Palette.textSecondary,
+                            // )
+                        // }
+                        // Text("›", style = NoopType.title2, color = Palette.accent)
+                    // }
+                // }
             }
         }
 
@@ -2787,400 +2802,401 @@ fun SettingsScreen(
         // --- Experimental · WHOOP 5 / MG --- (hidden when the user is confidently on a 4.0, #22)
         // Developer-only 5/MG controls now live in Test Centre. Keep the implementation below during
         // the compatibility transition, but never render a second copy in everyday Settings.
-        if (false && showFiveMGControls) {
-        SettingsCard(
-            icon = Icons.Filled.Science,
-            title = uiString(R.string.l10n_settings_screen_experimental_whoop_5_mg_41ef7041),
-            blurb = "Normal WHOOP 5/MG recording and history sync are supported. These remaining controls are developer experiments for unmapped protocol features; they are not required for everyday use.",
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_try_whoop_5_mg_protocol_probes_1d584653),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = puffinExperiments,
-                        onCheckedChange = {
-                            puffinExperiments = it
-                            puffinExperiment.isEnabled = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = uiString(R.string.l10n_settings_screen_try_whoop_5_mg_protocol_probes_1d584653)
-                        },
-                    )
-                }
-                Text(
-                    uiString(R.string.l10n_settings_screen_on_a_5_mg_connection_noop_4557c8f8),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
+        // WHOOP-only, disabled in this fork
+        // if (false && showFiveMGControls) {
+        // SettingsCard(
+            // icon = Icons.Filled.Science,
+            // title = uiString(R.string.l10n_settings_screen_experimental_whoop_5_mg_41ef7041),
+            // blurb = "Normal WHOOP 5/MG recording and history sync are supported. These remaining controls are developer experiments for unmapped protocol features; they are not required for everyday use.",
+        // ) {
+            // Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Row(
+                    // modifier = Modifier.fillMaxWidth(),
+                    // verticalAlignment = Alignment.CenterVertically,
+                    // horizontalArrangement = Arrangement.spacedBy(16.dp),
+                // ) {
+                    // Text(
+                        // uiString(R.string.l10n_settings_screen_try_whoop_5_mg_protocol_probes_1d584653),
+                        // style = NoopType.subhead,
+                        // color = Palette.textPrimary,
+                        // modifier = Modifier.weight(1f),
+                    // )
+                    // Switch(
+                        // checked = puffinExperiments,
+                        // onCheckedChange = {
+                            // puffinExperiments = it
+                            // puffinExperiment.isEnabled = it
+                        // },
+                        // colors = SwitchDefaults.colors(
+                            // checkedThumbColor = Palette.surfaceBase,
+                            // checkedTrackColor = Palette.accent,
+                            // uncheckedThumbColor = Palette.textSecondary,
+                            // uncheckedTrackColor = Palette.surfaceInset,
+                            // uncheckedBorderColor = Palette.hairline,
+                        // ),
+                        // modifier = Modifier.semantics {
+                            // contentDescription = uiString(R.string.l10n_settings_screen_try_whoop_5_mg_protocol_probes_1d584653)
+                        // },
+                    // )
+                // }
+                // Text(
+                    // uiString(R.string.l10n_settings_screen_on_a_5_mg_connection_noop_4557c8f8),
+                    // style = NoopType.caption,
+                    // color = Palette.textTertiary,
+                // )
 
-                // --- Broadcast heart rate (turn the strap into a standard BLE HR sensor). (#181) ---
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_broadcast_strap_hr_garmin_ant_a39d0654),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = broadcastHr,
-                        onCheckedChange = {
-                            broadcastHr = it
-                            puffinExperiment.broadcastHr = it
-                            vm.ble.setBroadcastHr(it)
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = uiString(R.string.l10n_settings_screen_broadcast_heart_rate_d1af1c79)
-                        },
-                    )
-                }
-                Text(
-                    uiString(R.string.l10n_settings_screen_makes_your_whoop_5_0_mg_b26b94c7),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
+                // // --- Broadcast heart rate (turn the strap into a standard BLE HR sensor). (#181) ---
+                // Row(
+                    // modifier = Modifier.fillMaxWidth(),
+                    // verticalAlignment = Alignment.CenterVertically,
+                    // horizontalArrangement = Arrangement.spacedBy(16.dp),
+                // ) {
+                    // Text(
+                        // uiString(R.string.l10n_settings_screen_broadcast_strap_hr_garmin_ant_a39d0654),
+                        // style = NoopType.subhead,
+                        // color = Palette.textPrimary,
+                        // modifier = Modifier.weight(1f),
+                    // )
+                    // Switch(
+                        // checked = broadcastHr,
+                        // onCheckedChange = {
+                            // broadcastHr = it
+                            // puffinExperiment.broadcastHr = it
+                            // vm.ble.setBroadcastHr(it)
+                        // },
+                        // colors = SwitchDefaults.colors(
+                            // checkedThumbColor = Palette.surfaceBase,
+                            // checkedTrackColor = Palette.accent,
+                            // uncheckedThumbColor = Palette.textSecondary,
+                            // uncheckedTrackColor = Palette.surfaceInset,
+                            // uncheckedBorderColor = Palette.hairline,
+                        // ),
+                        // modifier = Modifier.semantics {
+                            // contentDescription = uiString(R.string.l10n_settings_screen_broadcast_heart_rate_d1af1c79)
+                        // },
+                    // )
+                // }
+                // Text(
+                    // uiString(R.string.l10n_settings_screen_makes_your_whoop_5_0_mg_b26b94c7),
+                    // style = NoopType.caption,
+                    // color = Palette.textTertiary,
+                // )
 
-                // --- Ask Android to pair — the explicit createBond() experiment. (#1635) ---
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_ask_android_to_pair_experimental_250a81e9),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = explicitBond,
-                        onCheckedChange = {
-                            explicitBond = it
-                            puffinExperiment.explicitBond = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = uiString(R.string.l10n_settings_screen_ask_android_to_pair_323fccbe)
-                        },
-                    )
-                }
+                // // --- Ask Android to pair — the explicit createBond() experiment. (#1635) ---
+                // Row(
+                    // modifier = Modifier.fillMaxWidth(),
+                    // verticalAlignment = Alignment.CenterVertically,
+                    // horizontalArrangement = Arrangement.spacedBy(16.dp),
+                // ) {
+                    // Text(
+                        // uiString(R.string.l10n_settings_screen_ask_android_to_pair_experimental_250a81e9),
+                        // style = NoopType.subhead,
+                        // color = Palette.textPrimary,
+                        // modifier = Modifier.weight(1f),
+                    // )
+                    // Switch(
+                        // checked = explicitBond,
+                        // onCheckedChange = {
+                            // explicitBond = it
+                            // puffinExperiment.explicitBond = it
+                        // },
+                        // colors = SwitchDefaults.colors(
+                            // checkedThumbColor = Palette.surfaceBase,
+                            // checkedTrackColor = Palette.accent,
+                            // uncheckedThumbColor = Palette.textSecondary,
+                            // uncheckedTrackColor = Palette.surfaceInset,
+                            // uncheckedBorderColor = Palette.hairline,
+                        // ),
+                        // modifier = Modifier.semantics {
+                            // contentDescription = uiString(R.string.l10n_settings_screen_ask_android_to_pair_323fccbe)
+                        // },
+                    // )
+                // }
 
-                // --- Try the historical offload on a link that never bonded. (#1635) ---
-                // The offload is gated on the CLIENT_HELLO ack, which a strap answering SMP "Pairing Not
-                // Supported" can never give — so the gate is ours, not the strap's, and the assumption it
-                // rests on has never been measured. This asks, read-only first.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_try_history_sync_without_pairing_experimental_54c31ea2),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = unbondedOffload,
-                        onCheckedChange = {
-                            unbondedOffload = it
-                            puffinExperiment.unbondedOffload = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription =
-                                uiString(R.string.l10n_settings_screen_try_history_sync_without_pairing_33ae8594)
-                        },
-                    )
-                }
+                // // --- Try the historical offload on a link that never bonded. (#1635) ---
+                // // The offload is gated on the CLIENT_HELLO ack, which a strap answering SMP "Pairing Not
+                // // Supported" can never give — so the gate is ours, not the strap's, and the assumption it
+                // // rests on has never been measured. This asks, read-only first.
+                // Row(
+                    // modifier = Modifier.fillMaxWidth(),
+                    // verticalAlignment = Alignment.CenterVertically,
+                    // horizontalArrangement = Arrangement.spacedBy(16.dp),
+                // ) {
+                    // Text(
+                        // uiString(R.string.l10n_settings_screen_try_history_sync_without_pairing_experimental_54c31ea2),
+                        // style = NoopType.subhead,
+                        // color = Palette.textPrimary,
+                        // modifier = Modifier.weight(1f),
+                    // )
+                    // Switch(
+                        // checked = unbondedOffload,
+                        // onCheckedChange = {
+                            // unbondedOffload = it
+                            // puffinExperiment.unbondedOffload = it
+                        // },
+                        // colors = SwitchDefaults.colors(
+                            // checkedThumbColor = Palette.surfaceBase,
+                            // checkedTrackColor = Palette.accent,
+                            // uncheckedThumbColor = Palette.textSecondary,
+                            // uncheckedTrackColor = Palette.surfaceInset,
+                            // uncheckedBorderColor = Palette.hairline,
+                        // ),
+                        // modifier = Modifier.semantics {
+                            // contentDescription =
+                                // uiString(R.string.l10n_settings_screen_try_history_sync_without_pairing_33ae8594)
+                        // },
+                    // )
+                // }
 
-                // --- Send the hello even when the suppression latch is set. (#1635) ---
-                // An HCI capture shows the strap answers createBond with SMP "Pairing Not Supported", so
-                // the bond the hello waits behind can never arrive — and with the hello suppressed the app
-                // attempts neither handshake. This asks the only question left.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_send_hello_despite_bond_refusal_experimental_2f8de795),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = helloDespiteRefusal,
-                        onCheckedChange = {
-                            helloDespiteRefusal = it
-                            puffinExperiment.helloDespiteBondRefusal = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = uiString(R.string.l10n_settings_screen_send_hello_despite_bond_refusal_65c9d9fd)
-                        },
-                    )
-                }
-                Text(
-                    uiString(R.string.l10n_settings_screen_noop_has_always_hoped_that_writing_19967036),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
+                // // --- Send the hello even when the suppression latch is set. (#1635) ---
+                // // An HCI capture shows the strap answers createBond with SMP "Pairing Not Supported", so
+                // // the bond the hello waits behind can never arrive — and with the hello suppressed the app
+                // // attempts neither handshake. This asks the only question left.
+                // Row(
+                    // modifier = Modifier.fillMaxWidth(),
+                    // verticalAlignment = Alignment.CenterVertically,
+                    // horizontalArrangement = Arrangement.spacedBy(16.dp),
+                // ) {
+                    // Text(
+                        // uiString(R.string.l10n_settings_screen_send_hello_despite_bond_refusal_experimental_2f8de795),
+                        // style = NoopType.subhead,
+                        // color = Palette.textPrimary,
+                        // modifier = Modifier.weight(1f),
+                    // )
+                    // Switch(
+                        // checked = helloDespiteRefusal,
+                        // onCheckedChange = {
+                            // helloDespiteRefusal = it
+                            // puffinExperiment.helloDespiteBondRefusal = it
+                        // },
+                        // colors = SwitchDefaults.colors(
+                            // checkedThumbColor = Palette.surfaceBase,
+                            // checkedTrackColor = Palette.accent,
+                            // uncheckedThumbColor = Palette.textSecondary,
+                            // uncheckedTrackColor = Palette.surfaceInset,
+                            // uncheckedBorderColor = Palette.hairline,
+                        // ),
+                        // modifier = Modifier.semantics {
+                            // contentDescription = uiString(R.string.l10n_settings_screen_send_hello_despite_bond_refusal_65c9d9fd)
+                        // },
+                    // )
+                // }
+                // Text(
+                    // uiString(R.string.l10n_settings_screen_noop_has_always_hoped_that_writing_19967036),
+                    // style = NoopType.caption,
+                    // color = Palette.textTertiary,
+                // )
 
-                // --- ECG raw-data gate — an opt-in device-config WRITE with a mandatory read-back. (#891) ---
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_ecg_raw_data_gate_whoop_mg_only),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = ecgRawData,
-                        onCheckedChange = {
-                            ecgRawData = it
-                            puffinExperiment.ecgRawData = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription =
-                                uiString(R.string.l10n_settings_screen_ecg_raw_data_gate_whoop_mg_only)
-                        },
-                    )
-                }
-                Text(
-                    uiString(R.string.l10n_settings_screen_ecg_gate_blurb),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
-                if (ecgRawData) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_ecg_gate_persistent_warning),
-                        style = NoopType.caption,
-                        color = Palette.statusWarning,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        NoopButton(
-                            text = uiString(R.string.l10n_settings_screen_ecg_gate_turn_on),
-                            kind = NoopButtonKind.Primary,
-                            enabled = live.bonded && ecgVariantIsMG,
-                            onClick = { vm.ble.setEcgRawDataGate(true) },
-                        )
-                        NoopButton(
-                            text = uiString(R.string.l10n_settings_screen_ecg_gate_turn_off),
-                            kind = NoopButtonKind.Secondary,
-                            enabled = live.bonded && ecgVariantIsMG,
-                            onClick = { vm.ble.setEcgRawDataGate(false) },
-                        )
-                    }
-                    ecgGateReport?.let { report ->
-                        Text(
-                            report.summary,
-                            style = NoopType.caption,
-                            color = if (report.verdict == EcgRawDataGateReport.Verdict.CONFIRMED) {
-                                Palette.statusPositive
-                            } else {
-                                Palette.textSecondary
-                            },
-                        )
-                    }
-                }
+                // // --- ECG raw-data gate — an opt-in device-config WRITE with a mandatory read-back. (#891) ---
+                // Row(
+                    // modifier = Modifier.fillMaxWidth(),
+                    // verticalAlignment = Alignment.CenterVertically,
+                    // horizontalArrangement = Arrangement.spacedBy(16.dp),
+                // ) {
+                    // Text(
+                        // uiString(R.string.l10n_settings_screen_ecg_raw_data_gate_whoop_mg_only),
+                        // style = NoopType.subhead,
+                        // color = Palette.textPrimary,
+                        // modifier = Modifier.weight(1f),
+                    // )
+                    // Switch(
+                        // checked = ecgRawData,
+                        // onCheckedChange = {
+                            // ecgRawData = it
+                            // puffinExperiment.ecgRawData = it
+                        // },
+                        // colors = SwitchDefaults.colors(
+                            // checkedThumbColor = Palette.surfaceBase,
+                            // checkedTrackColor = Palette.accent,
+                            // uncheckedThumbColor = Palette.textSecondary,
+                            // uncheckedTrackColor = Palette.surfaceInset,
+                            // uncheckedBorderColor = Palette.hairline,
+                        // ),
+                        // modifier = Modifier.semantics {
+                            // contentDescription =
+                                // uiString(R.string.l10n_settings_screen_ecg_raw_data_gate_whoop_mg_only)
+                        // },
+                    // )
+                // }
+                // Text(
+                    // uiString(R.string.l10n_settings_screen_ecg_gate_blurb),
+                    // style = NoopType.caption,
+                    // color = Palette.textTertiary,
+                // )
+                // if (ecgRawData) {
+                    // Text(
+                        // uiString(R.string.l10n_settings_screen_ecg_gate_persistent_warning),
+                        // style = NoopType.caption,
+                        // color = Palette.statusWarning,
+                    // )
+                    // Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        // NoopButton(
+                            // text = uiString(R.string.l10n_settings_screen_ecg_gate_turn_on),
+                            // kind = NoopButtonKind.Primary,
+                            // enabled = live.bonded && ecgVariantIsMG,
+                            // onClick = { vm.ble.setEcgRawDataGate(true) },
+                        // )
+                        // NoopButton(
+                            // text = uiString(R.string.l10n_settings_screen_ecg_gate_turn_off),
+                            // kind = NoopButtonKind.Secondary,
+                            // enabled = live.bonded && ecgVariantIsMG,
+                            // onClick = { vm.ble.setEcgRawDataGate(false) },
+                        // )
+                    // }
+                    // ecgGateReport?.let { report ->
+                        // Text(
+                            // report.summary,
+                            // style = NoopType.caption,
+                            // color = if (report.verdict == EcgRawDataGateReport.Verdict.CONFIRMED) {
+                                // Palette.statusPositive
+                            // } else {
+                                // Palette.textSecondary
+                            // },
+                        // )
+                    // }
+                // }
 
-                // --- R22 deep-data unlock — the one probe that writes to the strap. (#174) ---
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_unlock_whoop_5_mg_deep_data_2f2bd226),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = deepData,
-                        onCheckedChange = {
-                            deepData = it
-                            puffinExperiment.isDeepDataEnabled = it
-                            // #174: turning the switch OFF used to write nothing — it only hid the enable
-                            // button, so the strap kept every flag the sequence set while the UI implied it
-                            // had been undone. Now it offers the real undo. Turning it ON still writes
-                            // nothing until the button is tapped.
-                            if (!it) confirmingDeepDataDisable = true
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = uiString(R.string.l10n_settings_screen_unlock_whoop_5_mg_deep_data_70036ca8)
-                        },
-                    )
-                }
-                Text(
-                    uiString(R.string.l10n_settings_screen_whoop_5_mg_straps_hand_a_b8b239e6),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
-                if (deepData) {
-                    NoopButton(
-                        text = uiString(R.string.l10n_settings_screen_send_enable_sequence_to_strap_04ff8a22),
-                        leadingIcon = Icons.Filled.Bolt,
-                        kind = NoopButtonKind.Primary,
-                        enabled = live.encryptedBond && live.worn,
-                        onClick = { vm.ble.enableWhoop5DeepData() },
-                    )
-                    Text(
-                        if (!live.encryptedBond) "Needs the full encrypted bond: close the official WHOOP app and pair the strap to NOOP first (a live-HR-only link can't carry the unlock)."
-                        else if (!live.worn) "Put the strap on first. The deep stream is on-wrist only."
-                        else "Wear the strap, tap once, then let it sync and share your strap log.",
-                        style = NoopType.caption,
-                        color = Palette.textTertiary,
-                    )
-                    // #174: the undo. Offered whenever the flags may be set — which is any time the
-                    // opt-in has been on, not only right after a send, because the flags persist across
-                    // launches and the app has no record of what a previous install wrote. Wear is NOT
-                    // required: the on-wrist gate exists because the R22 STREAM is on-wrist only.
-                    NoopButton(
-                        text = uiString(R.string.l10n_settings_screen_turn_deep_data_back_off_r22disable),
-                        leadingIcon = Icons.Filled.Cancel,
-                        kind = NoopButtonKind.Secondary,
-                        enabled = live.encryptedBond && r22DisableReport != WhoopBleClient.WAITING_DEVICE_CONFIG_PROBE,
-                        onClick = { vm.ble.disableWhoop5DeepData() },
-                    )
-                    Text(
-                        if (!live.encryptedBond) uiString(R.string.l10n_settings_screen_r22disable_needs_bond)
-                        else uiString(R.string.l10n_settings_screen_r22disable_reason),
-                        style = NoopType.caption,
-                        color = Palette.textTertiary,
-                    )
-                    // Live R22 telemetry (#174): proof of what the strap is doing right now. The threshold
-                    // and the number are both driven off the sequence itself — they were hardcoded to 15
-                    // while the sequence carried 16, so the card declared success one flag early.
-                    if (live.r22FlagsAccepted > 0) {
-                        Text(
-                            if (live.r22FlagsAccepted >= r22FlagCount) {
-                                uiString(R.string.l10n_settings_screen_r22_accepted_all, r22FlagCount)
-                            } else {
-                                uiString(R.string.l10n_settings_screen_r22_accepted_partial, live.r22FlagsAccepted, r22FlagCount)
-                            },
-                            style = NoopType.caption,
-                            color = if (live.r22FlagsAccepted >= r22FlagCount) Palette.statusPositive else Palette.textSecondary,
-                        )
-                    }
-                    if (live.deepPacketsThisSession > 0) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_live_deeppacketsthissession_type_0x2f_historical_offload_8fef3d84, live.deepPacketsThisSession),
-                            style = NoopType.caption,
-                            color = Palette.textSecondary,
-                        )
-                    } else if (live.r22FlagsAccepted >= r22FlagCount) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_flags_accepted_but_the_enable_sequence_542b2595),
-                            style = NoopType.caption,
-                            color = Palette.textTertiary,
-                        )
-                    }
+                // // --- R22 deep-data unlock — the one probe that writes to the strap. (#174) ---
+                // Row(
+                    // modifier = Modifier.fillMaxWidth(),
+                    // verticalAlignment = Alignment.CenterVertically,
+                    // horizontalArrangement = Arrangement.spacedBy(16.dp),
+                // ) {
+                    // Text(
+                        // uiString(R.string.l10n_settings_screen_unlock_whoop_5_mg_deep_data_2f2bd226),
+                        // style = NoopType.subhead,
+                        // color = Palette.textPrimary,
+                        // modifier = Modifier.weight(1f),
+                    // )
+                    // Switch(
+                        // checked = deepData,
+                        // onCheckedChange = {
+                            // deepData = it
+                            // puffinExperiment.isDeepDataEnabled = it
+                            // // #174: turning the switch OFF used to write nothing — it only hid the enable
+                            // // button, so the strap kept every flag the sequence set while the UI implied it
+                            // // had been undone. Now it offers the real undo. Turning it ON still writes
+                            // // nothing until the button is tapped.
+                            // if (!it) confirmingDeepDataDisable = true
+                        // },
+                        // colors = SwitchDefaults.colors(
+                            // checkedThumbColor = Palette.surfaceBase,
+                            // checkedTrackColor = Palette.accent,
+                            // uncheckedThumbColor = Palette.textSecondary,
+                            // uncheckedTrackColor = Palette.surfaceInset,
+                            // uncheckedBorderColor = Palette.hairline,
+                        // ),
+                        // modifier = Modifier.semantics {
+                            // contentDescription = uiString(R.string.l10n_settings_screen_unlock_whoop_5_mg_deep_data_70036ca8)
+                        // },
+                    // )
+                // }
+                // Text(
+                    // uiString(R.string.l10n_settings_screen_whoop_5_mg_straps_hand_a_b8b239e6),
+                    // style = NoopType.caption,
+                    // color = Palette.textTertiary,
+                // )
+                // if (deepData) {
+                    // NoopButton(
+                        // text = uiString(R.string.l10n_settings_screen_send_enable_sequence_to_strap_04ff8a22),
+                        // leadingIcon = Icons.Filled.Bolt,
+                        // kind = NoopButtonKind.Primary,
+                        // enabled = live.encryptedBond && live.worn,
+                        // onClick = { vm.ble.enableWhoop5DeepData() },
+                    // )
+                    // Text(
+                        // if (!live.encryptedBond) "Needs the full encrypted bond: close the official WHOOP app and pair the strap to NOOP first (a live-HR-only link can't carry the unlock)."
+                        // else if (!live.worn) "Put the strap on first. The deep stream is on-wrist only."
+                        // else "Wear the strap, tap once, then let it sync and share your strap log.",
+                        // style = NoopType.caption,
+                        // color = Palette.textTertiary,
+                    // )
+                    // // #174: the undo. Offered whenever the flags may be set — which is any time the
+                    // // opt-in has been on, not only right after a send, because the flags persist across
+                    // // launches and the app has no record of what a previous install wrote. Wear is NOT
+                    // // required: the on-wrist gate exists because the R22 STREAM is on-wrist only.
+                    // NoopButton(
+                        // text = uiString(R.string.l10n_settings_screen_turn_deep_data_back_off_r22disable),
+                        // leadingIcon = Icons.Filled.Cancel,
+                        // kind = NoopButtonKind.Secondary,
+                        // enabled = live.encryptedBond && r22DisableReport != WhoopBleClient.WAITING_DEVICE_CONFIG_PROBE,
+                        // onClick = { vm.ble.disableWhoop5DeepData() },
+                    // )
+                    // Text(
+                        // if (!live.encryptedBond) uiString(R.string.l10n_settings_screen_r22disable_needs_bond)
+                        // else uiString(R.string.l10n_settings_screen_r22disable_reason),
+                        // style = NoopType.caption,
+                        // color = Palette.textTertiary,
+                    // )
+                    // // Live R22 telemetry (#174): proof of what the strap is doing right now. The threshold
+                    // // and the number are both driven off the sequence itself — they were hardcoded to 15
+                    // // while the sequence carried 16, so the card declared success one flag early.
+                    // if (live.r22FlagsAccepted > 0) {
+                        // Text(
+                            // if (live.r22FlagsAccepted >= r22FlagCount) {
+                                // uiString(R.string.l10n_settings_screen_r22_accepted_all, r22FlagCount)
+                            // } else {
+                                // uiString(R.string.l10n_settings_screen_r22_accepted_partial, live.r22FlagsAccepted, r22FlagCount)
+                            // },
+                            // style = NoopType.caption,
+                            // color = if (live.r22FlagsAccepted >= r22FlagCount) Palette.statusPositive else Palette.textSecondary,
+                        // )
+                    // }
+                    // if (live.deepPacketsThisSession > 0) {
+                        // Text(
+                            // uiString(R.string.l10n_settings_screen_live_deeppacketsthissession_type_0x2f_historical_offload_8fef3d84, live.deepPacketsThisSession),
+                            // style = NoopType.caption,
+                            // color = Palette.textSecondary,
+                        // )
+                    // } else if (live.r22FlagsAccepted >= r22FlagCount) {
+                        // Text(
+                            // uiString(R.string.l10n_settings_screen_flags_accepted_but_the_enable_sequence_542b2595),
+                            // style = NoopType.caption,
+                            // color = Palette.textTertiary,
+                        // )
+                    // }
 
-                }
+                // }
 
-                // #174: the disable run's per-key result. Shown verbatim because the interesting part
-                // is the read-back table, not a green tick — a write that acked SUCCESS but did not
-                // move the stored value renders here as "unchanged", which is the case worth seeing.
-                //
-                // OUTSIDE the `if (deepData)` block on purpose. The commonest way to reach a disable run is
-                // flipping the switch OFF and confirming, which means the pref is already false while the
-                // run is walking its plan — so nesting this inside that block hid the progress line and the
-                // whole read-back table for exactly the run a user is most likely to start. The report is
-                // about what is on the STRAP, which outlives the app's opt-in.
-                val disableReport = r22DisableReport
-                if (disableReport != null) {
-                    if (disableReport == WhoopBleClient.WAITING_DEVICE_CONFIG_PROBE) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_r22disable_running),
-                            style = NoopType.caption,
-                            color = Palette.textSecondary,
-                        )
-                    } else {
-                        Text(
-                            disableReport,
-                            style = NoopType.caption.copy(fontFamily = FontFamily.Monospace),
-                            color = Palette.textSecondary,
-                        )
-                        NoopButton(
-                            text = uiString(R.string.l10n_settings_screen_r22disable_dismiss),
-                            kind = NoopButtonKind.Secondary,
-                            onClick = { vm.ble.clearR22DisableReport() },
-                        )
-                    }
-                }
+                // // #174: the disable run's per-key result. Shown verbatim because the interesting part
+                // // is the read-back table, not a green tick — a write that acked SUCCESS but did not
+                // // move the stored value renders here as "unchanged", which is the case worth seeing.
+                // //
+                // // OUTSIDE the `if (deepData)` block on purpose. The commonest way to reach a disable run is
+                // // flipping the switch OFF and confirming, which means the pref is already false while the
+                // // run is walking its plan — so nesting this inside that block hid the progress line and the
+                // // whole read-back table for exactly the run a user is most likely to start. The report is
+                // // about what is on the STRAP, which outlives the app's opt-in.
+                // val disableReport = r22DisableReport
+                // if (disableReport != null) {
+                    // if (disableReport == WhoopBleClient.WAITING_DEVICE_CONFIG_PROBE) {
+                        // Text(
+                            // uiString(R.string.l10n_settings_screen_r22disable_running),
+                            // style = NoopType.caption,
+                            // color = Palette.textSecondary,
+                        // )
+                    // } else {
+                        // Text(
+                            // disableReport,
+                            // style = NoopType.caption.copy(fontFamily = FontFamily.Monospace),
+                            // color = Palette.textSecondary,
+                        // )
+                        // NoopButton(
+                            // text = uiString(R.string.l10n_settings_screen_r22disable_dismiss),
+                            // kind = NoopButtonKind.Secondary,
+                            // onClick = { vm.ble.clearR22DisableReport() },
+                        // )
+                    // }
+                // }
 
-                Text(
-                    uiString(R.string.raw_diag_moved),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
-            }
-        }
-        } // end if (showFiveMGControls)
+                // Text(
+                    // uiString(R.string.raw_diag_moved),
+                    // style = NoopType.caption,
+                    // color = Palette.textTertiary,
+                // )
+            // }
+        // }
+        // } // end if (showFiveMGControls)
 
         // --- Diagnostics (every model) --- the raw-sensor CSV export is split out of the 5/MG card so it
         // stays available on a WHOOP 4.0 too (#22): a 4.0 owner still needs it to share decoded streams.
@@ -3324,41 +3340,42 @@ fun SettingsScreen(
                 // rule. Display-only: never fed into recovery/illness. Mirrors the iOS toggle.
                 SettingsRowDivider()
                 var stressPersonalBaseline by remember { mutableStateOf(NoopPrefs.stressPersonalBaseline(context)) }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        "Stress: personal daytime baseline",
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = stressPersonalBaseline,
-                        onCheckedChange = {
-                            stressPersonalBaseline = it
-                            NoopPrefs.setStressPersonalBaseline(context, it)
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                    )
-                }
+                // WHOOP-only, disabled in this fork
+                // Row(
+                    // modifier = Modifier.fillMaxWidth(),
+                    // verticalAlignment = Alignment.CenterVertically,
+                    // horizontalArrangement = Arrangement.spacedBy(16.dp),
+                // ) {
+                    // Text(
+                        // "Stress: personal daytime baseline",
+                        // style = NoopType.subhead,
+                        // color = Palette.textPrimary,
+                        // modifier = Modifier.weight(1f),
+                    // )
+                    // Switch(
+                        // checked = stressPersonalBaseline,
+                        // onCheckedChange = {
+                            // stressPersonalBaseline = it
+                            // NoopPrefs.setStressPersonalBaseline(context, it)
+                        // },
+                        // colors = SwitchDefaults.colors(
+                            // checkedThumbColor = Palette.surfaceBase,
+                            // checkedTrackColor = Palette.accent,
+                            // uncheckedThumbColor = Palette.textSecondary,
+                            // uncheckedTrackColor = Palette.surfaceInset,
+                            // uncheckedBorderColor = Palette.hairline,
+                        // ),
+                    // )
+                // }
 
-                Text(
-                    "Scores today's hour-by-hour stress timeline against YOUR own cross-day baseline " +
-                        "(how your days usually run, Oura-style) instead of the day's own calm hours. The " +
-                        "cutoff is tuned from a single-subject reference so far, so it's an alternative lens, " +
-                        "not the default. HR-only; never fed into recovery or illness scoring. Off by default.",
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
+                // Text(
+                    // "Scores today's hour-by-hour stress timeline against YOUR own cross-day baseline " +
+                        // "(how your days usually run, Oura-style) instead of the day's own calm hours. The " +
+                        // "cutoff is tuned from a single-subject reference so far, so it's an alternative lens, " +
+                        // "not the default. HR-only; never fed into recovery or illness scoring. Off by default.",
+                    // style = NoopType.caption,
+                    // color = Palette.textTertiary,
+                // )
 
                 // Diagnostics: dump the decoded per-sample sensor streams (last 24h) to one long-format
                 // CSV so power users / external devs can prototype sleep/activity/VBT algorithms on real
@@ -3380,22 +3397,23 @@ fun SettingsScreen(
                 // safely when disconnected, so it stays enabled regardless of connection (matches the
                 // "Share strap log" row above, which also doesn't gate on a live strap). 12/24h follows the
                 // phone's own clock setting.
-                NoopButton(
-                    text = uiString(R.string.l10n_settings_screen_buzz_the_time_on_your_strap_06fc879d),
-                    leadingIcon = Icons.Filled.Vibration,
-                    kind = NoopButtonKind.Secondary,
-                    fullWidth = true,
-                    onClick = {
-                        // #1821: buzzTimeNow's doc asked for "a Settings toggle" to supply this.
-                        // Now there is one, so the pulses read the clock the user chose.
-                        vm.ble.buzzTimeNow(is24h = ClockPrefs.uses24Hour(context))
-                    },
-                )
-                Text(
-                    uiString(R.string.l10n_settings_screen_feel_the_current_time_as_a_8ca41db1),
-                    style = NoopType.caption,
-                    color = Palette.textTertiary,
-                )
+                // WHOOP-only, disabled in this fork
+                // NoopButton(
+                    // text = uiString(R.string.l10n_settings_screen_buzz_the_time_on_your_strap_06fc879d),
+                    // leadingIcon = Icons.Filled.Vibration,
+                    // kind = NoopButtonKind.Secondary,
+                    // fullWidth = true,
+                    // onClick = {
+                        // // #1821: buzzTimeNow's doc asked for "a Settings toggle" to supply this.
+                        // // Now there is one, so the pulses read the clock the user chose.
+                        // vm.ble.buzzTimeNow(is24h = ClockPrefs.uses24Hour(context))
+                    // },
+                // )
+                // Text(
+                    // uiString(R.string.l10n_settings_screen_feel_the_current_time_as_a_8ca41db1),
+                    // style = NoopType.caption,
+                    // color = Palette.textTertiary,
+                // )
             }
         }
 
@@ -3498,38 +3516,41 @@ fun SettingsScreen(
                 SettingsRowDivider()
                 // BETA + default ON (the one exception to this section's off-by-default rule): the flag
                 // gates the Today entry so anyone can wave the beta away here with one flip.
-                SettingsToggleRow(
-                    title = uiString(R.string.l10n_settings_screen_live_sessions_beta_2ca3a97f),
-                    detail = "Silence-first strap coaching during workouts.",
-                    checked = liveSessionsBeta,
-                    onCheckedChange = {
-                        liveSessionsBeta = it
-                        LiveSessionPrefs.setEnabled(context, it)
-                    },
-                )
+                // WHOOP-only, disabled in this fork
+                // SettingsToggleRow(
+                    // title = uiString(R.string.l10n_settings_screen_live_sessions_beta_2ca3a97f),
+                    // detail = "Silence-first strap coaching during workouts.",
+                    // checked = liveSessionsBeta,
+                    // onCheckedChange = {
+                        // liveSessionsBeta = it
+                        // LiveSessionPrefs.setEnabled(context, it)
+                    // },
+                // )
                 SettingsRowDivider()
-                SettingsToggleRow(
-                    title = uiString(R.string.l10n_settings_screen_stress_check_ins_haptic_bf2746ba),
-                    detail = "Lets NOOP notice a fresh HRV dip while you're still and offer a minute to breathe. \"Stress\" here is an autonomic proxy from your own baseline, never a diagnosis. The strap gives one light confirming buzz; no push notification.",
-                    checked = stressCheckIn,
-                    onCheckedChange = {
-                        stressCheckIn = it
-                        BiofeedbackPrefs.setCheckInEnabled(context, it)
-                        // Turning the master off also disarms the auto-nudge sub-toggle so it can't fire.
-                        if (!it) { stressAutoNudge = false; BiofeedbackPrefs.setAutoNudge(context, false) }
-                    },
-                )
-                if (stressCheckIn) {
-                    SettingsToggleRow(
-                        title = uiString(R.string.l10n_settings_screen_offer_a_breath_automatically_6c709dee),
-                        detail = "When a dip is detected, surface the check-in card on its own (rate-limited, quiet-hours aware). Off keeps it manual.",
-                        checked = stressAutoNudge,
-                        onCheckedChange = {
-                            stressAutoNudge = it
-                            BiofeedbackPrefs.setAutoNudge(context, it)
-                        },
-                    )
-                }
+                // WHOOP-only, disabled in this fork
+                // SettingsToggleRow(
+                    // title = uiString(R.string.l10n_settings_screen_stress_check_ins_haptic_bf2746ba),
+                    // detail = "Lets NOOP notice a fresh HRV dip while you're still and offer a minute to breathe. \"Stress\" here is an autonomic proxy from your own baseline, never a diagnosis. The strap gives one light confirming buzz; no push notification.",
+                    // checked = stressCheckIn,
+                    // onCheckedChange = {
+                        // stressCheckIn = it
+                        // BiofeedbackPrefs.setCheckInEnabled(context, it)
+                        // // Turning the master off also disarms the auto-nudge sub-toggle so it can't fire.
+                        // if (!it) { stressAutoNudge = false; BiofeedbackPrefs.setAutoNudge(context, false) }
+                    // },
+                // )
+                // WHOOP-only, disabled in this fork
+                // if (stressCheckIn) {
+                    // SettingsToggleRow(
+                        // title = uiString(R.string.l10n_settings_screen_offer_a_breath_automatically_6c709dee),
+                        // detail = "When a dip is detected, surface the check-in card on its own (rate-limited, quiet-hours aware). Off keeps it manual.",
+                        // checked = stressAutoNudge,
+                        // onCheckedChange = {
+                            // stressAutoNudge = it
+                            // BiofeedbackPrefs.setAutoNudge(context, it)
+                        // },
+                    // )
+                // }
                 SettingsRowDivider()
                 SettingsToggleRow(
                     title = uiString(R.string.l10n_settings_screen_rhythm_experimental_12d357da),
@@ -3665,45 +3686,46 @@ fun SettingsScreen(
         // #174: the switch going OFF is the moment to offer the undo. Declining leaves the flags set and
         // says so — still an improvement on the old behaviour, where the same tap silently left them set
         // with no indication either way.
-        if (confirmingDeepDataDisable) {
-            AlertDialog(
-                onDismissRequest = { confirmingDeepDataDisable = false },
-                containerColor = Palette.surfaceOverlay,
-                title = {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_r22disable_confirm_title),
-                        style = NoopType.title2,
-                        color = Palette.textPrimary,
-                    )
-                },
-                text = {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_r22disable_confirm_body),
-                        style = NoopType.subhead,
-                        color = Palette.textSecondary,
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        confirmingDeepDataDisable = false
-                        vm.ble.disableWhoop5DeepData()
-                    }) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_r22disable_confirm_action),
-                            color = Palette.accent,
-                        )
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { confirmingDeepDataDisable = false }) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_r22disable_confirm_cancel),
-                            color = Palette.textSecondary,
-                        )
-                    }
-                },
-            )
-        }
+        // WHOOP-only, disabled in this fork
+        // if (confirmingDeepDataDisable) {
+            // AlertDialog(
+                // onDismissRequest = { confirmingDeepDataDisable = false },
+                // containerColor = Palette.surfaceOverlay,
+                // title = {
+                    // Text(
+                        // uiString(R.string.l10n_settings_screen_r22disable_confirm_title),
+                        // style = NoopType.title2,
+                        // color = Palette.textPrimary,
+                    // )
+                // },
+                // text = {
+                    // Text(
+                        // uiString(R.string.l10n_settings_screen_r22disable_confirm_body),
+                        // style = NoopType.subhead,
+                        // color = Palette.textSecondary,
+                    // )
+                // },
+                // confirmButton = {
+                    // TextButton(onClick = {
+                        // confirmingDeepDataDisable = false
+                        // vm.ble.disableWhoop5DeepData()
+                    // }) {
+                        // Text(
+                            // uiString(R.string.l10n_settings_screen_r22disable_confirm_action),
+                            // color = Palette.accent,
+                        // )
+                    // }
+                // },
+                // dismissButton = {
+                    // TextButton(onClick = { confirmingDeepDataDisable = false }) {
+                        // Text(
+                            // uiString(R.string.l10n_settings_screen_r22disable_confirm_cancel),
+                            // color = Palette.textSecondary,
+                        // )
+                    // }
+                // },
+            // )
+        // }
 
         if (showRecalibrateConfirm) {
             AlertDialog(
@@ -4298,16 +4320,17 @@ fun SettingsScreen(
         }
 
         // "WHOOP 4.0 vs 5.0/MG" explainer sheet (FI-2 / #490), opened from the Strap section. Same idiom.
-        if (showModelComparison) {
-            Dialog(
-                onDismissRequest = { showModelComparison = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false),
-            ) {
-                Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
-                    WhoopModelComparisonScreen(onClose = { showModelComparison = false })
-                }
-            }
-        }
+        // WHOOP-only, disabled in this fork
+        // if (showModelComparison) {
+            // Dialog(
+                // onDismissRequest = { showModelComparison = false },
+                // properties = DialogProperties(usePlatformDefaultWidth = false),
+            // ) {
+                // Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
+                    // WhoopModelComparisonScreen(onClose = { showModelComparison = false })
+                // }
+            // }
+        // }
     }
 }
 

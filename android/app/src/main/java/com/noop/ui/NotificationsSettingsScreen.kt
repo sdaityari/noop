@@ -269,7 +269,7 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
 
     ScreenScaffold(
         title = uiString(R.string.l10n_notifications_settings_screen_notifications_753a22b2),
-        subtitle = "Buzz your strap when these apps notify you. Everything runs on this device.",
+        subtitle = "Ring alerts and daily reports. Everything runs on this device.",
     ) {
         // Ring alerts (fork polish): local, user-toggleable, shown only while an Oura ring is active.
         val ringAlertsId by vm.activeStrapIdFlow.collectAsStateWithLifecycle()
@@ -277,113 +277,116 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
             com.noop.ringalerts.RingAlertsSettingsCard()
         }
         // MARK: Master card
-        AlertSection(
-            icon = Icons.Filled.NotificationsActive,
-            title = uiString(R.string.l10n_notifications_settings_screen_wrist_alerts_75581d51),
-            blurb = "When on, NOOP taps your wrist for the apps you pick below, so you can leave " +
-                "your phone and still feel what matters.",
-        ) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(uiString(R.string.l10n_notifications_settings_screen_enable_wrist_alerts_462b9e0f), style = NoopType.body, color = Palette.textPrimary)
-                Spacer(Modifier.weight(1f))
-                NoopSwitch(
-                    checked = masterEnabled,
-                    onChange = {
-                        masterEnabled = it
-                        NotifPrefs.setBool(context, NotifPrefs.MASTER, it)
-                    },
-                    label = uiString(R.string.l10n_notifications_settings_screen_enable_wrist_alerts_462b9e0f),
-                )
-            }
+        // WHOOP-only, disabled in this fork
+        // AlertSection(
+            // icon = Icons.Filled.NotificationsActive,
+            // title = uiString(R.string.l10n_notifications_settings_screen_wrist_alerts_75581d51),
+            // blurb = "When on, NOOP taps your wrist for the apps you pick below, so you can leave " +
+                // "your phone and still feel what matters.",
+        // ) {
+            // Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // Text(uiString(R.string.l10n_notifications_settings_screen_enable_wrist_alerts_462b9e0f), style = NoopType.body, color = Palette.textPrimary)
+                // Spacer(Modifier.weight(1f))
+                // NoopSwitch(
+                    // checked = masterEnabled,
+                    // onChange = {
+                        // masterEnabled = it
+                        // NotifPrefs.setBool(context, NotifPrefs.MASTER, it)
+                    // },
+                    // label = uiString(R.string.l10n_notifications_settings_screen_enable_wrist_alerts_462b9e0f),
+                // )
+            // }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StatePill(strapPillTitle(live), tone = strapPillTone(live), pulsing = live.connected)
-                StatePill(
-                    "$enabledCount app${if (enabledCount == 1) "" else "s"} on",
-                    tone = if (enabledCount > 0) StrandTone.Positive else StrandTone.Neutral,
-                    showsDot = false,
-                )
-                Spacer(Modifier.weight(1f))
-                PillButton(
-                    label = uiString(R.string.l10n_notifications_settings_screen_test_buzz_deeab5ae),
-                    icon = Icons.Filled.GraphicEq,
-                    enabled = live.bonded,
-                    onClick = { vm.buzz(loops = 2) },
-                )
-            }
+            // Row(
+                // modifier = Modifier.fillMaxWidth(),
+                // horizontalArrangement = Arrangement.spacedBy(10.dp),
+                // verticalAlignment = Alignment.CenterVertically,
+            // ) {
+                // StatePill(strapPillTitle(live), tone = strapPillTone(live), pulsing = live.connected)
+                // StatePill(
+                    // "$enabledCount app${if (enabledCount == 1) "" else "s"} on",
+                    // tone = if (enabledCount > 0) StrandTone.Positive else StrandTone.Neutral,
+                    // showsDot = false,
+                // )
+                // Spacer(Modifier.weight(1f))
+                // PillButton(
+                    // label = uiString(R.string.l10n_notifications_settings_screen_test_buzz_deeab5ae),
+                    // icon = Icons.Filled.GraphicEq,
+                    // enabled = live.bonded,
+                    // onClick = { vm.buzz(loops = 2) },
+                // )
+            // }
 
-            DeliveryNote()
-        }
+            // DeliveryNote()
+        // }
 
-        CallsCard(
-            masterEnabled = masterEnabled,
-            callsEnabled = callsEnabled,
-            phoneCallsEnabled = phoneCallsEnabled,
-            voipCallsEnabled = voipCallsEnabled,
-            pattern = callsPattern,
-            bonded = live.bonded,
-            permissionDenied = phonePermissionDenied,
-            onCallsEnabled = {
-                callsEnabled = it
-                NotifPrefs.setBool(context, NotifPrefs.CALLS_MASTER, it)
-                if (!it) CallAlertController.stopAll()
-            },
-            onPhoneCallsEnabled = { value ->
-                if (!value) {
-                    phoneCallsEnabled = false
-                    phonePermissionDenied = false
-                    NotifPrefs.setBool(context, NotifPrefs.CALLS_PHONE, false)
-                    CallAlertController.stopSource(CallAlertSource.PHONE)
-                    return@CallsCard
-                }
-                val granted = ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.READ_PHONE_STATE,
-                ) == PackageManager.PERMISSION_GRANTED
-                if (granted) {
-                    phoneCallsEnabled = true
-                    phonePermissionDenied = false
-                    NotifPrefs.setBool(context, NotifPrefs.CALLS_PHONE, true)
-                } else {
-                    phonePermissionLauncher.launch(Manifest.permission.READ_PHONE_STATE)
-                }
-            },
-            onVoipCallsEnabled = {
-                voipCallsEnabled = it
-                NotifPrefs.setBool(context, NotifPrefs.CALLS_VOIP, it)
-                if (!it) CallAlertController.stopSource(CallAlertSource.VOIP)
-            },
-            onPattern = {
-                callsPattern = it
-                NotifPrefs.setCallPattern(context, it)
-            },
-            onTest = { vm.buzz(loops = callsPattern.loops) },
-        )
+        // WHOOP-only, disabled in this fork
+        // CallsCard(
+            // masterEnabled = masterEnabled,
+            // callsEnabled = callsEnabled,
+            // phoneCallsEnabled = phoneCallsEnabled,
+            // voipCallsEnabled = voipCallsEnabled,
+            // pattern = callsPattern,
+            // bonded = live.bonded,
+            // permissionDenied = phonePermissionDenied,
+            // onCallsEnabled = {
+                // callsEnabled = it
+                // NotifPrefs.setBool(context, NotifPrefs.CALLS_MASTER, it)
+                // if (!it) CallAlertController.stopAll()
+            // },
+            // onPhoneCallsEnabled = { value ->
+                // if (!value) {
+                    // phoneCallsEnabled = false
+                    // phonePermissionDenied = false
+                    // NotifPrefs.setBool(context, NotifPrefs.CALLS_PHONE, false)
+                    // CallAlertController.stopSource(CallAlertSource.PHONE)
+                    // return@CallsCard
+                // }
+                // val granted = ContextCompat.checkSelfPermission(
+                    // context,
+                    // Manifest.permission.READ_PHONE_STATE,
+                // ) == PackageManager.PERMISSION_GRANTED
+                // if (granted) {
+                    // phoneCallsEnabled = true
+                    // phonePermissionDenied = false
+                    // NotifPrefs.setBool(context, NotifPrefs.CALLS_PHONE, true)
+                // } else {
+                    // phonePermissionLauncher.launch(Manifest.permission.READ_PHONE_STATE)
+                // }
+            // },
+            // onVoipCallsEnabled = {
+                // voipCallsEnabled = it
+                // NotifPrefs.setBool(context, NotifPrefs.CALLS_VOIP, it)
+                // if (!it) CallAlertController.stopSource(CallAlertSource.VOIP)
+            // },
+            // onPattern = {
+                // callsPattern = it
+                // NotifPrefs.setCallPattern(context, it)
+            // },
+            // onTest = { vm.buzz(loops = callsPattern.loops) },
+        // )
 
         // #1115 follow-up: buzz the strap when the phone's native Clock fires a timer or alarm
         // (CATEGORY_ALARM, any clock app). Android-only — iOS can't observe another app's notifications.
-        AlertSection(
-            icon = Icons.Filled.Alarm,
-            title = uiString(R.string.notif_timer_alarm_title),
-            blurb = "Buzz your wrist when your phone's Clock app finishes a timer or rings an alarm.",
-        ) {
-            Column(modifier = Modifier.alphaIf(if (masterEnabled) 1f else Palette.disabledOpacity)) {
-                FormToggleRow(
-                    label = uiString(R.string.notif_timer_alarm_title),
-                    help = "Requires wrist alerts (above) to be on. Buzzes once when a timer/alarm notification fires.",
-                    checked = alarmTimerEnabled,
-                    enabled = masterEnabled,
-                    onChange = {
-                        alarmTimerEnabled = it
-                        NotifPrefs.setBool(context, NotifPrefs.ALARM_TIMER, it)
-                    },
-                )
-            }
-        }
+        // WHOOP-only, disabled in this fork
+        // AlertSection(
+            // icon = Icons.Filled.Alarm,
+            // title = uiString(R.string.notif_timer_alarm_title),
+            // blurb = "Buzz your wrist when your phone's Clock app finishes a timer or rings an alarm.",
+        // ) {
+            // Column(modifier = Modifier.alphaIf(if (masterEnabled) 1f else Palette.disabledOpacity)) {
+                // FormToggleRow(
+                    // label = uiString(R.string.notif_timer_alarm_title),
+                    // help = "Requires wrist alerts (above) to be on. Buzzes once when a timer/alarm notification fires.",
+                    // checked = alarmTimerEnabled,
+                    // enabled = masterEnabled,
+                    // onChange = {
+                        // alarmTimerEnabled = it
+                        // NotifPrefs.setBool(context, NotifPrefs.ALARM_TIMER, it)
+                    // },
+                // )
+            // }
+        // }
 
         // #926: the "every pattern buzzes the same on a 5/MG" note that used to sit here is GONE — the
         // limitation it described is fixed. overallLoop (byte 11 of the maverick haptic body) is now
@@ -393,92 +396,94 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
         // control that now works.
 
         // MARK: Category cards
-        activeCategories.forEach { cat ->
-            CategoryCard(
-                category = cat,
-                apps = appsIn(cat),
-                masterEnabled = masterEnabled,
-                bonded = live.bonded,
-                enabledState = enabledState,
-                patternState = patternState,
-                onToggle = { app, value ->
-                    enabledState[app.id] = value
-                    NotifPrefs.setAppEnabled(context, app.id, value)
-                },
-                onPattern = { app, pattern ->
-                    patternState[app.id] = pattern
-                    NotifPrefs.setAppPattern(context, app.id, pattern)
-                },
-                onTest = { app -> vm.buzz(loops = (patternState[app.id] ?: app.category.defaultPattern).loops) },
-            )
-        }
+        // WHOOP-only, disabled in this fork
+        // activeCategories.forEach { cat ->
+            // CategoryCard(
+                // category = cat,
+                // apps = appsIn(cat),
+                // masterEnabled = masterEnabled,
+                // bonded = live.bonded,
+                // enabledState = enabledState,
+                // patternState = patternState,
+                // onToggle = { app, value ->
+                    // enabledState[app.id] = value
+                    // NotifPrefs.setAppEnabled(context, app.id, value)
+                // },
+                // onPattern = { app, pattern ->
+                    // patternState[app.id] = pattern
+                    // NotifPrefs.setAppPattern(context, app.id, pattern)
+                // },
+                // onTest = { app -> vm.buzz(loops = (patternState[app.id] ?: app.category.defaultPattern).loops) },
+            // )
+        // }
 
         // MARK: Behaviour card
-        AlertSection(
-            icon = Icons.Filled.Tune,
-            title = uiString(R.string.l10n_notifications_settings_screen_behaviour_171ca038),
-            blurb = "Fine-tune when alerts reach your wrist.",
-        ) {
-            FormToggleRow(
-                label = uiString(R.string.l10n_notifications_settings_screen_only_buzz_when_worn_6211cee3),
-                help = "Skip alerts when the strap is off your wrist.",
-                checked = onlyWhenWorn,
-                onChange = {
-                    onlyWhenWorn = it
-                    NotifPrefs.setBool(context, NotifPrefs.WORN, it)
-                },
-            )
-            RowDivider()
-            FormToggleRow(
-                label = uiString(R.string.l10n_notifications_settings_screen_all_other_apps_51a8af2c),
-                help = "Also buzz for apps that aren't in the lists above (e.g. BeReal). Android " +
-                    "doesn't let NOOP see every installed app, so this is how you cover the rest. " +
-                    "Can be chatty; quiet hours and \"only when worn\" still apply.",
-                checked = allOtherApps,
-                onChange = {
-                    allOtherApps = it
-                    NotifPrefs.setBool(context, NotifPrefs.ALL_OTHER, it)
-                },
-            )
-            RowDivider()
-            FormToggleRow(
-                label = uiString(R.string.l10n_notifications_settings_screen_quiet_hours_706b24d0),
-                help = "Mute wrist alerts overnight.",
-                checked = quietHoursEnabled,
-                onChange = {
-                    quietHoursEnabled = it
-                    NotifPrefs.setBool(context, NotifPrefs.QUIET, it)
-                },
-            )
-            if (quietHoursEnabled) {
-                RowDivider()
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(uiString(R.string.l10n_notifications_settings_screen_from_3f66052a), style = NoopType.body, color = Palette.textPrimary)
-                    TimeChip(
-                        minutes = quietStartMinutes,
-                        accessibilityLabel = "Quiet hours start",
-                        onPicked = {
-                            quietStartMinutes = it
-                            NotifPrefs.setInt(context, NotifPrefs.QUIET_START, it)
-                        },
-                    )
-                    Text("to", style = NoopType.body, color = Palette.textSecondary)
-                    TimeChip(
-                        minutes = quietEndMinutes,
-                        accessibilityLabel = "Quiet hours end",
-                        onPicked = {
-                            quietEndMinutes = it
-                            NotifPrefs.setInt(context, NotifPrefs.QUIET_END, it)
-                        },
-                    )
-                    Spacer(Modifier.weight(1f))
-                }
-            }
-        }
+        // WHOOP-only, disabled in this fork
+        // AlertSection(
+            // icon = Icons.Filled.Tune,
+            // title = uiString(R.string.l10n_notifications_settings_screen_behaviour_171ca038),
+            // blurb = "Fine-tune when alerts reach your wrist.",
+        // ) {
+            // FormToggleRow(
+                // label = uiString(R.string.l10n_notifications_settings_screen_only_buzz_when_worn_6211cee3),
+                // help = "Skip alerts when the strap is off your wrist.",
+                // checked = onlyWhenWorn,
+                // onChange = {
+                    // onlyWhenWorn = it
+                    // NotifPrefs.setBool(context, NotifPrefs.WORN, it)
+                // },
+            // )
+            // RowDivider()
+            // FormToggleRow(
+                // label = uiString(R.string.l10n_notifications_settings_screen_all_other_apps_51a8af2c),
+                // help = "Also buzz for apps that aren't in the lists above (e.g. BeReal). Android " +
+                    // "doesn't let NOOP see every installed app, so this is how you cover the rest. " +
+                    // "Can be chatty; quiet hours and \"only when worn\" still apply.",
+                // checked = allOtherApps,
+                // onChange = {
+                    // allOtherApps = it
+                    // NotifPrefs.setBool(context, NotifPrefs.ALL_OTHER, it)
+                // },
+            // )
+            // RowDivider()
+            // FormToggleRow(
+                // label = uiString(R.string.l10n_notifications_settings_screen_quiet_hours_706b24d0),
+                // help = "Mute wrist alerts overnight.",
+                // checked = quietHoursEnabled,
+                // onChange = {
+                    // quietHoursEnabled = it
+                    // NotifPrefs.setBool(context, NotifPrefs.QUIET, it)
+                // },
+            // )
+            // if (quietHoursEnabled) {
+                // RowDivider()
+                // Row(
+                    // modifier = Modifier.fillMaxWidth(),
+                    // verticalAlignment = Alignment.CenterVertically,
+                    // horizontalArrangement = Arrangement.spacedBy(12.dp),
+                // ) {
+                    // Text(uiString(R.string.l10n_notifications_settings_screen_from_3f66052a), style = NoopType.body, color = Palette.textPrimary)
+                    // TimeChip(
+                        // minutes = quietStartMinutes,
+                        // accessibilityLabel = "Quiet hours start",
+                        // onPicked = {
+                            // quietStartMinutes = it
+                            // NotifPrefs.setInt(context, NotifPrefs.QUIET_START, it)
+                        // },
+                    // )
+                    // Text("to", style = NoopType.body, color = Palette.textSecondary)
+                    // TimeChip(
+                        // minutes = quietEndMinutes,
+                        // accessibilityLabel = "Quiet hours end",
+                        // onPicked = {
+                            // quietEndMinutes = it
+                            // NotifPrefs.setInt(context, NotifPrefs.QUIET_END, it)
+                        // },
+                    // )
+                    // Spacer(Modifier.weight(1f))
+                // }
+            // }
+        // }
 
         // MARK: Daily reports (#517) — phone notifications, not wrist buzzes. Opt-in, default OFF, no AI.
         AlertSection(

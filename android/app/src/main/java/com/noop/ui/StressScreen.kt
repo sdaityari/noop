@@ -99,121 +99,122 @@ import kotlinx.coroutines.withContext
 // Both the hero number and the full trend line share ONE baseline so the line is
 // internally comparable.
 
-@Composable
-fun StressScreen(vm: AppViewModel, onBreathe: () -> Unit = {}) {
-    val days by vm.recentDays.collectAsStateWithLifecycle()
+// WHOOP-only, disabled in this fork
+// @Composable
+// fun StressScreen(vm: AppViewModel, onBreathe: () -> Unit = {}) {
+    // val days by vm.recentDays.collectAsStateWithLifecycle()
 
-    // #698: the liquid day-of-sky backdrop is gated on the same "Day-cycle background" setting as Today,
-    // so turning it off falls back to the flat theme canvas on every liquid screen alike.
-    val context = LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
+    // // #698: the liquid day-of-sky backdrop is gated on the same "Day-cycle background" setting as Today,
+    // // so turning it off falls back to the flat theme canvas on every liquid screen alike.
+    // val context = LocalContext.current
+    // val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
+    // val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
 
-    // Stored daily "stress" values (0–3), keyed by day. Loaded once per device; the
-    // metricSeries store is the Android analogue of the macOS `repo.series(key:source:)`.
-    // We pull a wide range so the whole history is covered.
-    var stored by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var storedLoaded by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        val rows = StressLoadCancellation.read {
-            vm.repo.metricSeries("my-whoop", "stress", "0000-01-01", "9999-12-31")
-        }.orEmpty()
-        stored = rows.associate { it.day to it.value.coerceIn(0.0, 3.0) }
-        storedLoaded = true
-    }
+    // // Stored daily "stress" values (0–3), keyed by day. Loaded once per device; the
+    // // metricSeries store is the Android analogue of the macOS `repo.series(key:source:)`.
+    // // We pull a wide range so the whole history is covered.
+    // var stored by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
+    // var storedLoaded by remember { mutableStateOf(false) }
+    // androidx.compose.runtime.LaunchedEffect(Unit) {
+        // val rows = StressLoadCancellation.read {
+            // vm.repo.metricSeries("my-whoop", "stress", "0000-01-01", "9999-12-31")
+        // }.orEmpty()
+        // stored = rows.associate { it.day to it.value.coerceIn(0.0, 3.0) }
+        // storedLoaded = true
+    // }
 
-    // Today's intraday stress read (hourly timeline + sustained-high flag), from the day's
-    // banked HR + R-R via the SAME 0–3 proxy the daily score uses. Null until the read
-    // completes; DaytimeStress.Result.EMPTY when the day has no usable intraday HR.
-    var daytime by remember { mutableStateOf<DaytimeStress.Result?>(null) }
-    var daytimeUsesPersonalBaseline by remember { mutableStateOf(false) }
-    // ADDITIVE, on-demand advanced readouts, computed live from the SAME day's R-R the daytime
-    // timeline already reads. These do NOT feed the 0..3 score or the timeline; they are two extra,
-    // clearly-labelled HRV lenses surfaced in their own card. Each stays null when its engine's
-    // span/beat gate is not met. Faithful twin of the iOS StressView readouts.
-    var stressIndex by remember { mutableStateOf<StressIndex.Components?>(null) }
-    var freqHrv by remember { mutableStateOf<HrvFreqDomain.Bands?>(null) }
-    // #2144: on the SAME interval the Today card and the widget score on, and gated the same way.
-    // This used to read once, on open, which is why the screen happened to be the fresher of the two
-    // when the report was filed: it had simply been opened later. Refreshing only the card would have
-    // moved the disagreement rather than ended it, since a screen left open would then be the stale
-    // one. Both surfaces now age at the same rate, which is the actual ask in the report.
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    androidx.compose.runtime.LaunchedEffect(vm.activeStrapId, lifecycleOwner) {
-        // Guarded on a witness as WIDE as the read it stands in front of. `loadDaytimeCore` fetches
-        // hrSamplesUnion, rrIntervalsUnion and gravitySamplesUnion, so a gate keyed on the active strap
-        // alone is narrower than what it guards: a backfill landing today's rows under an alias id
-        // (#908, a strap re-added through the device manager) moves the read's answer without moving
-        // the gate, and this screen then holds the pre-backfill curve for as long as it stays open.
-        // That is the screen half of #2710.
-        //
-        // `loadDaytimeCore` is the expensive read on this screen, three windowed row fetches plus the
-        // two HRV engines, and repeating it was free when it happened once on open. On a timer it is
-        // not: with the strap disconnected, or simply quiet, nothing about today's heart rate has moved
-        // and re-reading produces a result identical to the one already on screen. One indexed count
-        // and max per source id answers that for the price of neither.
-        var lastHrFingerprint: String? = null
-        lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-            while (true) {
-                val nowSeconds = System.currentTimeMillis() / 1000L
-                val window = stressLocalDayWindowContaining(nowSeconds, ZoneId.systemDefault())
-                val fingerprint = StressLoadCancellation.read {
-                    vm.repo.hrUnionFingerprint(vm.activeStrapId, window.fromEpochSecond, nowSeconds)
-                }
-                // A failed fingerprint reads as "cannot tell", which loads rather than skips: being
-                // wrong about this costs one pass, being wrong the other way freezes the screen.
-                if (fingerprint == null || fingerprint != lastHrFingerprint) {
-                    lastHrFingerprint = fingerprint
-                    // TWO phases, so the chart is not held behind work it does not use (#2181). The
-                    // scoring pass publishes first and the line can draw; the two optional HRV lenses,
-                    // which live in their own card and include a Lomb-Scargle periodogram over the whole
-                    // day of beats, fill in after. Both phases run on Dispatchers.Default rather than on
-                    // the LaunchedEffect's main thread, which is what made this a frozen screen instead
-                    // of a slow one.
-                    val personal = NoopPrefs.stressPersonalBaseline(context)
-                    val core = runCatching { loadDaytimeCore(vm, personal) }.getOrNull()
-                    daytime = core?.daytime ?: DaytimeStress.Result.EMPTY
-                    daytimeUsesPersonalBaseline = core?.usesPersonalBaseline == true
-                    val beats = core?.rr.orEmpty()
-                    val lenses = if (beats.isEmpty()) null else StressLoadCancellation.read {
-                        withContext(Dispatchers.Default) {
-                            StressIndex.components(beats) to HrvFreqDomain.freqDomain(beats)
-                        }
-                    }
-                    stressIndex = lenses?.first
-                    freqHrv = lenses?.second
-                }
-                delay(StressWidgetProducer.RESCORE_INTERVAL_MS)
-            }
-        }
-    }
+    // // Today's intraday stress read (hourly timeline + sustained-high flag), from the day's
+    // // banked HR + R-R via the SAME 0–3 proxy the daily score uses. Null until the read
+    // // completes; DaytimeStress.Result.EMPTY when the day has no usable intraday HR.
+    // var daytime by remember { mutableStateOf<DaytimeStress.Result?>(null) }
+    // var daytimeUsesPersonalBaseline by remember { mutableStateOf(false) }
+    // // ADDITIVE, on-demand advanced readouts, computed live from the SAME day's R-R the daytime
+    // // timeline already reads. These do NOT feed the 0..3 score or the timeline; they are two extra,
+    // // clearly-labelled HRV lenses surfaced in their own card. Each stays null when its engine's
+    // // span/beat gate is not met. Faithful twin of the iOS StressView readouts.
+    // var stressIndex by remember { mutableStateOf<StressIndex.Components?>(null) }
+    // var freqHrv by remember { mutableStateOf<HrvFreqDomain.Bands?>(null) }
+    // // #2144: on the SAME interval the Today card and the widget score on, and gated the same way.
+    // // This used to read once, on open, which is why the screen happened to be the fresher of the two
+    // // when the report was filed: it had simply been opened later. Refreshing only the card would have
+    // // moved the disagreement rather than ended it, since a screen left open would then be the stale
+    // // one. Both surfaces now age at the same rate, which is the actual ask in the report.
+    // val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    // androidx.compose.runtime.LaunchedEffect(vm.activeStrapId, lifecycleOwner) {
+        // // Guarded on a witness as WIDE as the read it stands in front of. `loadDaytimeCore` fetches
+        // // hrSamplesUnion, rrIntervalsUnion and gravitySamplesUnion, so a gate keyed on the active strap
+        // // alone is narrower than what it guards: a backfill landing today's rows under an alias id
+        // // (#908, a strap re-added through the device manager) moves the read's answer without moving
+        // // the gate, and this screen then holds the pre-backfill curve for as long as it stays open.
+        // // That is the screen half of #2710.
+        // //
+        // // `loadDaytimeCore` is the expensive read on this screen, three windowed row fetches plus the
+        // // two HRV engines, and repeating it was free when it happened once on open. On a timer it is
+        // // not: with the strap disconnected, or simply quiet, nothing about today's heart rate has moved
+        // // and re-reading produces a result identical to the one already on screen. One indexed count
+        // // and max per source id answers that for the price of neither.
+        // var lastHrFingerprint: String? = null
+        // lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            // while (true) {
+                // val nowSeconds = System.currentTimeMillis() / 1000L
+                // val window = stressLocalDayWindowContaining(nowSeconds, ZoneId.systemDefault())
+                // val fingerprint = StressLoadCancellation.read {
+                    // vm.repo.hrUnionFingerprint(vm.activeStrapId, window.fromEpochSecond, nowSeconds)
+                // }
+                // // A failed fingerprint reads as "cannot tell", which loads rather than skips: being
+                // // wrong about this costs one pass, being wrong the other way freezes the screen.
+                // if (fingerprint == null || fingerprint != lastHrFingerprint) {
+                    // lastHrFingerprint = fingerprint
+                    // // TWO phases, so the chart is not held behind work it does not use (#2181). The
+                    // // scoring pass publishes first and the line can draw; the two optional HRV lenses,
+                    // // which live in their own card and include a Lomb-Scargle periodogram over the whole
+                    // // day of beats, fill in after. Both phases run on Dispatchers.Default rather than on
+                    // // the LaunchedEffect's main thread, which is what made this a frozen screen instead
+                    // // of a slow one.
+                    // val personal = NoopPrefs.stressPersonalBaseline(context)
+                    // val core = runCatching { loadDaytimeCore(vm, personal) }.getOrNull()
+                    // daytime = core?.daytime ?: DaytimeStress.Result.EMPTY
+                    // daytimeUsesPersonalBaseline = core?.usesPersonalBaseline == true
+                    // val beats = core?.rr.orEmpty()
+                    // val lenses = if (beats.isEmpty()) null else StressLoadCancellation.read {
+                        // withContext(Dispatchers.Default) {
+                            // StressIndex.components(beats) to HrvFreqDomain.freqDomain(beats)
+                        // }
+                    // }
+                    // stressIndex = lenses?.first
+                    // freqHrv = lenses?.second
+                // }
+                // delay(StressWidgetProducer.RESCORE_INTERVAL_MS)
+            // }
+        // }
+    // }
 
-    // Rebuild the model only when the inputs (days, stored) actually change — the
-    // derivation is O(n) over the full history, so we memoize on the inputs.
-    val model = remember(days, stored) { StressModel.build(days, stored) }
+    // // Rebuild the model only when the inputs (days, stored) actually change — the
+    // // derivation is O(n) over the full history, so we memoize on the inputs.
+    // val model = remember(days, stored) { StressModel.build(days, stored) }
 
-    LazyScreenScaffold(
-        title = uiString(R.string.l10n_stress_screen_stress_bad33342),
-        subtitle = uiString(R.string.stress_screen_subtitle),
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
-        // into the theme canvas behind the header + hero vessel, full-bleed (full-width, up behind the
-        // status bar via the scaffold's topBackground plumbing), and the cards float OVER it on the flat
-        // surface below. The Android equivalent of the iOS `ScreenScaffold(topBackground: liquidScaffoldSky())`.
-        // Gated on the "Day-cycle background" setting like Today; off passes null (the flat-canvas path).
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
-    ) {
-        when {
-            model != null -> StressContent(
-                model, daytime, daytimeUsesPersonalBaseline, stressIndex, freqHrv, onBreathe,
-            )
-            !storedLoaded -> item { StressLoading() }
-            else -> item { StressEmpty() }
-        }
-    }
-}
+    // LazyScreenScaffold(
+        // title = uiString(R.string.l10n_stress_screen_stress_bad33342),
+        // subtitle = uiString(R.string.stress_screen_subtitle),
+        // // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
+        // // into the theme canvas behind the header + hero vessel, full-bleed (full-width, up behind the
+        // // status bar via the scaffold's topBackground plumbing), and the cards float OVER it on the flat
+        // // surface below. The Android equivalent of the iOS `ScreenScaffold(topBackground: liquidScaffoldSky())`.
+        // // Gated on the "Day-cycle background" setting like Today; off passes null (the flat-canvas path).
+        // topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
+        // // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
+        // // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
+        // fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
+    // ) {
+        // when {
+            // model != null -> StressContent(
+                // model, daytime, daytimeUsesPersonalBaseline, stressIndex, freqHrv, onBreathe,
+            // )
+            // !storedLoaded -> item { StressLoading() }
+            // else -> item { StressEmpty() }
+        // }
+    // }
+// }
 
 /**
  * The scoring pass and the beats it read, which is everything the chart needs (#2181).

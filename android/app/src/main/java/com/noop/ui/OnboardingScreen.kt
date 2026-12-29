@@ -103,9 +103,10 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
     // The bonded celebration only makes sense once a strap is actually bonded. Auto-advance to it
     // the moment that happens on the Connect step (mirrors macOS's scan → celebration), and skip
     // it in both directions when nothing is bonded so it never shows a false "You're connected".
-    LaunchedEffect(live.bonded) {
-        if (live.bonded && page == OnboardingPage.Connect) pageIndex++
-    }
+    // WHOOP-only, disabled in this fork
+    // LaunchedEffect(live.bonded) {
+        // if (live.bonded && page == OnboardingPage.Connect) pageIndex++
+    // }
 
     fun complete() {
         // Onboarding deferred the foreground promotion; do it now if a strap is live.
@@ -133,10 +134,11 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                 }
                 if (!granted) { bleAdvanceLauncher.launch(blePerms); return }
             }
-            OnboardingPage.Connect -> {
-                // No strap bonded → skip the celebration and go straight to Profile.
-                if (!live.bonded) { pageIndex = pages.indexOf(OnboardingPage.Profile); return }
-            }
+            // WHOOP-only, disabled in this fork
+            // OnboardingPage.Connect -> {
+                // // No strap bonded → skip the celebration and go straight to Profile.
+                // if (!live.bonded) { pageIndex = pages.indexOf(OnboardingPage.Profile); return }
+            // }
             OnboardingPage.Notifications -> {
                 val needsNotif = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -185,9 +187,12 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                     OnboardingPage.WhatItDoes -> WhatItDoesStep()
                     OnboardingPage.Expectations -> ExpectationsStep()
                     OnboardingPage.Bluetooth -> BluetoothStep()
-                    OnboardingPage.Wear -> WearStep()
-                    OnboardingPage.Connect -> ConnectStep(viewModel)
-                    OnboardingPage.Bonded -> BondedStep(viewModel)
+                    // WHOOP-only, disabled in this fork
+                    // OnboardingPage.Wear -> WearStep()
+                    // WHOOP-only, disabled in this fork
+                    // OnboardingPage.Connect -> ConnectStep(viewModel)
+                    // WHOOP-only, disabled in this fork
+                    // OnboardingPage.Bonded -> BondedStep(viewModel)
                     OnboardingPage.Profile -> ProfileStep()
                     OnboardingPage.Import -> ImportStep(viewModel)
                     OnboardingPage.Notifications -> NotificationsStep()
@@ -202,7 +207,8 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                 onBack = {
                     var target = pageIndex - 1
                     // Skip the bonded celebration going back when nothing is bonded.
-                    if (target >= 0 && pages[target] == OnboardingPage.Bonded && !live.bonded) target--
+                    // WHOOP-only, disabled in this fork
+                    // if (target >= 0 && pages[target] == OnboardingPage.Bonded && !live.bonded) target--
                     if (target >= 0) pageIndex = target
                 },
                 onNext = {
@@ -223,9 +229,12 @@ private enum class OnboardingPage(val ctaRes: Int) {
     WhatItDoes(R.string.onboarding_cta_continue),
     Expectations(R.string.onboarding_cta_continue),
     Bluetooth(R.string.onboarding_cta_continue),
-    Wear(R.string.onboarding_cta_continue),
-    Connect(R.string.onboarding_cta_continue),
-    Bonded(R.string.onboarding_cta_continue),
+    // WHOOP-only, disabled in this fork
+    // Wear(R.string.onboarding_cta_continue),
+    // WHOOP-only, disabled in this fork
+    // Connect(R.string.onboarding_cta_continue),
+    // WHOOP-only, disabled in this fork
+    // Bonded(R.string.onboarding_cta_continue),
     Profile(R.string.onboarding_cta_save_continue),
     Import(R.string.onboarding_cta_continue),
     Notifications(R.string.onboarding_cta_continue),
@@ -457,203 +466,206 @@ private fun BluetoothStep() {
     }
 }
 
-@Composable
-private fun WearStep() {
-    StepShell(
-        title = uiString(R.string.l10n_onboarding_screen_put_your_strap_on_031d4807),
-        subtitle = uiString(R.string.onboarding_wear_subtitle),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            IconBadge(icon = Icons.Filled.Sensors, tint = Palette.accent, size = 86)
-            NoopCard(padding = 18.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Checkline(uiString(R.string.onboarding_wear_snug))
-                    Checkline(uiString(R.string.onboarding_wear_charge))
-                    Checkline(uiString(R.string.onboarding_wear_nearby))
-                }
-            }
-        }
-    }
-}
+// WHOOP-only, disabled in this fork
+// @Composable
+// private fun WearStep() {
+    // StepShell(
+        // title = uiString(R.string.l10n_onboarding_screen_put_your_strap_on_031d4807),
+        // subtitle = uiString(R.string.onboarding_wear_subtitle),
+    // ) {
+        // Column(
+            // modifier = Modifier.fillMaxWidth(),
+            // horizontalAlignment = Alignment.CenterHorizontally,
+            // verticalArrangement = Arrangement.spacedBy(18.dp),
+        // ) {
+            // IconBadge(icon = Icons.Filled.Sensors, tint = Palette.accent, size = 86)
+            // NoopCard(padding = 18.dp) {
+                // Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Checkline(uiString(R.string.onboarding_wear_snug))
+                    // Checkline(uiString(R.string.onboarding_wear_charge))
+                    // Checkline(uiString(R.string.onboarding_wear_nearby))
+                // }
+            // }
+        // }
+    // }
+// }
 
-@Composable
-private fun ConnectStep(viewModel: AppViewModel) {
-    val context = LocalContext.current
-    val live by viewModel.live.collectAsState()
-    val selectedModel by viewModel.selectedModel.collectAsState()
+// WHOOP-only, disabled in this fork
+// @Composable
+// private fun ConnectStep(viewModel: AppViewModel) {
+    // val context = LocalContext.current
+    // val live by viewModel.live.collectAsState()
+    // val selectedModel by viewModel.selectedModel.collectAsState()
 
-    val blePerms = remember { blePermissions() }
-    // The Scan button goes through the same shared gate as Live/Settings (requests the permission
-    // if missing, then connects). Onboarding connects without promoting the foreground service —
-    // OnboardingScreen promotes it on completion. See AppViewModel.connect(promoteService).
-    val requestConnect = rememberRequestScan { viewModel.connect(promoteService = false) }
-    var autoConnectStarted by rememberSaveable { mutableStateOf(false) }
+    // val blePerms = remember { blePermissions() }
+    // // The Scan button goes through the same shared gate as Live/Settings (requests the permission
+    // // if missing, then connects). Onboarding connects without promoting the foreground service —
+    // // OnboardingScreen promotes it on completion. See AppViewModel.connect(promoteService).
+    // val requestConnect = rememberRequestScan { viewModel.connect(promoteService = false) }
+    // var autoConnectStarted by rememberSaveable { mutableStateOf(false) }
 
-    val bleGranted = blePerms.all {
-        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
-    }
+    // val bleGranted = blePerms.all {
+        // ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+    // }
 
-    LaunchedEffect(Unit) {
-        if (!autoConnectStarted && !live.bonded && !live.connected && !live.scanning) {
-            autoConnectStarted = true
-            // Only auto-scan if permission is already in hand (granted on the Bluetooth step). We
-            // never raise the OS prompt here — that would land on top of this step's own content.
-            if (bleGranted) viewModel.connect(promoteService = false)
-        }
-    }
+    // LaunchedEffect(Unit) {
+        // if (!autoConnectStarted && !live.bonded && !live.connected && !live.scanning) {
+            // autoConnectStarted = true
+            // // Only auto-scan if permission is already in hand (granted on the Bluetooth step). We
+            // // never raise the OS prompt here — that would land on top of this step's own content.
+            // if (bleGranted) viewModel.connect(promoteService = false)
+        // }
+    // }
 
-    StepShell(
-        title = uiString(R.string.l10n_onboarding_screen_find_your_strap_fe460461),
-        subtitle = when {
-            live.bonded -> uiString(R.string.onboarding_connect_bonded_subtitle)
-            bleGranted -> uiString(R.string.onboarding_connect_searching_subtitle)
-            else -> uiString(R.string.onboarding_connect_permission_subtitle)
-        },
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            IconBadge(
-                icon = if (live.bonded) Icons.Filled.CheckCircle else Icons.Filled.Bluetooth,
-                tint = if (live.bonded) Palette.statusPositive else Palette.accent,
-                size = 92,
-            )
+    // StepShell(
+        // title = uiString(R.string.l10n_onboarding_screen_find_your_strap_fe460461),
+        // subtitle = when {
+            // live.bonded -> uiString(R.string.onboarding_connect_bonded_subtitle)
+            // bleGranted -> uiString(R.string.onboarding_connect_searching_subtitle)
+            // else -> uiString(R.string.onboarding_connect_permission_subtitle)
+        // },
+    // ) {
+        // Column(
+            // modifier = Modifier.fillMaxWidth(),
+            // horizontalAlignment = Alignment.CenterHorizontally,
+            // verticalArrangement = Arrangement.spacedBy(16.dp),
+        // ) {
+            // IconBadge(
+                // icon = if (live.bonded) Icons.Filled.CheckCircle else Icons.Filled.Bluetooth,
+                // tint = if (live.bonded) Palette.statusPositive else Palette.accent,
+                // size = 92,
+            // )
 
-            val (label, tone, pulsing) = when {
-                live.encryptedBond -> Triple(uiString(R.string.onboarding_state_bonded_streaming), StrandTone.Positive, true)
-                live.bonded -> Triple(uiString(R.string.onboarding_state_live_hr_unpaired), StrandTone.Warning, true)
-                live.connected -> Triple(uiString(R.string.onboarding_state_connected_pairing), StrandTone.Warning, true)
-                live.scanning -> Triple(uiString(R.string.onboarding_state_searching), StrandTone.Accent, true)
-                else -> Triple(uiString(R.string.onboarding_state_ready_scan), StrandTone.Neutral, false)
-            }
-            StatePill(label, tone = tone, pulsing = pulsing, showsDot = true)
+            // val (label, tone, pulsing) = when {
+                // live.encryptedBond -> Triple(uiString(R.string.onboarding_state_bonded_streaming), StrandTone.Positive, true)
+                // live.bonded -> Triple(uiString(R.string.onboarding_state_live_hr_unpaired), StrandTone.Warning, true)
+                // live.connected -> Triple(uiString(R.string.onboarding_state_connected_pairing), StrandTone.Warning, true)
+                // live.scanning -> Triple(uiString(R.string.onboarding_state_searching), StrandTone.Accent, true)
+                // else -> Triple(uiString(R.string.onboarding_state_ready_scan), StrandTone.Neutral, false)
+            // }
+            // StatePill(label, tone = tone, pulsing = pulsing, showsDot = true)
 
-            live.statusNote?.let {
-                Text(
-                    it,
-                    style = NoopType.footnote,
-                    color = Palette.textSecondary,
-                    textAlign = TextAlign.Center,
-                )
-            }
+            // live.statusNote?.let {
+                // Text(
+                    // it,
+                    // style = NoopType.footnote,
+                    // color = Palette.textSecondary,
+                    // textAlign = TextAlign.Center,
+                // )
+            // }
 
-            if (!live.bonded) {
-                NoopCard(padding = 16.dp) {
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(uiString(R.string.l10n_onboarding_screen_strap_02b88eeb), style = NoopType.footnote, color = Palette.textSecondary)
-                            SegmentedPillControl(
-                                items = WhoopModel.entries.toList(),
-                                selection = selectedModel,
-                                label = { it.displayName },
-                                onSelect = {
-                                    viewModel.setSelectedModel(it)
-                                    if (!live.bonded) {
-                                        viewModel.disconnect()
-                                        requestConnect()
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+            // if (!live.bonded) {
+                // NoopCard(padding = 16.dp) {
+                    // Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        // Row(
+                            // verticalAlignment = Alignment.CenterVertically,
+                            // horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        // ) {
+                            // Text(uiString(R.string.l10n_onboarding_screen_strap_02b88eeb), style = NoopType.footnote, color = Palette.textSecondary)
+                            // SegmentedPillControl(
+                                // items = WhoopModel.entries.toList(),
+                                // selection = selectedModel,
+                                // label = { it.displayName },
+                                // onSelect = {
+                                    // viewModel.setSelectedModel(it)
+                                    // if (!live.bonded) {
+                                        // viewModel.disconnect()
+                                        // requestConnect()
+                                    // }
+                                // },
+                                // modifier = Modifier.weight(1f),
+                            // )
+                        // }
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            Button(
-                                onClick = { requestConnect() },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Palette.accent,
-                                    contentColor = Palette.surfaceBase,
-                                ),
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Icon(Icons.Filled.Bluetooth, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(uiString(R.string.onboarding_rescan), style = NoopType.body)
-                            }
-                            OutlinedButton(
-                                onClick = { viewModel.disconnect() },
-                                enabled = live.connected || live.scanning,
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.statusCritical),
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Text(uiString(R.string.l10n_onboarding_screen_stop_9e253470), style = NoopType.body)
-                            }
-                        }
-                    }
-                }
-            }
+                        // Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            // Button(
+                                // onClick = { requestConnect() },
+                                // colors = ButtonDefaults.buttonColors(
+                                    // containerColor = Palette.accent,
+                                    // contentColor = Palette.surfaceBase,
+                                // ),
+                                // modifier = Modifier.weight(1f),
+                            // ) {
+                                // Icon(Icons.Filled.Bluetooth, contentDescription = null, modifier = Modifier.size(18.dp))
+                                // Spacer(Modifier.width(6.dp))
+                                // Text(uiString(R.string.onboarding_rescan), style = NoopType.body)
+                            // }
+                            // OutlinedButton(
+                                // onClick = { viewModel.disconnect() },
+                                // enabled = live.connected || live.scanning,
+                                // colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.statusCritical),
+                                // modifier = Modifier.weight(1f),
+                            // ) {
+                                // Text(uiString(R.string.l10n_onboarding_screen_stop_9e253470), style = NoopType.body)
+                            // }
+                        // }
+                    // }
+                // }
+            // }
 
-            InfoCard(
-                icon = Icons.Filled.Lock,
-                tint = Palette.statusPositive,
-                title = uiString(R.string.l10n_onboarding_screen_this_can_run_while_you_finish_cd7ef783),
-                message = uiString(R.string.onboarding_connect_background_body),
-            )
+            // InfoCard(
+                // icon = Icons.Filled.Lock,
+                // tint = Palette.statusPositive,
+                // title = uiString(R.string.l10n_onboarding_screen_this_can_run_while_you_finish_cd7ef783),
+                // message = uiString(R.string.onboarding_connect_background_body),
+            // )
 
-            // WHOOP is NOOP's primary band, so onboarding leads with it — but it isn't required.
-            // Make that obvious so a non-WHOOP user doesn't feel stuck on this step (#415-adjacent):
-            // they can continue now and pair a heart-rate strap or import data afterwards.
-            if (!live.bonded) {
-                Text(
-                    uiString(R.string.l10n_onboarding_screen_no_whoop_you_can_still_continue_ec58d88d),
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-    }
-}
+            // // WHOOP is NOOP's primary band, so onboarding leads with it — but it isn't required.
+            // // Make that obvious so a non-WHOOP user doesn't feel stuck on this step (#415-adjacent):
+            // // they can continue now and pair a heart-rate strap or import data afterwards.
+            // if (!live.bonded) {
+                // Text(
+                    // uiString(R.string.l10n_onboarding_screen_no_whoop_you_can_still_continue_ec58d88d),
+                    // style = NoopType.footnote,
+                    // color = Palette.textTertiary,
+                    // textAlign = TextAlign.Center,
+                // )
+            // }
+        // }
+    // }
+// }
 
 // A short celebration once the strap bonds — the Connect step auto-advances here on bond, and
 // the nav skips it entirely when nothing is bonded (mirrors the macOS scan → bonded moment).
-@Composable
-private fun BondedStep(viewModel: AppViewModel) {
-    val live by viewModel.live.collectAsState()
-    StepShell {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 430.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                RecoveryRing(score = 100.0, diameter = 200.dp, lineWidth = 14.dp, showsLabel = false)
-                Icon(
-                    Icons.Filled.Check,
-                    contentDescription = null,
-                    tint = Palette.statusPositive,
-                    modifier = Modifier.size(54.dp),
-                )
-            }
-            Spacer(Modifier.height(24.dp))
-            Text(
-                uiString(R.string.l10n_onboarding_screen_you_re_connected_7e06aee0),
-                style = NoopType.title1,
-                color = Palette.textPrimary,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                live.batteryPct?.let { uiString(R.string.onboarding_strap_bonded_battery, it.toInt()) }
-                    ?: uiString(R.string.onboarding_strap_bonded_ready),
-                style = NoopType.body,
-                color = Palette.textSecondary,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
+// WHOOP-only, disabled in this fork
+// @Composable
+// private fun BondedStep(viewModel: AppViewModel) {
+    // val live by viewModel.live.collectAsState()
+    // StepShell {
+        // Column(
+            // modifier = Modifier
+                // .fillMaxWidth()
+                // .heightIn(min = 430.dp),
+            // horizontalAlignment = Alignment.CenterHorizontally,
+            // verticalArrangement = Arrangement.Center,
+        // ) {
+            // Box(contentAlignment = Alignment.Center) {
+                // RecoveryRing(score = 100.0, diameter = 200.dp, lineWidth = 14.dp, showsLabel = false)
+                // Icon(
+                    // Icons.Filled.Check,
+                    // contentDescription = null,
+                    // tint = Palette.statusPositive,
+                    // modifier = Modifier.size(54.dp),
+                // )
+            // }
+            // Spacer(Modifier.height(24.dp))
+            // Text(
+                // uiString(R.string.l10n_onboarding_screen_you_re_connected_7e06aee0),
+                // style = NoopType.title1,
+                // color = Palette.textPrimary,
+                // textAlign = TextAlign.Center,
+            // )
+            // Spacer(Modifier.height(10.dp))
+            // Text(
+                // live.batteryPct?.let { uiString(R.string.onboarding_strap_bonded_battery, it.toInt()) }
+                    // ?: uiString(R.string.onboarding_strap_bonded_ready),
+                // style = NoopType.body,
+                // color = Palette.textSecondary,
+                // textAlign = TextAlign.Center,
+            // )
+        // }
+    // }
+// }
 
 @Composable
 private fun ProfileStep() {
@@ -887,11 +899,12 @@ private fun ImportStep(viewModel: AppViewModel) {
 
             NoopCard(padding = 16.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OnboardingActionButton(
-                        label = uiString(R.string.l10n_onboarding_screen_import_whoop_export_zip_16f4176b),
-                        icon = Icons.Filled.FileUpload,
-                        enabled = !busy,
-                    ) { whoopImportLauncher.launch(arrayOf("*/*")) }
+                    // WHOOP-only, disabled in this fork
+                    // OnboardingActionButton(
+                        // label = uiString(R.string.l10n_onboarding_screen_import_whoop_export_zip_16f4176b),
+                        // icon = Icons.Filled.FileUpload,
+                        // enabled = !busy,
+                    // ) { whoopImportLauncher.launch(arrayOf("*/*")) }
                     OnboardingActionButton(
                         label = uiString(R.string.l10n_onboarding_screen_import_from_health_connect_35d55e21),
                         icon = Icons.Filled.MonitorHeart,

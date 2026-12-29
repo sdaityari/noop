@@ -3982,7 +3982,7 @@ private fun HostedCardsSection(
     // nothing" rule the sleep model above follows. Routed through the SAME gated producer the stress
     // widget publishes from, so an unchanged day costs one indexed COUNT. The foreground card passes
     // the user's selected lens; background widget callers deliberately keep the cheaper default lens.
-    val needsStressCurve = cards.contains(HostedCard.STRESS_TODAY)
+    val needsStressCurve = false // WHOOP-only: cards.contains(HostedCard.STRESS_TODAY)
     var stressCurve by remember { mutableStateOf<List<StressPoint>>(emptyList()) }
     var stressActivityMaskedHours by remember { mutableStateOf(0) }
     // SEEDED from the curve already on disk, so an app update does not show "Calibrating" for a day it
@@ -4089,7 +4089,8 @@ private fun HostedCardsSection(
                     .then(if (open != null) Modifier.clickable(onClick = open) else Modifier),
             ) {
             when (card) {
-                HostedCard.STRESS_TODAY -> StressTodayCard(stressCurve, stressActivityMaskedHours)
+                // WHOOP-only, disabled in this fork
+                // HostedCard.STRESS_TODAY -> StressTodayCard(stressCurve, stressActivityMaskedHours)
                 // The Trends-origin trends. `resolveMetric` walks the `days` already in hand, so these
                 // need no model build and no gate, unlike the sleep and stress cards above.
                 HostedCard.TREND_HRV, HostedCard.TREND_RESTING_HR, HostedCard.TREND_EFFORT ->
@@ -4310,7 +4311,7 @@ internal fun dashboardCardMetricKey(card: DashboardCard): String? = when (card) 
     DashboardCard.STEPS, DashboardCard.STEPS_AVERAGE_30 -> "steps_est"
     DashboardCard.CALORIES -> "active_kcal"
     // These carry their own full screen, not a per-metric trend.
-    DashboardCard.STRESS, DashboardCard.SLEEP, DashboardCard.HYDRATION, DashboardCard.COUPLED,
+    /* WHOOP-only: DashboardCard.STRESS, */ DashboardCard.SLEEP, DashboardCard.HYDRATION, // WHOOP-only: DashboardCard.COUPLED,
     // #1862: a launcher row, not a metric — no explorer key.
     DashboardCard.COACH -> null
 }
@@ -4331,11 +4332,13 @@ private fun dashboardCardDestination(
     // exactly one tap action and the chevron stays honest.
     onOpenCoach: () -> Unit,
 ): () -> Unit = when (card) {
-    DashboardCard.STRESS -> onOpenStress
+    // WHOOP-only, disabled in this fork
+    // DashboardCard.STRESS -> onOpenStress
     DashboardCard.SLEEP -> onOpenSleep
     DashboardCard.HYDRATION -> onOpenHydration
     // The Coupled view card (#43) taps through to the full WHOOP-style day screen.
-    DashboardCard.COUPLED -> onOpenCoupled
+    // WHOOP-only, disabled in this fork
+    // DashboardCard.COUPLED -> onOpenCoupled
     DashboardCard.COACH -> onOpenCoach
     // Every overnight vital + Fitness age / Vitality / Steps / Calories opens its own metric-detail trend.
     else -> {
@@ -4351,7 +4354,8 @@ private fun dashboardCardDestination(
  *  Resting HR=rose, Respiratory=accent, Steps=cyan, Sleep=rest, Coupled=charge. */
 private fun dashboardCardTint(card: DashboardCard): Color = when (card) {
     // iOS `liquidCard`: stress → StrandPalette.accent (blue), not the Effort orange.
-    DashboardCard.STRESS -> Palette.accent
+    // WHOOP-only, disabled in this fork
+    // DashboardCard.STRESS -> Palette.accent
     DashboardCard.FITNESS_AGE -> Palette.chargeColor
     DashboardCard.VO2MAX -> Palette.chargeColor
     // iOS vitality → liquidPurple (#9b7bff).
@@ -4366,7 +4370,8 @@ private fun dashboardCardTint(card: DashboardCard): Color = when (card) {
     DashboardCard.STEPS, DashboardCard.STEPS_AVERAGE_30 -> Palette.metricCyan
     DashboardCard.CALORIES -> Palette.metricAmber
     DashboardCard.HYDRATION -> Palette.metricCyan
-    DashboardCard.COUPLED -> Palette.chargeColor
+    // WHOOP-only, disabled in this fork
+    // DashboardCard.COUPLED -> Palette.chargeColor
     DashboardCard.COACH -> Palette.accent
 }
 
@@ -4398,7 +4403,8 @@ private fun dashboardCardFraction(
     fun over(v: Double?, ceiling: Double): Double? = v?.let { (it / ceiling).coerceIn(0.0, 1.0) }
     val vd = carriedDay ?: day
     return when (card) {
-        DashboardCard.STRESS -> over(stress, 3.0)
+        // WHOOP-only, disabled in this fork
+        // DashboardCard.STRESS -> over(stress, 3.0)
         DashboardCard.FITNESS_AGE -> if (fitnessAge != null) 0.5 else null
         DashboardCard.VO2MAX -> if (vo2max != null) 0.5 else null
         DashboardCard.VITALITY -> over(vitality, 100.0)
@@ -4415,7 +4421,8 @@ private fun dashboardCardFraction(
         }
         DashboardCard.SLEEP -> over(vd?.totalSleepMin, 480.0)
         DashboardCard.STEPS_AVERAGE_30 -> over(stepsAverage30, 10000.0)
-        DashboardCard.COUPLED -> 0.6
+        // WHOOP-only, disabled in this fork
+        // DashboardCard.COUPLED -> 0.6
         DashboardCard.COACH -> 0.5
         // Not wired to a real read yet — an EMPTY ring (not half-full) so it doesn't imply a reading.
         DashboardCard.BLOOD_OXYGEN, DashboardCard.SKIN_TEMP, DashboardCard.CALORIES,
@@ -4521,12 +4528,13 @@ private fun dashboardCardValue(
         DashboardCard.STEPS_AVERAGE_30 -> stepsAverage30?.let { intStringGrouped(it) } ?: NO_DATA
         DashboardCard.CALORIES ->
             withUnit(caloriesForDay?.let { intStringGrouped(it) } ?: NO_DATA)
-        DashboardCard.STRESS ->
-            // #706/#684: Stress is baseline-relative, so until the strap has banked enough worn nights to
-            // seed the 30-day RHR/HRV baseline StressScreen reads, the front card has no number to show. The
-            // old `?: NO_DATA` rendered a bare dash that read like a broken card; show the honest calibrating
-            // state instead, matching the owner's reply on #706 and the StressScreen empty/calibrating copy.
-            stress?.let { it.roundToInt().toString() } ?: STRESS_CALIBRATING
+        // WHOOP-only, disabled in this fork
+        // DashboardCard.STRESS ->
+            // // #706/#684: Stress is baseline-relative, so until the strap has banked enough worn nights to
+            // // seed the 30-day RHR/HRV baseline StressScreen reads, the front card has no number to show. The
+            // // old `?: NO_DATA` rendered a bare dash that read like a broken card; show the honest calibrating
+            // // state instead, matching the owner's reply on #706 and the StressScreen empty/calibrating copy.
+            // stress?.let { it.roundToInt().toString() } ?: STRESS_CALIBRATING
         DashboardCard.FITNESS_AGE ->
             // Carries the bound symbol the Health hero uses (#2173), so a floored reading does not read
             // as an exact one here and as a bounded one there.
@@ -4542,10 +4550,11 @@ private fun dashboardCardValue(
                 Locale.getDefault(), "%.1f / %.1f L",
                 hydrationTotalMl / 1000.0, hydrationGoalMl / 1000.0,
             )
-        DashboardCard.COUPLED ->
-            // A tap-through row with no metric value of its own, the row shows just the chevron. An empty
-            // string (not NO_DATA) renders no number and leaves it un-dimmed. Mirrors iOS dashboardValue.
-            ""
+        // WHOOP-only, disabled in this fork
+        // DashboardCard.COUPLED ->
+            // // A tap-through row with no metric value of its own, the row shows just the chevron. An empty
+            // // string (not NO_DATA) renders no number and leaves it un-dimmed. Mirrors iOS dashboardValue.
+            // ""
         DashboardCard.COACH ->
             // #1862: likewise a launcher row. Empty rather than NO_DATA for the same reason — there is no
             // missing measurement here, there is no measurement at all.

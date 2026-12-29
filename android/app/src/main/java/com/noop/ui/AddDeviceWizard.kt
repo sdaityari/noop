@@ -699,12 +699,14 @@ private fun ouraHeaderSubtitle(step: OuraStep, advanced: Boolean): String? = whe
 @Composable
 private fun TypeStep(onPick: (DeviceType) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TypeRow(Icons.Filled.Watch, DeviceType.Whoop5MG.title, "Newer WHOOP band with live data and history sync") {
-            onPick(DeviceType.Whoop5MG)
-        }
-        TypeRow(Icons.Filled.Watch, DeviceType.Whoop4.title, "NOOP's primary, fully-supported band") {
-            onPick(DeviceType.Whoop4)
-        }
+        // WHOOP-only, disabled in this fork
+        // TypeRow(Icons.Filled.Watch, DeviceType.Whoop5MG.title, "Newer WHOOP band with live data and history sync") {
+            // onPick(DeviceType.Whoop5MG)
+        // }
+        // WHOOP-only, disabled in this fork
+        // TypeRow(Icons.Filled.Watch, DeviceType.Whoop4.title, "NOOP's primary, fully-supported band") {
+            // onPick(DeviceType.Whoop4)
+        // }
         TypeRow(Icons.Filled.FavoriteBorder, DeviceType.HrStrap.title, "Polar, Wahoo, Coospo, Garmin HRM, Amazfit Helio broadcast") {
             onPick(DeviceType.HrStrap)
         }

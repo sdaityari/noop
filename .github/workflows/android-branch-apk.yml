@@ -5,7 +5,7 @@ name: Branch APK (fork)
 
 on:
   push:
-    branches: [feat/hr-trendlines, feat/ring-hrv, feat/ring-widget, feat/stress-card, feat/sleep-hrv-fix]
+    branches: [feat/hr-trendlines, feat/ring-hrv, feat/ring-widget, feat/stress-card, feat/sleep-hrv-fix, feat/hide-whoop-only, main]
     paths:
       - 'android/**'
       - '.github/workflows/android-branch-apk.yml'

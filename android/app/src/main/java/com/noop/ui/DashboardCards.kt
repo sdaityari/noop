@@ -52,7 +52,8 @@ enum class DashboardCard(
     RESPIRATORY("respiratory", R.string.today_card_respiratory, R.string.today_card_respiratory_subtitle, "rpm", Icons.Filled.Air),
     STEPS("steps", R.string.today_card_steps, R.string.today_card_steps_subtitle, "", Icons.AutoMirrored.Filled.DirectionsWalk),
     STEPS_AVERAGE_30("stepsAverage30", R.string.steps_average_30, R.string.steps_average_subtitle, "", Icons.AutoMirrored.Filled.DirectionsWalk),
-    STRESS("stress", R.string.today_card_stress, R.string.today_card_stress_subtitle, "", Icons.Filled.Bolt),
+    // WHOOP-only, disabled in this fork
+    // STRESS("stress", R.string.today_card_stress, R.string.today_card_stress_subtitle, "", Icons.Filled.Bolt),
     FITNESS_AGE("fitnessAge", R.string.today_card_fitness_age, R.string.today_card_fitness_age_subtitle, "yrs", Icons.AutoMirrored.Filled.DirectionsRun),
     VO2MAX("vo2max", R.string.today_card_vo2max, R.string.today_card_vo2max_subtitle, "", Icons.Filled.Air),
     VITALITY("vitality", R.string.today_card_vitality, R.string.today_card_vitality_subtitle, "", Icons.Filled.AutoAwesome),
@@ -66,7 +67,8 @@ enum class DashboardCard(
     // every other card it carries NO metric value of its own, it is a navigation row that opens the full
     // CoupledScreen. It is NOT in [defaultSelection], so a fresh install never shows it until the user adds
     // it via CUSTOMISE. Mirrors iOS DashboardCard.coupled (raw "coupled", byte-identical across OS).
-    COUPLED("coupled", R.string.today_card_coupled, R.string.today_card_coupled_subtitle, "", Icons.Filled.Hexagon),
+    // WHOOP-only, disabled in this fork
+    // COUPLED("coupled", R.string.today_card_coupled, R.string.today_card_coupled_subtitle, "", Icons.Filled.Hexagon),
 
     // Optional, default-OFF (#1862): opens the Coach launcher BOTTOM SHEET rather than a screen — the one
     // card that does. Coach is otherwise buried in More, and entering it means leaving Today. Like COUPLED
@@ -85,7 +87,7 @@ enum class DashboardCard(
          * simply render a dash, so the default set is safe on a fresh install. Mirrors iOS defaultSelection.
          */
         val defaultSelection: List<DashboardCard> = listOf(
-            STRESS, FITNESS_AGE, VITALITY, HRV, RESTING_HR,
+            /* WHOOP-only: STRESS, */ FITNESS_AGE, VITALITY, HRV, RESTING_HR,
         )
 
         /** Canonical order used to list the disabled remainder in the editor (matches iOS allCases order). */

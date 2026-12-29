@@ -120,108 +120,111 @@ fun AutomationsScreen(viewModel: AppViewModel) {
     // accessibility-walked on scroll.
     LazyScreenScaffold(
         title = uiString(R.string.l10n_automations_screen_automations_82542d6d),
-        subtitle = "Make the strap do things: tap to act, walk away to lock, train by feel.",
+        subtitle = "Health and battery alerts.",
     ) {
         // #haptics (#1115): per-event in-session haptic toggles, default ON (opt-out) — turn off any cue you
         // find noisy; the feature keeps working, just without that wrist buzz.
         item {
-        SettingsSection(
-            icon = Icons.Filled.Vibration,
-            title = uiString(R.string.haptics_section_title),
-            blurb = "Choose which in-session cues buzz your wrist during a breathing session, timer, or workout.",
-            active = breathingHaptic || intervalsHaptic || liveSessionHaptic || workoutHaptic,
-        ) {
-            ToggleRow(
-                label = uiString(R.string.haptics_breathing_label),
-                help = "Buzz each inhale and exhale during a breathing or resonance session.",
-                checked = breathingHaptic,
-                onChange = { breathingHaptic = it; HapticPrefs.setEnabled(ctx, HapticPrefs.BREATHING, it) },
-            )
-            RowDivider()
-            ToggleRow(
-                label = uiString(R.string.haptics_intervals_label),
-                help = "Buzz on each interval change.",
-                checked = intervalsHaptic,
-                onChange = { intervalsHaptic = it; HapticPrefs.setEnabled(ctx, HapticPrefs.INTERVALS, it) },
-            )
-            RowDivider()
-            ToggleRow(
-                label = uiString(R.string.haptics_live_session_label),
-                help = "Coaching buzzes during a live workout session.",
-                checked = liveSessionHaptic,
-                onChange = { liveSessionHaptic = it; HapticPrefs.setEnabled(ctx, HapticPrefs.LIVE_SESSION, it) },
-            )
-            RowDivider()
-            ToggleRow(
-                label = uiString(R.string.haptics_workout_label),
-                help = "A buzz confirms a workout starting and saving.",
-                checked = workoutHaptic,
-                onChange = { workoutHaptic = it; HapticPrefs.setEnabled(ctx, HapticPrefs.WORKOUT, it) },
-            )
-        }
+        // WHOOP-only, disabled in this fork
+        // SettingsSection(
+            // icon = Icons.Filled.Vibration,
+            // title = uiString(R.string.haptics_section_title),
+            // blurb = "Choose which in-session cues buzz your wrist during a breathing session, timer, or workout.",
+            // active = breathingHaptic || intervalsHaptic || liveSessionHaptic || workoutHaptic,
+        // ) {
+            // ToggleRow(
+                // label = uiString(R.string.haptics_breathing_label),
+                // help = "Buzz each inhale and exhale during a breathing or resonance session.",
+                // checked = breathingHaptic,
+                // onChange = { breathingHaptic = it; HapticPrefs.setEnabled(ctx, HapticPrefs.BREATHING, it) },
+            // )
+            // RowDivider()
+            // ToggleRow(
+                // label = uiString(R.string.haptics_intervals_label),
+                // help = "Buzz on each interval change.",
+                // checked = intervalsHaptic,
+                // onChange = { intervalsHaptic = it; HapticPrefs.setEnabled(ctx, HapticPrefs.INTERVALS, it) },
+            // )
+            // RowDivider()
+            // ToggleRow(
+                // label = uiString(R.string.haptics_live_session_label),
+                // help = "Coaching buzzes during a live workout session.",
+                // checked = liveSessionHaptic,
+                // onChange = { liveSessionHaptic = it; HapticPrefs.setEnabled(ctx, HapticPrefs.LIVE_SESSION, it) },
+            // )
+            // RowDivider()
+            // ToggleRow(
+                // label = uiString(R.string.haptics_workout_label),
+                // help = "A buzz confirms a workout starting and saving.",
+                // checked = workoutHaptic,
+                // onChange = { workoutHaptic = it; HapticPrefs.setEnabled(ctx, HapticPrefs.WORKOUT, it) },
+            // )
+        // }
         }
         // Double-tap (parity since 4.2.8): a real, persisted action picker bound to the ViewModel, with a
         // Test action button. Mirrors AutomationsView.swift's Picker (Apple-applicable subset only; no
         // lockScreen / runShortcut on Android).
         item {
-        SettingsSection(
-            icon = Icons.Filled.TouchApp,
-            title = uiString(R.string.l10n_automations_screen_double_tap_8d2f1646),
-            blurb = "Double-tap the strap to trigger an action on this device. (The strap exposes a single double-tap gesture.)",
-            active = doubleTapAction != DoubleTapAction.NONE,
-        ) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(uiString(R.string.l10n_automations_screen_when_i_double_tap_a1f1e04d), style = NoopType.body, color = Palette.textPrimary)
-                Spacer(Modifier.weight(1f))
-                DoubleTapActionPicker(
-                    selected = doubleTapAction,
-                    onSelect = { viewModel.setDoubleTapAction(it) },
-                )
-            }
-            RowDivider()
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(
-                    onClick = { viewModel.testDoubleTapAction() },
-                    enabled = doubleTapAction != DoubleTapAction.NONE,
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
-                ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(uiString(R.string.l10n_automations_screen_test_action_266df314), style = NoopType.body)
-                }
-                Spacer(Modifier.weight(1f))
-                StatePill(
-                    if (live.bonded) "Strap bonded" else "Not connected",
-                    tone = if (live.bonded) StrandTone.Positive else StrandTone.Warning,
-                )
-            }
-        }
+        // WHOOP-only, disabled in this fork
+        // SettingsSection(
+            // icon = Icons.Filled.TouchApp,
+            // title = uiString(R.string.l10n_automations_screen_double_tap_8d2f1646),
+            // blurb = "Double-tap the strap to trigger an action on this device. (The strap exposes a single double-tap gesture.)",
+            // active = doubleTapAction != DoubleTapAction.NONE,
+        // ) {
+            // Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // Text(uiString(R.string.l10n_automations_screen_when_i_double_tap_a1f1e04d), style = NoopType.body, color = Palette.textPrimary)
+                // Spacer(Modifier.weight(1f))
+                // DoubleTapActionPicker(
+                    // selected = doubleTapAction,
+                    // onSelect = { viewModel.setDoubleTapAction(it) },
+                // )
+            // }
+            // RowDivider()
+            // Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // OutlinedButton(
+                    // onClick = { viewModel.testDoubleTapAction() },
+                    // enabled = doubleTapAction != DoubleTapAction.NONE,
+                    // colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
+                // ) {
+                    // Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                    // Spacer(Modifier.width(8.dp))
+                    // Text(uiString(R.string.l10n_automations_screen_test_action_266df314), style = NoopType.body)
+                // }
+                // Spacer(Modifier.weight(1f))
+                // StatePill(
+                    // if (live.bonded) "Strap bonded" else "Not connected",
+                    // tone = if (live.bonded) StrandTone.Positive else StrandTone.Warning,
+                // )
+            // }
+        // }
         }
 
         // Haptic coaching.
         item {
-        SettingsSection(
-            icon = Icons.Filled.Bolt,
-            title = uiString(R.string.l10n_automations_screen_haptic_coaching_e2fab286),
-            blurb = "Train by feel. The strap buzzes so you don't have to watch a screen.",
-            active = zoneCoaching,
-        ) {
-            ToggleRow(
-                label = uiString(R.string.l10n_automations_screen_hr_zone_coaching_9306e6e1),
-                help = "A triple-buzz when you climb into your top zone (Zone 5, ≥ $zone5Bpm bpm), a cue to ease off. Max HR comes from Settings.",
-                checked = zoneCoaching,
-                onChange = { viewModel.setZoneCoaching(it) },
-            )
-            if (zoneCoaching) {
-                RowDivider()
-                ToggleRow(
-                    label = uiString(R.string.l10n_automations_screen_recovery_buzz_1abc9a51),
-                    help = "Also buzz once when your heart rate drops back to Zone 1, a cue that you've recovered.",
-                    checked = zoneCoachRecovery,
-                    onChange = { viewModel.setZoneCoachRecovery(it) },
-                )
-            }
-        }
+        // WHOOP-only, disabled in this fork
+        // SettingsSection(
+            // icon = Icons.Filled.Bolt,
+            // title = uiString(R.string.l10n_automations_screen_haptic_coaching_e2fab286),
+            // blurb = "Train by feel. The strap buzzes so you don't have to watch a screen.",
+            // active = zoneCoaching,
+        // ) {
+            // ToggleRow(
+                // label = uiString(R.string.l10n_automations_screen_hr_zone_coaching_9306e6e1),
+                // help = "A triple-buzz when you climb into your top zone (Zone 5, ≥ $zone5Bpm bpm), a cue to ease off. Max HR comes from Settings.",
+                // checked = zoneCoaching,
+                // onChange = { viewModel.setZoneCoaching(it) },
+            // )
+            // if (zoneCoaching) {
+                // RowDivider()
+                // ToggleRow(
+                    // label = uiString(R.string.l10n_automations_screen_recovery_buzz_1abc9a51),
+                    // help = "Also buzz once when your heart rate drops back to Zone 1, a cue that you've recovered.",
+                    // checked = zoneCoachRecovery,
+                    // onChange = { viewModel.setZoneCoachRecovery(it) },
+                // )
+            // }
+        // }
         }
 
         // #766: the strap's silent wake-alarm card used to sit here, which let users conflate it with the
@@ -230,103 +233,105 @@ fun AutomationsScreen(viewModel: AppViewModel) {
 
         // Inactivity reminder (#419) — real + persisted via InactivityPrefs; opt-in, default OFF.
         item {
-        SettingsSection(
-            icon = Icons.Filled.Timer,
-            title = uiString(R.string.l10n_automations_screen_inactivity_reminder_ca49b1ba),
-            blurb = "A gentle wrist buzz when you've been sitting too long, a nudge to get up and move. Inferred from the strap's motion on each history sync, so it lags real time by a sync or two.",
-            active = inactivityEnabled,
-        ) {
-            ToggleRow(
-                label = uiString(R.string.l10n_automations_screen_enable_inactivity_reminder_468c3017),
-                help = "Buzzes after you've been sitting past your threshold.",
-                checked = inactivityEnabled,
-                onChange = {
-                    inactivityEnabled = it
-                    InactivityPrefs.setBool(ctx, InactivityPrefs.ENABLED, it)
-                },
-            )
-            if (inactivityEnabled) {
-                if (!notifMasterOn) {
-                    RowDivider()
-                    Text(
-                        uiString(R.string.l10n_automations_screen_notifications_are_off_so_this_can_b3dba7ee),
-                        style = NoopType.footnote, color = Palette.statusWarning,
-                    )
-                }
-                RowDivider()
-                StepperRow(
-                    label = uiString(R.string.l10n_automations_screen_sitting_for_e464c472),
-                    help = "Minutes seated before the first nudge.",
-                    value = inactivityThreshold, suffix = "min", range = 15..120, step = 15,
-                    onChange = {
-                        inactivityThreshold = it
-                        InactivityPrefs.setInt(ctx, InactivityPrefs.THRESHOLD_MIN, it)
-                    },
-                )
-                RowDivider()
-                StepperRow(
-                    label = uiString(R.string.l10n_automations_screen_re_nudge_every_646023cd),
-                    help = "If you're still seated, buzz again this often.",
-                    value = inactivityReNudge, suffix = "min", range = 15..120, step = 15,
-                    onChange = {
-                        inactivityReNudge = it
-                        InactivityPrefs.setInt(ctx, InactivityPrefs.RENUDGE_MIN, it)
-                    },
-                )
-                RowDivider()
-                StepperRow(
-                    label = uiString(R.string.l10n_automations_screen_buzz_strength_e895f99e),
-                    help = "How strong the buzz is.",
-                    value = inactivityBuzzLoops, suffix = "×", range = 1..4, step = 1,
-                    onChange = {
-                        inactivityBuzzLoops = it
-                        InactivityPrefs.setInt(ctx, InactivityPrefs.BUZZ_LOOPS, it)
-                    },
-                )
-                RowDivider()
-                ToggleRow(
-                    label = uiString(R.string.l10n_automations_screen_only_during_active_hours_29c53fc9),
-                    help = "Only nudge during your active hours.",
-                    checked = inactivityActiveHours,
-                    onChange = {
-                        inactivityActiveHours = it
-                        InactivityPrefs.setBool(ctx, InactivityPrefs.ACTIVE_HOURS_ENABLED, it)
-                    },
-                )
-                if (inactivityActiveHours) {
-                    RowDivider()
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(uiString(R.string.l10n_automations_screen_from_3f66052a), style = NoopType.body, color = Palette.textPrimary)
-                        Spacer(Modifier.weight(1f))
-                        TimeChip(
-                            minutes = inactivityActiveStart,
-                            accessibilityLabel = "Active hours start",
-                            onPicked = {
-                                inactivityActiveStart = it
-                                InactivityPrefs.setInt(ctx, InactivityPrefs.ACTIVE_START_MIN, it)
-                            },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text("to", style = NoopType.body, color = Palette.textSecondary)
-                        Spacer(Modifier.width(8.dp))
-                        TimeChip(
-                            minutes = inactivityActiveEnd,
-                            accessibilityLabel = "Active hours end",
-                            onPicked = {
-                                inactivityActiveEnd = it
-                                InactivityPrefs.setInt(ctx, InactivityPrefs.ACTIVE_END_MIN, it)
-                            },
-                        )
-                    }
-                }
-            }
-        }
+        // WHOOP-only, disabled in this fork
+        // SettingsSection(
+            // icon = Icons.Filled.Timer,
+            // title = uiString(R.string.l10n_automations_screen_inactivity_reminder_ca49b1ba),
+            // blurb = "A gentle wrist buzz when you've been sitting too long, a nudge to get up and move. Inferred from the strap's motion on each history sync, so it lags real time by a sync or two.",
+            // active = inactivityEnabled,
+        // ) {
+            // ToggleRow(
+                // label = uiString(R.string.l10n_automations_screen_enable_inactivity_reminder_468c3017),
+                // help = "Buzzes after you've been sitting past your threshold.",
+                // checked = inactivityEnabled,
+                // onChange = {
+                    // inactivityEnabled = it
+                    // InactivityPrefs.setBool(ctx, InactivityPrefs.ENABLED, it)
+                // },
+            // )
+            // if (inactivityEnabled) {
+                // if (!notifMasterOn) {
+                    // RowDivider()
+                    // Text(
+                        // uiString(R.string.l10n_automations_screen_notifications_are_off_so_this_can_b3dba7ee),
+                        // style = NoopType.footnote, color = Palette.statusWarning,
+                    // )
+                // }
+                // RowDivider()
+                // StepperRow(
+                    // label = uiString(R.string.l10n_automations_screen_sitting_for_e464c472),
+                    // help = "Minutes seated before the first nudge.",
+                    // value = inactivityThreshold, suffix = "min", range = 15..120, step = 15,
+                    // onChange = {
+                        // inactivityThreshold = it
+                        // InactivityPrefs.setInt(ctx, InactivityPrefs.THRESHOLD_MIN, it)
+                    // },
+                // )
+                // RowDivider()
+                // StepperRow(
+                    // label = uiString(R.string.l10n_automations_screen_re_nudge_every_646023cd),
+                    // help = "If you're still seated, buzz again this often.",
+                    // value = inactivityReNudge, suffix = "min", range = 15..120, step = 15,
+                    // onChange = {
+                        // inactivityReNudge = it
+                        // InactivityPrefs.setInt(ctx, InactivityPrefs.RENUDGE_MIN, it)
+                    // },
+                // )
+                // RowDivider()
+                // StepperRow(
+                    // label = uiString(R.string.l10n_automations_screen_buzz_strength_e895f99e),
+                    // help = "How strong the buzz is.",
+                    // value = inactivityBuzzLoops, suffix = "×", range = 1..4, step = 1,
+                    // onChange = {
+                        // inactivityBuzzLoops = it
+                        // InactivityPrefs.setInt(ctx, InactivityPrefs.BUZZ_LOOPS, it)
+                    // },
+                // )
+                // RowDivider()
+                // ToggleRow(
+                    // label = uiString(R.string.l10n_automations_screen_only_during_active_hours_29c53fc9),
+                    // help = "Only nudge during your active hours.",
+                    // checked = inactivityActiveHours,
+                    // onChange = {
+                        // inactivityActiveHours = it
+                        // InactivityPrefs.setBool(ctx, InactivityPrefs.ACTIVE_HOURS_ENABLED, it)
+                    // },
+                // )
+                // if (inactivityActiveHours) {
+                    // RowDivider()
+                    // Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        // Text(uiString(R.string.l10n_automations_screen_from_3f66052a), style = NoopType.body, color = Palette.textPrimary)
+                        // Spacer(Modifier.weight(1f))
+                        // TimeChip(
+                            // minutes = inactivityActiveStart,
+                            // accessibilityLabel = "Active hours start",
+                            // onPicked = {
+                                // inactivityActiveStart = it
+                                // InactivityPrefs.setInt(ctx, InactivityPrefs.ACTIVE_START_MIN, it)
+                            // },
+                        // )
+                        // Spacer(Modifier.width(8.dp))
+                        // Text("to", style = NoopType.body, color = Palette.textSecondary)
+                        // Spacer(Modifier.width(8.dp))
+                        // TimeChip(
+                            // minutes = inactivityActiveEnd,
+                            // accessibilityLabel = "Active hours end",
+                            // onPicked = {
+                                // inactivityActiveEnd = it
+                                // InactivityPrefs.setInt(ctx, InactivityPrefs.ACTIVE_END_MIN, it)
+                            // },
+                        // )
+                    // }
+                // }
+            // }
+        // }
         }
 
         // On-device short-nap detection (PR #569 reimpl) — opt-in, default OFF. Detected on the offload
         // hook; a confident nap is offered as a review card you accept (it becomes a nap session) or
         // dismiss. NEVER auto-written.
-        item { NapDetectionSection(viewModel) }
+        // WHOOP-only, disabled in this fork
+        // item { NapDetectionSection(viewModel) }
 
         // Illness early-warning (real + persisted; opt-OUT — the watch has always run on Android).
         item {

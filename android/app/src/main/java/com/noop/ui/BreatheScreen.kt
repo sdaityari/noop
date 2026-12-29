@@ -217,571 +217,572 @@ private fun breatheModeLabel(mode: BreatheMode): String = when (mode) {
  * watch HRV respond live. One pulse on the inhale, two on the exhale. Live HR + a
  * rolling RMSSD show the autonomic response building. Ports BreathingView.swift.
  */
-@Composable
-fun BreatheScreen(viewModel: AppViewModel) {
-    val live by viewModel.live.collectAsStateWithLifecycle()
-    val bpm by viewModel.bpm.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+// WHOOP-only, disabled in this fork
+// @Composable
+// fun BreatheScreen(viewModel: AppViewModel) {
+    // val live by viewModel.live.collectAsStateWithLifecycle()
+    // val bpm by viewModel.bpm.collectAsStateWithLifecycle()
+    // val context = LocalContext.current
 
-    var mode by remember { mutableStateOf(BreatheMode.Breathe) }
-    // The user's locked resonance pace (br/min), or null — read fresh; the sweep writes it.
-    var lockedBpm by remember { mutableStateOf(BiofeedbackPrefs.lockedPace(context)) }
+    // var mode by remember { mutableStateOf(BreatheMode.Breathe) }
+    // // The user's locked resonance pace (br/min), or null — read fresh; the sweep writes it.
+    // var lockedBpm by remember { mutableStateOf(BiofeedbackPrefs.lockedPace(context)) }
 
-    var pace by remember { mutableStateOf<PaceSelection>(PaceSelection.Catalog("coherence_5_5")) }
-    var sessionLength by remember { mutableStateOf(SessionLength.Ten) }
-    var showEdu by remember { mutableStateOf(false) }
-    var running by remember { mutableStateOf(false) }
+    // var pace by remember { mutableStateOf<PaceSelection>(PaceSelection.Catalog("coherence_5_5")) }
+    // var sessionLength by remember { mutableStateOf(SessionLength.Ten) }
+    // var showEdu by remember { mutableStateOf(false) }
+    // var running by remember { mutableStateOf(false) }
 
-    // Opt-in audio pacer — a soft tone at each phase change (a brighter note on the inhale, a lower one
-    // on the exhale). Default OFF (manual-first). The tone player honours the ringer mode, so a phone on
-    // silent/vibrate stays quiet — the Android twin of the iOS ambient session that obeys the silent
-    // switch. SharedPreferences isn't reactive: read once, mirror writes into this state.
-    var audioCues by remember {
-        mutableStateOf(NoopPrefs.of(context).getBoolean(KEY_BREATHE_AUDIO_CUES, false))
-    }
-    val tonePlayer = remember { BreathTonePlayer(context) }
-    DisposableEffect(Unit) { onDispose { tonePlayer.release() } }
-    // Keep the realtime HR stream on while this screen is visible (ref-counted in the ViewModel, so
-    // navigating to Live — which also wants it — doesn't stop it). The BPM hero + R-R readouts are
-    // live-derived and shown before a session starts, so the want is unconditional (not gated on
-    // `running`).
-    DisposableEffect(Unit) {
-        viewModel.requestRealtimeHr()
-        onDispose { viewModel.releaseRealtimeHr() }
-    }
-    var phase by remember { mutableStateOf(UiPhase.Inhale) }
-    var phaseLabel by remember { mutableStateOf<String?>(null) }
-    var stageIndex by remember { mutableIntStateOf(0) }
-    var phaseDeadlineMs by remember { mutableLongStateOf(Long.MAX_VALUE) }
-    var orbTarget by remember { mutableFloatStateOf(0f) }
-    var currentStageDurationMs by remember { mutableIntStateOf(800) }
-    var sessionSeconds by remember { mutableIntStateOf(0) }
-    var breathCount by remember { mutableIntStateOf(0) }
+    // // Opt-in audio pacer — a soft tone at each phase change (a brighter note on the inhale, a lower one
+    // // on the exhale). Default OFF (manual-first). The tone player honours the ringer mode, so a phone on
+    // // silent/vibrate stays quiet — the Android twin of the iOS ambient session that obeys the silent
+    // // switch. SharedPreferences isn't reactive: read once, mirror writes into this state.
+    // var audioCues by remember {
+        // mutableStateOf(NoopPrefs.of(context).getBoolean(KEY_BREATHE_AUDIO_CUES, false))
+    // }
+    // val tonePlayer = remember { BreathTonePlayer(context) }
+    // DisposableEffect(Unit) { onDispose { tonePlayer.release() } }
+    // // Keep the realtime HR stream on while this screen is visible (ref-counted in the ViewModel, so
+    // // navigating to Live — which also wants it — doesn't stop it). The BPM hero + R-R readouts are
+    // // live-derived and shown before a session starts, so the want is unconditional (not gated on
+    // // `running`).
+    // DisposableEffect(Unit) {
+        // viewModel.requestRealtimeHr()
+        // onDispose { viewModel.releaseRealtimeHr() }
+    // }
+    // var phase by remember { mutableStateOf(UiPhase.Inhale) }
+    // var phaseLabel by remember { mutableStateOf<String?>(null) }
+    // var stageIndex by remember { mutableIntStateOf(0) }
+    // var phaseDeadlineMs by remember { mutableLongStateOf(Long.MAX_VALUE) }
+    // var orbTarget by remember { mutableFloatStateOf(0f) }
+    // var currentStageDurationMs by remember { mutableIntStateOf(800) }
+    // var sessionSeconds by remember { mutableIntStateOf(0) }
+    // var breathCount by remember { mutableIntStateOf(0) }
 
-    // Rolling R-R buffer + RMSSD (computed by the shared analytics Hrv).
-    val rrBuffer = remember { mutableStateOf<List<Int>>(emptyList()) }
-    var rmssd by remember { mutableStateOf<Double?>(null) }
-    val rrWindow = 30
+    // // Rolling R-R buffer + RMSSD (computed by the shared analytics Hrv).
+    // val rrBuffer = remember { mutableStateOf<List<Int>>(emptyList()) }
+    // var rmssd by remember { mutableStateOf<Double?>(null) }
+    // val rrWindow = 30
 
-    // Pre/post outcome capture: the baseline locks at start (or to the first rolling
-    // value inside the session's first ~60s); mean/peak stream while running. The last
-    // completed outcome persists via NoopPrefs (display-only — no Room table).
-    var baselineRmssd by remember { mutableStateOf<Double?>(null) }
-    var sessionRmssdSum by remember { mutableDoubleStateOf(0.0) }
-    var sessionRmssdCount by remember { mutableIntStateOf(0) }
-    var sessionRmssdPeak by remember { mutableDoubleStateOf(0.0) }
-    var endedOutcome by remember { mutableStateOf<String?>(null) }
-    // SharedPreferences isn't reactive: read once, mirror writes into this state.
-    var lastStoredOutcome by remember {
-        mutableStateOf(NoopPrefs.of(context).getString(KEY_BREATHE_LAST_OUTCOME, "").orEmpty())
-    }
+    // // Pre/post outcome capture: the baseline locks at start (or to the first rolling
+    // // value inside the session's first ~60s); mean/peak stream while running. The last
+    // // completed outcome persists via NoopPrefs (display-only — no Room table).
+    // var baselineRmssd by remember { mutableStateOf<Double?>(null) }
+    // var sessionRmssdSum by remember { mutableDoubleStateOf(0.0) }
+    // var sessionRmssdCount by remember { mutableIntStateOf(0) }
+    // var sessionRmssdPeak by remember { mutableDoubleStateOf(0.0) }
+    // var endedOutcome by remember { mutableStateOf<String?>(null) }
+    // // SharedPreferences isn't reactive: read once, mirror writes into this state.
+    // var lastStoredOutcome by remember {
+        // mutableStateOf(NoopPrefs.of(context).getString(KEY_BREATHE_LAST_OUTCOME, "").orEmpty())
+    // }
 
-    val proto = selectedProtocol(pace)
-    val guided = isGuided(pace)
-    val bpmSelected = selectedBpm(pace, lockedBpm)
+    // val proto = selectedProtocol(pace)
+    // val guided = isGuided(pace)
+    // val bpmSelected = selectedBpm(pace, lockedBpm)
 
-    // Bank the just-ended session's outcome (mirrors BreathingView.captureOutcome):
-    // null below the 2-minute floor; "—" stays display-only, never persisted.
-    fun endSession() {
-        val core = breatheOutcomeCore(
-            baseline = baselineRmssd,
-            sum = sessionRmssdSum,
-            count = sessionRmssdCount,
-            peak = sessionRmssdPeak,
-            seconds = sessionSeconds,
-        )
-        endedOutcome = core
-        if (core != null && core != "—") {
-            lastStoredOutcome = core
-            NoopPrefs.of(context).edit().putString(KEY_BREATHE_LAST_OUTCOME, core).apply()
-        }
-    }
+    // // Bank the just-ended session's outcome (mirrors BreathingView.captureOutcome):
+    // // null below the 2-minute floor; "—" stays display-only, never persisted.
+    // fun endSession() {
+        // val core = breatheOutcomeCore(
+            // baseline = baselineRmssd,
+            // sum = sessionRmssdSum,
+            // count = sessionRmssdCount,
+            // peak = sessionRmssdPeak,
+            // seconds = sessionSeconds,
+        // )
+        // endedOutcome = core
+        // if (core != null && core != "—") {
+            // lastStoredOutcome = core
+            // NoopPrefs.of(context).edit().putString(KEY_BREATHE_LAST_OUTCOME, core).apply()
+        // }
+    // }
 
-    fun armCurrentStage(fromMs: Long, buzz: Boolean) {
-        val stages = currentStages(pace, lockedBpm)
-        if (stages.isEmpty()) return
-        val stage = stages[stageIndex % stages.size]
-        phase = when (stage.type) {
-            BreathPhase.INHALE -> UiPhase.Inhale
-            BreathPhase.HOLD -> UiPhase.Hold
-            BreathPhase.EXHALE -> UiPhase.Exhale
-            BreathPhase.TEXT_ONLY -> UiPhase.TextOnly
-        }
-        phaseLabel = stage.label
-        currentStageDurationMs = stage.durationMs
-        phaseDeadlineMs = fromMs + stage.durationMs
-        when (phase) {
-            UiPhase.Inhale -> orbTarget = 1f
-            UiPhase.Exhale -> orbTarget = 0f
-            UiPhase.Hold, UiPhase.TextOnly -> Unit
-        }
-        if (buzz) {
-            val loops = BreathProtocolPlayer.loops(stage.type)
-            if (loops > 0) viewModel.buzz(loops = loops, gate = HapticPrefs.BREATHING)
-            if (audioCues) {
-                when (phase) {
-                    UiPhase.Inhale -> tonePlayer.play(BreathTone.Inhale)
-                    UiPhase.Exhale -> tonePlayer.play(BreathTone.Exhale)
-                    else -> Unit
-                }
-            }
-        }
-    }
+    // fun armCurrentStage(fromMs: Long, buzz: Boolean) {
+        // val stages = currentStages(pace, lockedBpm)
+        // if (stages.isEmpty()) return
+        // val stage = stages[stageIndex % stages.size]
+        // phase = when (stage.type) {
+            // BreathPhase.INHALE -> UiPhase.Inhale
+            // BreathPhase.HOLD -> UiPhase.Hold
+            // BreathPhase.EXHALE -> UiPhase.Exhale
+            // BreathPhase.TEXT_ONLY -> UiPhase.TextOnly
+        // }
+        // phaseLabel = stage.label
+        // currentStageDurationMs = stage.durationMs
+        // phaseDeadlineMs = fromMs + stage.durationMs
+        // when (phase) {
+            // UiPhase.Inhale -> orbTarget = 1f
+            // UiPhase.Exhale -> orbTarget = 0f
+            // UiPhase.Hold, UiPhase.TextOnly -> Unit
+        // }
+        // if (buzz) {
+            // val loops = BreathProtocolPlayer.loops(stage.type)
+            // if (loops > 0) viewModel.buzz(loops = loops, gate = HapticPrefs.BREATHING)
+            // if (audioCues) {
+                // when (phase) {
+                    // UiPhase.Inhale -> tonePlayer.play(BreathTone.Inhale)
+                    // UiPhase.Exhale -> tonePlayer.play(BreathTone.Exhale)
+                    // else -> Unit
+                // }
+            // }
+        // }
+    // }
 
-    fun advanceStage(nowMs: Long) {
-        if (guided) return
-        val stages = currentStages(pace, lockedBpm)
-        if (stages.isEmpty()) return
-        val completed = stages[stageIndex % stages.size]
-        stageIndex += 1
-        if (completed.type == BreathPhase.EXHALE) breathCount += 1
-        armCurrentStage(nowMs, buzz = true)
-    }
+    // fun advanceStage(nowMs: Long) {
+        // if (guided) return
+        // val stages = currentStages(pace, lockedBpm)
+        // if (stages.isEmpty()) return
+        // val completed = stages[stageIndex % stages.size]
+        // stageIndex += 1
+        // if (completed.type == BreathPhase.EXHALE) breathCount += 1
+        // armCurrentStage(nowMs, buzz = true)
+    // }
 
-    fun startSession() {
-        running = true
-        sessionSeconds = 0
-        breathCount = 0
-        stageIndex = 0
-        phaseLabel = null
-        endedOutcome = null
-        baselineRmssd = rmssd
-        sessionRmssdSum = 0.0
-        sessionRmssdCount = 0
-        sessionRmssdPeak = 0.0
-        if (guided) {
-            phase = UiPhase.TextOnly
-            phaseLabel = proto?.let { localizedBreathTitle(it.id) }
-            phaseDeadlineMs = Long.MAX_VALUE
-            orbTarget = REDUCED_STEADY_ORB
-        } else {
-            armCurrentStage(System.currentTimeMillis(), buzz = true)
-        }
-    }
+    // fun startSession() {
+        // running = true
+        // sessionSeconds = 0
+        // breathCount = 0
+        // stageIndex = 0
+        // phaseLabel = null
+        // endedOutcome = null
+        // baselineRmssd = rmssd
+        // sessionRmssdSum = 0.0
+        // sessionRmssdCount = 0
+        // sessionRmssdPeak = 0.0
+        // if (guided) {
+            // phase = UiPhase.TextOnly
+            // phaseLabel = proto?.let { localizedBreathTitle(it.id) }
+            // phaseDeadlineMs = Long.MAX_VALUE
+            // orbTarget = REDUCED_STEADY_ORB
+        // } else {
+            // armCurrentStage(System.currentTimeMillis(), buzz = true)
+        // }
+    // }
 
-    fun stopSession() {
-        val wasRunning = running
-        running = false
-        phaseDeadlineMs = Long.MAX_VALUE
-        phaseLabel = null
-        if (wasRunning) {
-            endSession()
-            viewModel.stopHaptics()
-        }
-        orbTarget = 0f
-    }
+    // fun stopSession() {
+        // val wasRunning = running
+        // running = false
+        // phaseDeadlineMs = Long.MAX_VALUE
+        // phaseLabel = null
+        // if (wasRunning) {
+            // endSession()
+            // viewModel.stopHaptics()
+        // }
+        // orbTarget = 0f
+    // }
 
-    // Orb expansion 0..1; driven by an eased animation per breath phase.
-    val orbProgress by animateFloatAsState(
-        targetValue = orbTarget,
-        animationSpec = tween(if (running) currentStageDurationMs else 800, easing = Motion.easeInOut),
-        label = "orb",
-    )
+    // // Orb expansion 0..1; driven by an eased animation per breath phase.
+    // val orbProgress by animateFloatAsState(
+        // targetValue = orbTarget,
+        // animationSpec = tween(if (running) currentStageDurationMs else 800, easing = Motion.easeInOut),
+        // label = "orb",
+    // )
 
-    // Ingest new R-R intervals into the rolling buffer and recompute RMSSD. rrSeq-keyed: equal
-    // consecutive packets both count (see LiveRrPackets.kt).
-    LaunchedEffect(Unit) {
-        viewModel.live
-            .rrPackets()
-            .collect { rr ->
-                val merged = (rrBuffer.value + rr).takeLast(rrWindow)
-                rrBuffer.value = merged
-                val r = if (merged.size >= 2) Hrv.rmssd(merged) else null
-                rmssd = r
-                // Outcome capture: while running, lock the baseline (first value
-                // inside ~60s when none was available at start) and stream the
-                // session mean/peak.
-                if (running && r != null) {
-                    if (baselineRmssd == null && sessionSeconds <= 60) baselineRmssd = r
-                    sessionRmssdSum += r
-                    sessionRmssdCount += 1
-                    if (r > sessionRmssdPeak) sessionRmssdPeak = r
-                }
-            }
-    }
+    // // Ingest new R-R intervals into the rolling buffer and recompute RMSSD. rrSeq-keyed: equal
+    // // consecutive packets both count (see LiveRrPackets.kt).
+    // LaunchedEffect(Unit) {
+        // viewModel.live
+            // .rrPackets()
+            // .collect { rr ->
+                // val merged = (rrBuffer.value + rr).takeLast(rrWindow)
+                // rrBuffer.value = merged
+                // val r = if (merged.size >= 2) Hrv.rmssd(merged) else null
+                // rmssd = r
+                // // Outcome capture: while running, lock the baseline (first value
+                // // inside ~60s when none was available at start) and stream the
+                // // session mean/peak.
+                // if (running && r != null) {
+                    // if (baselineRmssd == null && sessionSeconds <= 60) baselineRmssd = r
+                    // sessionRmssdSum += r
+                    // sessionRmssdCount += 1
+                    // if (r > sessionRmssdPeak) sessionRmssdPeak = r
+                // }
+            // }
+    // }
 
-    // Session clock — ticks only while running; auto-stops at session length target.
-    LaunchedEffect(running, sessionLength) {
-        if (!running) return@LaunchedEffect
-        while (running) {
-            delay(1000)
-            sessionSeconds += 1
-            sessionLength.targetSeconds?.let { target ->
-                if (sessionSeconds >= target) {
-                    stopSession()
-                    return@LaunchedEffect
-                }
-            }
-        }
-    }
+    // // Session clock — ticks only while running; auto-stops at session length target.
+    // LaunchedEffect(running, sessionLength) {
+        // if (!running) return@LaunchedEffect
+        // while (running) {
+            // delay(1000)
+            // sessionSeconds += 1
+            // sessionLength.targetSeconds?.let { target ->
+                // if (sessionSeconds >= target) {
+                    // stopSession()
+                    // return@LaunchedEffect
+                // }
+            // }
+        // }
+    // }
 
-    // Stage advance clock — 50 ms tick mirrors BreathingView phaseTimer.
-    LaunchedEffect(running, pace, guided) {
-        if (!running || guided) return@LaunchedEffect
-        while (running) {
-            delay(50)
-            val now = System.currentTimeMillis()
-            if (now >= phaseDeadlineMs) advanceStage(now)
-        }
-    }
+    // // Stage advance clock — 50 ms tick mirrors BreathingView phaseTimer.
+    // LaunchedEffect(running, pace, guided) {
+        // if (!running || guided) return@LaunchedEffect
+        // while (running) {
+            // delay(50)
+            // val now = System.currentTimeMillis()
+            // if (now >= phaseDeadlineMs) advanceStage(now)
+        // }
+    // }
 
-    // When pace changes: stop any live session and reset session length from catalog recommendation.
-    LaunchedEffect(pace) {
-        if (running) stopSession()
-        if (pace is PaceSelection.Catalog) {
-            selectedProtocol(pace)?.let { p ->
-                sessionLength = SessionLength.fromRecommended(p.recommendedDurationMs)
-            }
-        }
-    }
+    // // When pace changes: stop any live session and reset session length from catalog recommendation.
+    // LaunchedEffect(pace) {
+        // if (running) stopSession()
+        // if (pace is PaceSelection.Catalog) {
+            // selectedProtocol(pace)?.let { p ->
+                // sessionLength = SessionLength.fromRecommended(p.recommendedDurationMs)
+            // }
+        // }
+    // }
 
-    DisposableEffect(Unit) {
-        onDispose {
-            // Leaving mid-session still banks the outcome (mirrors macOS onDisappear → stop()).
-            if (running) {
-                endSession()
-                viewModel.stopHaptics()
-            }
-            running = false
-        }
-    }
+    // DisposableEffect(Unit) {
+        // onDispose {
+            // // Leaving mid-session still banks the outcome (mirrors macOS onDisappear → stop()).
+            // if (running) {
+                // endSession()
+                // viewModel.stopHaptics()
+            // }
+            // running = false
+        // }
+    // }
 
-    // #769: if the strap drops WHILE a session is live, end the session AND fire the stop-haptics clear.
-    LaunchedEffect(live.bonded) {
-        if (!live.bonded && running) stopSession()
-    }
+    // // #769: if the strap drops WHILE a session is live, end the session AND fire the stop-haptics clear.
+    // LaunchedEffect(live.bonded) {
+        // if (!live.bonded && running) stopSession()
+    // }
 
-    if (showEdu) {
-        ProtocolEduDialog(
-            pace = pace,
-            onDismiss = { showEdu = false },
-        )
-    }
+    // if (showEdu) {
+        // ProtocolEduDialog(
+            // pace = pace,
+            // onDismiss = { showEdu = false },
+        // )
+    // }
 
-    // Day-cycle sky + sky-behind-cards: the SAME two Appearance gates every other screen honours.
-    // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
-    // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
-    val skyCtx = androidx.compose.ui.platform.LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
-    ScreenScaffold(
-        title = uiString(R.string.l10n_breathe_screen_breathe_282be568),
-        subtitle = "Haptic-paced breathing · find your pace · calm down",
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
-        // into the theme canvas behind the header + top card and bleeds full-width up behind the status bar
-        // via the scaffold's topBackground plumbing. The Android equivalent of the iOS
-        // `ScreenScaffold(topBackground: liquidScaffoldSky())`; the cards float OVER it on the flat canvas.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
-    ) {
-        // Mode switch — Breathe / Resonance / Calm me.
-        SegmentedPillControl(
-            items = BreatheMode.entries.toList(),
-            selection = mode,
-            label = { breatheModeLabel(it) },
-            onSelect = {
-                if (running) stopSession()
-                mode = it
-                lockedBpm = BiofeedbackPrefs.lockedPace(context)
-            },
-        )
+    // // Day-cycle sky + sky-behind-cards: the SAME two Appearance gates every other screen honours.
+    // // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
+    // // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
+    // val skyCtx = androidx.compose.ui.platform.LocalContext.current
+    // val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
+    // val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
+    // ScreenScaffold(
+        // title = uiString(R.string.l10n_breathe_screen_breathe_282be568),
+        // subtitle = "Haptic-paced breathing · find your pace · calm down",
+        // // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
+        // // into the theme canvas behind the header + top card and bleeds full-width up behind the status bar
+        // // via the scaffold's topBackground plumbing. The Android equivalent of the iOS
+        // // `ScreenScaffold(topBackground: liquidScaffoldSky())`; the cards float OVER it on the flat canvas.
+        // topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
+        // // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
+        // // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
+        // fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
+    // ) {
+        // // Mode switch — Breathe / Resonance / Calm me.
+        // SegmentedPillControl(
+            // items = BreatheMode.entries.toList(),
+            // selection = mode,
+            // label = { breatheModeLabel(it) },
+            // onSelect = {
+                // if (running) stopSession()
+                // mode = it
+                // lockedBpm = BiofeedbackPrefs.lockedPace(context)
+            // },
+        // )
 
-        // L3 passive stress check-in card (surfaces when StressOnsetDetector fires).
-        StressCheckInCard(
-            onBreatheNow = {
-                // Switch to Breathe and start a one-minute session: at the locked resonance pace when the
-                // user has one and keeps "Use my resonance pace" on (as on iOS), else coherence (5.5
-                // br/min), the resonance fallback pace. The felt cue is identical (one buzz in, two out).
-                mode = BreatheMode.Breathe
-                val useLocked = BiofeedbackPrefs.checkInLockedPace(
-                    BiofeedbackPrefs.useResonancePace(context), lockedBpm) != null
-                pace = if (useLocked) PaceSelection.Resonance else PaceSelection.Catalog("coherence_5_5")
-                startSession()
-            },
-        )
+        // // L3 passive stress check-in card (surfaces when StressOnsetDetector fires).
+        // StressCheckInCard(
+            // onBreatheNow = {
+                // // Switch to Breathe and start a one-minute session: at the locked resonance pace when the
+                // // user has one and keeps "Use my resonance pace" on (as on iOS), else coherence (5.5
+                // // br/min), the resonance fallback pace. The felt cue is identical (one buzz in, two out).
+                // mode = BreatheMode.Breathe
+                // val useLocked = BiofeedbackPrefs.checkInLockedPace(
+                    // BiofeedbackPrefs.useResonancePace(context), lockedBpm) != null
+                // pace = if (useLocked) PaceSelection.Resonance else PaceSelection.Catalog("coherence_5_5")
+                // startSession()
+            // },
+        // )
 
-        when (mode) {
-            BreatheMode.Resonance -> {
-                ResonanceMode(viewModel = viewModel, live = live, lockedBpm = lockedBpm,
-                    onLocked = { lockedBpm = BiofeedbackPrefs.lockedPace(context) })
-                return@ScreenScaffold
-            }
-            BreatheMode.Calm -> {
-                CalmMode(viewModel = viewModel, live = live, bpm = bpm)
-                return@ScreenScaffold
-            }
-            BreatheMode.Breathe -> Unit // fall through to the shipped trainer below
-        }
+        // when (mode) {
+            // BreatheMode.Resonance -> {
+                // ResonanceMode(viewModel = viewModel, live = live, lockedBpm = lockedBpm,
+                    // onLocked = { lockedBpm = BiofeedbackPrefs.lockedPace(context) })
+                // return@ScreenScaffold
+            // }
+            // BreatheMode.Calm -> {
+                // CalmMode(viewModel = viewModel, live = live, bpm = bpm)
+                // return@ScreenScaffold
+            // }
+            // BreatheMode.Breathe -> Unit // fall through to the shipped trainer below
+        // }
 
-        // Status row.
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            StatePill(
-                if (running) "Session live" else "Ready",
-                tone = if (running) StrandTone.Accent else StrandTone.Neutral,
-                pulsing = running,
-            )
-            Spacer(Modifier.width(8.dp))
-            if (live.bonded) {
-                StatePill("Haptics on", tone = StrandTone.Positive)
-            } else {
-                StatePill("Visual only", tone = StrandTone.Warning)
-            }
-            Spacer(Modifier.weight(1f))
-            val target = sessionLength.targetSeconds
-            Text(
-                if (target != null) {
-                    uiString(
-                        R.string.l10n_breathe_screen_elapsed_target_b1c2d3e4,
-                        timeString(sessionSeconds),
-                        timeString(target),
-                    )
-                } else {
-                    timeString(sessionSeconds)
-                },
-                style = NoopType.number(15f),
-                color = Palette.textPrimary,
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(uiString(R.string.l10n_breathe_screen_breathcount_breaths_ce036831, breathCount), style = NoopType.captionNumber, color = Palette.textSecondary)
-        }
+        // // Status row.
+        // Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // StatePill(
+                // if (running) "Session live" else "Ready",
+                // tone = if (running) StrandTone.Accent else StrandTone.Neutral,
+                // pulsing = running,
+            // )
+            // Spacer(Modifier.width(8.dp))
+            // if (live.bonded) {
+                // StatePill("Haptics on", tone = StrandTone.Positive)
+            // } else {
+                // StatePill("Visual only", tone = StrandTone.Warning)
+            // }
+            // Spacer(Modifier.weight(1f))
+            // val target = sessionLength.targetSeconds
+            // Text(
+                // if (target != null) {
+                    // uiString(
+                        // R.string.l10n_breathe_screen_elapsed_target_b1c2d3e4,
+                        // timeString(sessionSeconds),
+                        // timeString(target),
+                    // )
+                // } else {
+                    // timeString(sessionSeconds)
+                // },
+                // style = NoopType.number(15f),
+                // color = Palette.textPrimary,
+            // )
+            // Spacer(Modifier.width(6.dp))
+            // Text(uiString(R.string.l10n_breathe_screen_breathcount_breaths_ce036831, breathCount), style = NoopType.captionNumber, color = Palette.textSecondary)
+        // }
 
-        // The liquid hero CARD: a translucent near-black frosted panel (mock rgba(13,14,20,.80), radius 26,
-        // white@0.11 hairline) that floats over the day-of-sky so the breathe vessel + white count-up stay
-        // crisp — the card does the contrast work, not a muted sky. Mirrors the iOS liquid heroCard.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-                .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-                .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
-                .padding(24.dp),
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-            ) {
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Overline(paceSelectionLabel(pace))
-                    Spacer(Modifier.weight(1f))
-                    IconButton(
-                        onClick = { showEdu = true },
-                        enabled = pace !is PaceSelection.Resonance || proto != null,
-                    ) {
-                        Icon(
-                            Icons.Filled.Info,
-                            contentDescription = uiString(R.string.l10n_breathe_screen_protocol_info_c1d2e3f4),
-                            tint = Palette.textSecondary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    when {
-                        bpmSelected > 0 -> Text(
-                            String.format(Locale.US, "%.1f br/min", bpmSelected),
-                            style = NoopType.captionNumber, color = Palette.textSecondary,
-                        )
-                        guided -> Text(
-                            uiString(R.string.l10n_breathe_screen_guided_k9l0m1n2),
-                            style = NoopType.captionNumber, color = Palette.textSecondary,
-                        )
-                    }
-                }
+        // // The liquid hero CARD: a translucent near-black frosted panel (mock rgba(13,14,20,.80), radius 26,
+        // // white@0.11 hairline) that floats over the day-of-sky so the breathe vessel + white count-up stay
+        // // crisp — the card does the contrast work, not a muted sky. Mirrors the iOS liquid heroCard.
+        // Box(
+            // modifier = Modifier
+                // .fillMaxWidth()
+                // .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
+                // .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
+                // .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
+                // .padding(24.dp),
+        // ) {
+            // Column(
+                // horizontalAlignment = Alignment.CenterHorizontally,
+                // verticalArrangement = Arrangement.spacedBy(18.dp),
+            // ) {
+                // Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    // Overline(paceSelectionLabel(pace))
+                    // Spacer(Modifier.weight(1f))
+                    // IconButton(
+                        // onClick = { showEdu = true },
+                        // enabled = pace !is PaceSelection.Resonance || proto != null,
+                    // ) {
+                        // Icon(
+                            // Icons.Filled.Info,
+                            // contentDescription = uiString(R.string.l10n_breathe_screen_protocol_info_c1d2e3f4),
+                            // tint = Palette.textSecondary,
+                            // modifier = Modifier.size(18.dp),
+                        // )
+                    // }
+                    // when {
+                        // bpmSelected > 0 -> Text(
+                            // String.format(Locale.US, "%.1f br/min", bpmSelected),
+                            // style = NoopType.captionNumber, color = Palette.textSecondary,
+                        // )
+                        // guided -> Text(
+                            // uiString(R.string.l10n_breathe_screen_guided_k9l0m1n2),
+                            // style = NoopType.captionNumber, color = Palette.textSecondary,
+                        // )
+                    // }
+                // }
 
-                // The breathe pacer is now a liquid VESSEL: it FILLS on the inhale and EMPTIES on the exhale,
-                // driven by the SAME eased `orbProgress` the orb used (0..1, from the phase-duration tween), so
-                // the breath timing is untouched — the fluid just replaces the scaling orb. Only animates while
-                // a session is live (posed/static otherwise, so the still hero costs nothing). The live BPM
-                // counts up over it (white, tabular, soft shadow, hit-transparent so a tap falls to the vessel,
-                // which owns its own splash+haptic). Rest-tinted (restBright), matching the iOS breathe hero.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(280.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    LiquidVessel(
-                        value = orbProgress.toDouble(),
-                        tint = Palette.restBright,
-                        animated = running,
-                        modifier = Modifier.height(280.dp),
-                    )
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clearAndSetSemantics {},
-                    ) {
-                        Text(
-                            bpm?.toString() ?: "—",
-                            style = NoopType.number(40f, weight = FontWeight.Bold)
-                                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                            color = Color.White,
-                        )
-                        Text("BPM", style = NoopType.footnote.copy(letterSpacing = 0.8.sp), color = Palette.textTertiary)
-                    }
-                }
+                // // The breathe pacer is now a liquid VESSEL: it FILLS on the inhale and EMPTIES on the exhale,
+                // // driven by the SAME eased `orbProgress` the orb used (0..1, from the phase-duration tween), so
+                // // the breath timing is untouched — the fluid just replaces the scaling orb. Only animates while
+                // // a session is live (posed/static otherwise, so the still hero costs nothing). The live BPM
+                // // counts up over it (white, tabular, soft shadow, hit-transparent so a tap falls to the vessel,
+                // // which owns its own splash+haptic). Rest-tinted (restBright), matching the iOS breathe hero.
+                // Box(
+                    // modifier = Modifier
+                        // .fillMaxWidth()
+                        // .height(280.dp),
+                    // contentAlignment = Alignment.Center,
+                // ) {
+                    // LiquidVessel(
+                        // value = orbProgress.toDouble(),
+                        // tint = Palette.restBright,
+                        // animated = running,
+                        // modifier = Modifier.height(280.dp),
+                    // )
+                    // Column(
+                        // horizontalAlignment = Alignment.CenterHorizontally,
+                        // modifier = Modifier.clearAndSetSemantics {},
+                    // ) {
+                        // Text(
+                            // bpm?.toString() ?: "—",
+                            // style = NoopType.number(40f, weight = FontWeight.Bold)
+                                // .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
+                            // color = Color.White,
+                        // )
+                        // Text("BPM", style = NoopType.footnote.copy(letterSpacing = 0.8.sp), color = Palette.textTertiary)
+                    // }
+                // }
 
-                Text(
-                    text = if (running) phaseWord(phase, phaseLabel) else selectedTagline(pace, lockedBpm),
-                    style = NoopType.subhead,
-                    color = if (running) Palette.restBright else Palette.textSecondary,
-                    textAlign = TextAlign.Center,
-                )
+                // Text(
+                    // text = if (running) phaseWord(phase, phaseLabel) else selectedTagline(pace, lockedBpm),
+                    // style = NoopType.subhead,
+                    // color = if (running) Palette.restBright else Palette.textSecondary,
+                    // textAlign = TextAlign.Center,
+                // )
 
-                val availablePaces = buildList {
-                    BreathProtocolCatalog.pickerProtocols.forEach { add(PaceSelection.Catalog(it.id)) }
-                    if (lockedBpm != null) add(PaceSelection.Resonance)
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                ) {
-                    SegmentedPillControl(
-                        items = availablePaces,
-                        selection = pace,
-                        label = { paceSelectionLabel(it) },
-                        onSelect = { newPace ->
-                            if (running) stopSession()
-                            pace = newPace
-                        },
-                    )
-                }
+                // val availablePaces = buildList {
+                    // BreathProtocolCatalog.pickerProtocols.forEach { add(PaceSelection.Catalog(it.id)) }
+                    // if (lockedBpm != null) add(PaceSelection.Resonance)
+                // }
+                // Row(
+                    // modifier = Modifier
+                        // .fillMaxWidth()
+                        // .horizontalScroll(rememberScrollState()),
+                // ) {
+                    // SegmentedPillControl(
+                        // items = availablePaces,
+                        // selection = pace,
+                        // label = { paceSelectionLabel(it) },
+                        // onSelect = { newPace ->
+                            // if (running) stopSession()
+                            // pace = newPace
+                        // },
+                    // )
+                // }
 
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        uiString(R.string.l10n_breathe_screen_session_length_a1b2c3d4),
-                        style = NoopType.caption,
-                        color = Palette.textTertiary,
-                    )
-                    SegmentedPillControl(
-                        items = SessionLength.entries.toList(),
-                        selection = sessionLength,
-                        label = { sessionLengthLabel(it) },
-                        onSelect = { sessionLength = it },
-                        enabled = { !running },
-                    )
-                }
+                // Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Text(
+                        // uiString(R.string.l10n_breathe_screen_session_length_a1b2c3d4),
+                        // style = NoopType.caption,
+                        // color = Palette.textTertiary,
+                    // )
+                    // SegmentedPillControl(
+                        // items = SessionLength.entries.toList(),
+                        // selection = sessionLength,
+                        // label = { sessionLengthLabel(it) },
+                        // onSelect = { sessionLength = it },
+                        // enabled = { !running },
+                    // )
+                // }
 
-                // Opt-in audio pacer toggle — soft tone on each phase, honours the ringer mode.
-                AudioCueToggle(
-                    checked = audioCues,
-                    onChange = {
-                        audioCues = it
-                        NoopPrefs.of(context).edit().putBoolean(KEY_BREATHE_AUDIO_CUES, it).apply()
-                    },
-                )
-            }
-        }
+                // // Opt-in audio pacer toggle — soft tone on each phase, honours the ringer mode.
+                // AudioCueToggle(
+                    // checked = audioCues,
+                    // onChange = {
+                        // audioCues = it
+                        // NoopPrefs.of(context).edit().putBoolean(KEY_BREATHE_AUDIO_CUES, it).apply()
+                    // },
+                // )
+            // }
+        // }
 
-        // Controls.
-        Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
-            Button(
-                onClick = { if (running) stopSession() else startSession() },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (running) Palette.statusCritical else Palette.accent,
-                    contentColor = Palette.surfaceBase,
-                ),
-            ) {
-                Icon(
-                    if (running) Icons.Filled.Stop else Icons.Filled.PlayArrow,
-                    contentDescription = null,
-                    modifier = Modifier.padding(end = 6.dp),
-                )
-                Text(if (running) "Stop session" else "Start session", style = NoopType.headline)
-            }
+        // // Controls.
+        // Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
+            // Button(
+                // onClick = { if (running) stopSession() else startSession() },
+                // modifier = Modifier.weight(1f),
+                // colors = ButtonDefaults.buttonColors(
+                    // containerColor = if (running) Palette.statusCritical else Palette.accent,
+                    // contentColor = Palette.surfaceBase,
+                // ),
+            // ) {
+                // Icon(
+                    // if (running) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                    // contentDescription = null,
+                    // modifier = Modifier.padding(end = 6.dp),
+                // )
+                // Text(if (running) "Stop session" else "Start session", style = NoopType.headline)
+            // }
 
-            OutlinedButton(
-                onClick = { viewModel.buzz(loops = 1) },
-                enabled = live.bonded,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
-            ) {
-                Icon(Icons.Filled.GraphicEq, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                Text(uiString(R.string.l10n_breathe_screen_test_buzz_deeab5ae), style = NoopType.body)
-            }
-        }
+            // OutlinedButton(
+                // onClick = { viewModel.buzz(loops = 1) },
+                // enabled = live.bonded,
+                // colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
+            // ) {
+                // Icon(Icons.Filled.GraphicEq, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+                // Text(uiString(R.string.l10n_breathe_screen_test_buzz_deeab5ae), style = NoopType.body)
+            // }
+        // }
 
-        // Calm one-line outcome — fresh after a finished session, persisted on re-entry.
-        // Hidden while running and when there is nothing honest to show.
-        val outcomeLine = when {
-            running -> null
-            endedOutcome == "—" -> "RMSSD - · not enough R-R data"
-            endedOutcome != null -> "RMSSD $endedOutcome"
-            lastStoredOutcome.isNotEmpty() -> "Last session: $lastStoredOutcome"
-            else -> null
-        }
-        if (outcomeLine != null) {
-            // The session's HRV outcome as a frosted Rest-tinted card with a TrendChip for the
-            // vs-start RMSSD change. Presentation-only — the same outcome String + chip source.
-            val chipSource = endedOutcome ?: lastStoredOutcome.takeIf { it.isNotEmpty() }
-            val trend = chipSource?.takeIf { it != "—" }?.let { leadingSignedPercent(it) }
-            NoopCard(padding = 14.dp, tint = Palette.restColor) {
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Filled.Air,
-                        contentDescription = null,
-                        tint = Palette.restBright,
-                        modifier = Modifier.size(16.dp).padding(end = 8.dp),
-                    )
-                    Text(
-                        outcomeLine,
-                        style = NoopType.footnote,
-                        color = Palette.textSecondary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (trend != null) {
-                        val sign = if (trend >= 0) "+" else "−"
-                        TrendChip(
-                            text = uiString(R.string.l10n_breathe_screen_sign_kotlin_math_abs_trend_hrv_e9362899, sign, kotlin.math.abs(trend)),
-                            color = if (trend >= 0) Palette.statusPositive else Palette.textTertiary,
-                        )
-                    }
-                }
-            }
-        }
+        // // Calm one-line outcome — fresh after a finished session, persisted on re-entry.
+        // // Hidden while running and when there is nothing honest to show.
+        // val outcomeLine = when {
+            // running -> null
+            // endedOutcome == "—" -> "RMSSD - · not enough R-R data"
+            // endedOutcome != null -> "RMSSD $endedOutcome"
+            // lastStoredOutcome.isNotEmpty() -> "Last session: $lastStoredOutcome"
+            // else -> null
+        // }
+        // if (outcomeLine != null) {
+            // // The session's HRV outcome as a frosted Rest-tinted card with a TrendChip for the
+            // // vs-start RMSSD change. Presentation-only — the same outcome String + chip source.
+            // val chipSource = endedOutcome ?: lastStoredOutcome.takeIf { it.isNotEmpty() }
+            // val trend = chipSource?.takeIf { it != "—" }?.let { leadingSignedPercent(it) }
+            // NoopCard(padding = 14.dp, tint = Palette.restColor) {
+                // Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    // Icon(
+                        // Icons.Filled.Air,
+                        // contentDescription = null,
+                        // tint = Palette.restBright,
+                        // modifier = Modifier.size(16.dp).padding(end = 8.dp),
+                    // )
+                    // Text(
+                        // outcomeLine,
+                        // style = NoopType.footnote,
+                        // color = Palette.textSecondary,
+                        // modifier = Modifier.weight(1f),
+                    // )
+                    // if (trend != null) {
+                        // val sign = if (trend >= 0) "+" else "−"
+                        // TrendChip(
+                            // text = uiString(R.string.l10n_breathe_screen_sign_kotlin_math_abs_trend_hrv_e9362899, sign, kotlin.math.abs(trend)),
+                            // color = if (trend >= 0) Palette.statusPositive else Palette.textTertiary,
+                        // )
+                    // }
+                // }
+            // }
+        // }
 
-        // Readout tiles.
-        Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-            ReadoutTile(
-                modifier = Modifier.weight(1f),
-                label = uiString(R.string.l10n_breathe_screen_heart_rate_410aa15c),
-                value = bpm?.toString() ?: "—",
-                unit = "bpm",
-                accent = Palette.metricRose,
-                caption = if (live.worn) "Live" else "Strap not worn",
-            )
-            ReadoutTile(
-                modifier = Modifier.weight(1f),
-                label = uiString(R.string.l10n_breathe_screen_hrv_rmssd_51014f87),
-                value = rmssd?.let { String.format(Locale.US, "%.0f", it) } ?: "—",
-                unit = "ms",
-                accent = Palette.metricPurple,
-                caption = if (rrBuffer.value.isEmpty()) "Waiting for R-R" else "Last ${rrBuffer.value.size} beats",
-            )
-            ReadoutTile(
-                modifier = Modifier.weight(1f),
-                label = uiString(R.string.l10n_breathe_screen_pace_7a9a6226),
-                value = when {
-                    bpmSelected > 0 -> String.format(Locale.US, "%.1f", bpmSelected)
-                    guided -> "—"
-                    else -> "—"
-                },
-                unit = "br/min",
-                accent = Palette.restBright,
-                caption = when {
-                    guided -> uiString(R.string.l10n_breathe_screen_guided_timer_g7h8i9j0)
-                    paceCaption(pace, lockedBpm) == "guided" -> uiString(R.string.l10n_breathe_screen_guided_timer_g7h8i9j0)
-                    else -> paceCaption(pace, lockedBpm)
-                },
-            )
-        }
+        // // Readout tiles.
+        // Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
+            // ReadoutTile(
+                // modifier = Modifier.weight(1f),
+                // label = uiString(R.string.l10n_breathe_screen_heart_rate_410aa15c),
+                // value = bpm?.toString() ?: "—",
+                // unit = "bpm",
+                // accent = Palette.metricRose,
+                // caption = if (live.worn) "Live" else "Strap not worn",
+            // )
+            // ReadoutTile(
+                // modifier = Modifier.weight(1f),
+                // label = uiString(R.string.l10n_breathe_screen_hrv_rmssd_51014f87),
+                // value = rmssd?.let { String.format(Locale.US, "%.0f", it) } ?: "—",
+                // unit = "ms",
+                // accent = Palette.metricPurple,
+                // caption = if (rrBuffer.value.isEmpty()) "Waiting for R-R" else "Last ${rrBuffer.value.size} beats",
+            // )
+            // ReadoutTile(
+                // modifier = Modifier.weight(1f),
+                // label = uiString(R.string.l10n_breathe_screen_pace_7a9a6226),
+                // value = when {
+                    // bpmSelected > 0 -> String.format(Locale.US, "%.1f", bpmSelected)
+                    // guided -> "—"
+                    // else -> "—"
+                // },
+                // unit = "br/min",
+                // accent = Palette.restBright,
+                // caption = when {
+                    // guided -> uiString(R.string.l10n_breathe_screen_guided_timer_g7h8i9j0)
+                    // paceCaption(pace, lockedBpm) == "guided" -> uiString(R.string.l10n_breathe_screen_guided_timer_g7h8i9j0)
+                    // else -> paceCaption(pace, lockedBpm)
+                // },
+            // )
+        // }
 
-        // Coherence estimate.
-        CoherenceCard(rmssd)
+        // // Coherence estimate.
+        // CoherenceCard(rmssd)
 
-        if (!live.bonded) HapticHint()
-    }
-}
+        // if (!live.bonded) HapticHint()
+    // }
+// }
 
 // MARK: - Audio cue toggle
 

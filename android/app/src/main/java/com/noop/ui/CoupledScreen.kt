@@ -84,212 +84,213 @@ private const val COUPLED_NO_DATA = "No Data"
 // white@0.11, radius 26. Mirrors the iOS LiquidTodayView heroCard.
 private val LIQUID_HERO_RADIUS: Dp = 26.dp
 
-@Composable
-fun CoupledScreen(
-    vm: AppViewModel,
-    onOpenSleep: () -> Unit = {},
-) {
-    val today by vm.today.collectAsStateWithLifecycle()
-    val days by vm.recentDays.collectAsStateWithLifecycle()
-    // #2525: the Charge baselines the engine's rule resolves, the SAME source Today reads.
-    val chargeBaselines by vm.chargeBaselines.collectAsStateWithLifecycle()
+// WHOOP-only, disabled in this fork
+// @Composable
+// fun CoupledScreen(
+    // vm: AppViewModel,
+    // onOpenSleep: () -> Unit = {},
+// ) {
+    // val today by vm.today.collectAsStateWithLifecycle()
+    // val days by vm.recentDays.collectAsStateWithLifecycle()
+    // // #2525: the Charge baselines the engine's rule resolves, the SAME source Today reads.
+    // val chargeBaselines by vm.chargeBaselines.collectAsStateWithLifecycle()
 
-    // Last night's sleep sessions (imported + computed-only), the SAME resolution SleepScreen uses, keyed on
-    // `days` so a sync/import reloads. Only needed for the bed-wake span footnote.
-    var sleeps by remember { mutableStateOf<List<SleepSession>>(emptyList()) }
-    LaunchedEffect(days) {
-        sleeps = runCatching {
-            val now = System.currentTimeMillis() / 1000L
-            // #1304/#512: read across the active-strap UNION (active ∪ canonical "my-whoop"), exactly as
-            // SleepScreen does — a 2nd strap's sleep is banked under "whoop-<uuid>", invisible to a raw
-            // "my-whoop" read. A single-WHOOP install collapses to "my-whoop" only, byte-identical.
-            val imported = vm.repo.sleepSessionsUnion(vm.activeStrapId, 0L, now)
-            val computed = vm.repo.computedSleepSessionsUnion(vm.activeStrapId, 0L, now)
-            val importedEnds = imported.map { it.endTs }.toHashSet()
-            (imported + computed.filter { it.endTs !in importedEnds }).sortedBy { it.effectiveStartTs }
-        }.getOrDefault(emptyList())
-    }
+    // // Last night's sleep sessions (imported + computed-only), the SAME resolution SleepScreen uses, keyed on
+    // // `days` so a sync/import reloads. Only needed for the bed-wake span footnote.
+    // var sleeps by remember { mutableStateOf<List<SleepSession>>(emptyList()) }
+    // LaunchedEffect(days) {
+        // sleeps = runCatching {
+            // val now = System.currentTimeMillis() / 1000L
+            // // #1304/#512: read across the active-strap UNION (active ∪ canonical "my-whoop"), exactly as
+            // // SleepScreen does — a 2nd strap's sleep is banked under "whoop-<uuid>", invisible to a raw
+            // // "my-whoop" read. A single-WHOOP install collapses to "my-whoop" only, byte-identical.
+            // val imported = vm.repo.sleepSessionsUnion(vm.activeStrapId, 0L, now)
+            // val computed = vm.repo.computedSleepSessionsUnion(vm.activeStrapId, 0L, now)
+            // val importedEnds = imported.map { it.endTs }.toHashSet()
+            // (imported + computed.filter { it.endTs !in importedEnds }).sortedBy { it.effectiveStartTs }
+        // }.getOrDefault(emptyList())
+    // }
 
-    // The learned habitual midsleep the Sleep tab hero threads into its main-night pick, so the bed-wake
-    // span below resolves the IDENTICAL block (#294) instead of a screen-local heuristic.
-    var habitualMidsleepSec by remember { mutableStateOf<Long?>(null) }
-    LaunchedEffect(days) {
-        // #1304/#512: thread the active strap id — `habitualMidsleepSec` unions internally, but the
-        // literal "my-whoop" collapses that union and re-drops a 2nd strap's nights (matches SleepScreen).
-        habitualMidsleepSec = runCatching { vm.repo.habitualMidsleepSec(vm.activeStrapId) }.getOrNull()
-    }
+    // // The learned habitual midsleep the Sleep tab hero threads into its main-night pick, so the bed-wake
+    // // span below resolves the IDENTICAL block (#294) instead of a screen-local heuristic.
+    // var habitualMidsleepSec by remember { mutableStateOf<Long?>(null) }
+    // LaunchedEffect(days) {
+        // // #1304/#512: thread the active strap id — `habitualMidsleepSec` unions internally, but the
+        // // literal "my-whoop" collapses that union and re-drops a 2nd strap's nights (matches SleepScreen).
+        // habitualMidsleepSec = runCatching { vm.repo.habitualMidsleepSec(vm.activeStrapId) }.getOrNull()
+    // }
 
-    // Imported export-verbatim sleep figures (sleep_performance / need), preferred over the on-device
-    // approximation, mirroring SleepScreen. Keyed on `days` (metricSeries has no Flow).
-    var importedPerf by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var importedNeed by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    LaunchedEffect(days) {
-        suspend fun load(key: String) = runCatching {
-            vm.repo.metricSeries("my-whoop", key, "0000-00-00", "9999-99-99")
-        }.getOrDefault(emptyList()).associate { it.day to it.value }
-        importedPerf = load("sleep_performance")
-        importedNeed = load("sleep_need_min")
-    }
+    // // Imported export-verbatim sleep figures (sleep_performance / need), preferred over the on-device
+    // // approximation, mirroring SleepScreen. Keyed on `days` (metricSeries has no Flow).
+    // var importedPerf by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
+    // var importedNeed by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
+    // LaunchedEffect(days) {
+        // suspend fun load(key: String) = runCatching {
+            // vm.repo.metricSeries("my-whoop", key, "0000-00-00", "9999-99-99")
+        // }.getOrDefault(emptyList()).associate { it.day to it.value }
+        // importedPerf = load("sleep_performance")
+        // importedNeed = load("sleep_need_min")
+    // }
 
-    // The day the coupled read describes: today's resolved row, else the carried last-scored prior day, so a
-    // just-rolled-over morning carries yesterday's read rather than blanking (mirrors Swift + widgetAnchor).
-    val logicalKey = remember { logicalDayKeyNow() }
-    val localKey = remember { java.time.LocalDate.now().toString() }
-    val todayRow = remember(today, days, logicalKey, localKey) {
-        resolveTodayRow(days, logicalKey, localKey) ?: today
-    }
-    val todayKey = todayRow?.day ?: logicalKey
-    // Materialized from the same all-source physiological cycle as Effort, calories, HR, and steps.
-    val workoutsToday = todayRow?.exerciseCount ?: 0
-    val context = LocalContext.current
-    val hrvEpoch = remember { NoopPrefs.of(context).getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble() }
-    // #1458: carry through the SAME helper Today uses, not a local re-derivation. The local copy was
-    // `days.lastOrNull { it.recovery != null && it.day < todayKey }`, which has no `todayScored` guard —
-    // so on a day that HAS a score it still returned a prior day, and the hero's Charge sheet opened that
-    // older night while the card beside it showed today's number. It also missed the #547 upper bound
-    // (a future-dated row from a bad strap clock is how that bug read "12 Jul") and the calibrating gate.
-    // One helper, one answer: the card and its own detail sheet cannot disagree again.
-    val carriedRecoveryDay = remember(days, chargeBaselines, todayKey, todayRow, hrvEpoch, logicalKey, localKey) {
-        lastScoredRecoveryDay(
-            days = days,
-            selectedDayKey = todayKey,
-            isToday = true,   // the Coupled view has no day selector; it is always today
-            todayScored = todayRow?.recovery != null,
-            isCalibrating = recoveryCalibrationNights(
-                chargeBaselines?.hrvHistory?.values.orEmpty(), chargeBaselines?.hrvHistory?.dayKeys.orEmpty(),
-                hasRecovery = todayRow?.recovery != null, hrvBaselineEpoch = hrvEpoch,
-            ) != null,
-            today = maxOf(logicalKey, localKey),
-        )
-    }
-    val recovery = todayRow?.recovery ?: carriedRecoveryDay?.recovery
-    val isCarrying = todayRow?.recovery == null && carriedRecoveryDay?.recovery != null
+    // // The day the coupled read describes: today's resolved row, else the carried last-scored prior day, so a
+    // // just-rolled-over morning carries yesterday's read rather than blanking (mirrors Swift + widgetAnchor).
+    // val logicalKey = remember { logicalDayKeyNow() }
+    // val localKey = remember { java.time.LocalDate.now().toString() }
+    // val todayRow = remember(today, days, logicalKey, localKey) {
+        // resolveTodayRow(days, logicalKey, localKey) ?: today
+    // }
+    // val todayKey = todayRow?.day ?: logicalKey
+    // // Materialized from the same all-source physiological cycle as Effort, calories, HR, and steps.
+    // val workoutsToday = todayRow?.exerciseCount ?: 0
+    // val context = LocalContext.current
+    // val hrvEpoch = remember { NoopPrefs.of(context).getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble() }
+    // // #1458: carry through the SAME helper Today uses, not a local re-derivation. The local copy was
+    // // `days.lastOrNull { it.recovery != null && it.day < todayKey }`, which has no `todayScored` guard —
+    // // so on a day that HAS a score it still returned a prior day, and the hero's Charge sheet opened that
+    // // older night while the card beside it showed today's number. It also missed the #547 upper bound
+    // // (a future-dated row from a bad strap clock is how that bug read "12 Jul") and the calibrating gate.
+    // // One helper, one answer: the card and its own detail sheet cannot disagree again.
+    // val carriedRecoveryDay = remember(days, chargeBaselines, todayKey, todayRow, hrvEpoch, logicalKey, localKey) {
+        // lastScoredRecoveryDay(
+            // days = days,
+            // selectedDayKey = todayKey,
+            // isToday = true,   // the Coupled view has no day selector; it is always today
+            // todayScored = todayRow?.recovery != null,
+            // isCalibrating = recoveryCalibrationNights(
+                // chargeBaselines?.hrvHistory?.values.orEmpty(), chargeBaselines?.hrvHistory?.dayKeys.orEmpty(),
+                // hasRecovery = todayRow?.recovery != null, hrvBaselineEpoch = hrvEpoch,
+            // ) != null,
+            // today = maxOf(logicalKey, localKey),
+        // )
+    // }
+    // val recovery = todayRow?.recovery ?: carriedRecoveryDay?.recovery
+    // val isCarrying = todayRow?.recovery == null && carriedRecoveryDay?.recovery != null
 
-    // Effort strain on NOOP's 0-100 axis (stored row), mapped to the 0-21 coupled axis via the shipped
-    // formatter, so the number matches every other Effort read-out's conversion factor.
-    val dayStrain21 = todayRow?.strain?.let { UnitFormatter.effortValue(it, EffortScale.WHOOP) }
+    // // Effort strain on NOOP's 0-100 axis (stored row), mapped to the 0-21 coupled axis via the shipped
+    // // formatter, so the number matches every other Effort read-out's conversion factor.
+    // val dayStrain21 = todayRow?.strain?.let { UnitFormatter.effortValue(it, EffortScale.WHOOP) }
 
-    // Sleep performance %: the imported figure when the export carried one, else the resolved Rest composite
-    // (RestScorer.restFromDaily), the SAME single source of truth the Today Rest score + Sleep graph read.
-    val sleepPerformance = todayRow?.let { d ->
-        importedPerf[d.day] ?: RestScorer.restFromDaily(d)
-    }
+    // // Sleep performance %: the imported figure when the export carried one, else the resolved Rest composite
+    // // (RestScorer.restFromDaily), the SAME single source of truth the Today Rest score + Sleep graph read.
+    // val sleepPerformance = todayRow?.let { d ->
+        // importedPerf[d.day] ?: RestScorer.restFromDaily(d)
+    // }
 
-    // On-device readiness, computed EXACTLY as Today does, so the one-word pill matches the home screen.
-    // The carried anchor is gated on isCarrying (Today's !todayScored gate): on a normal scored day today's
-    // own key wins, so Coupled's pill can't diverge from Today's onto yesterday (#787).
-    val readinessLevel = remember(days, carriedRecoveryDay, todayRow, isCarrying) {
-        val anchor = (if (isCarrying) carriedRecoveryDay?.day else todayRow?.day) ?: logicalKey
-        ReadinessEngine.evaluate(days, anchor).level
-    }
+    // // On-device readiness, computed EXACTLY as Today does, so the one-word pill matches the home screen.
+    // // The carried anchor is gated on isCarrying (Today's !todayScored gate): on a normal scored day today's
+    // // own key wins, so Coupled's pill can't diverge from Today's onto yesterday (#787).
+    // val readinessLevel = remember(days, carriedRecoveryDay, todayRow, isCarrying) {
+        // val anchor = (if (isCarrying) carriedRecoveryDay?.day else todayRow?.day) ?: logicalKey
+        // ReadinessEngine.evaluate(days, anchor).level
+    // }
 
-    // Recovery cold-start nights (the SAME pure helper Today's ring reads), for the honest calibrating
-    // caption + accessibility copy while the HRV baseline still seeds. Threads the persisted
-    // "Recalibrate HRV baseline" epoch so N folds the SAME epoch-aware history the engine folds (Bug B).
-    val calibrationNights = remember(chargeBaselines, todayRow, hrvEpoch) {
-        recoveryCalibrationNights(
-            chargeBaselines?.hrvHistory?.values.orEmpty(), chargeBaselines?.hrvHistory?.dayKeys.orEmpty(),
-            hasRecovery = todayRow?.recovery != null, hrvBaselineEpoch = hrvEpoch,
-        )
-    }
+    // // Recovery cold-start nights (the SAME pure helper Today's ring reads), for the honest calibrating
+    // // caption + accessibility copy while the HRV baseline still seeds. Threads the persisted
+    // // "Recalibrate HRV baseline" epoch so N folds the SAME epoch-aware history the engine folds (Bug B).
+    // val calibrationNights = remember(chargeBaselines, todayRow, hrvEpoch) {
+        // recoveryCalibrationNights(
+            // chargeBaselines?.hrvHistory?.values.orEmpty(), chargeBaselines?.hrvHistory?.dayKeys.orEmpty(),
+            // hasRecovery = todayRow?.recovery != null, hrvBaselineEpoch = hrvEpoch,
+        // )
+    // }
 
-    // The Charge breakdown (the hero's tap target, the EXISTING Today sheet) + the scoring guide it
-    // links on to. Both are full-screen Dialogs, TodayScreen's own presentation, built only when shown
-    // (#819 lazy). Not persisted, so a return visit reopens closed.
-    var showChargeBreakdown by remember { mutableStateOf(false) }
-    var showGuide by remember { mutableStateOf(false) }
+    // // The Charge breakdown (the hero's tap target, the EXISTING Today sheet) + the scoring guide it
+    // // links on to. Both are full-screen Dialogs, TodayScreen's own presentation, built only when shown
+    // // (#819 lazy). Not persisted, so a return visit reopens closed.
+    // var showChargeBreakdown by remember { mutableStateOf(false) }
+    // var showGuide by remember { mutableStateOf(false) }
 
-    // Day-cycle sky + sky-behind-cards: the SAME two Appearance gates every other screen honours.
-    // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
-    // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
-    val skyCtx = androidx.compose.ui.platform.LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
-    ScreenScaffold(
-        title = uiString(R.string.l10n_coupled_screen_day_987b9ced),
-        subtitle = subtitleToday(),
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the reusable time-of-day liquid sky
-        // sits behind the top region, full-bleed up behind the status bar via the scaffold's topBackground
-        // plumbing, top-aligned, settling into the flat canvas over its lower half so the cards float OVER it.
-        // The Android equivalent of the iOS `ScreenScaffold(topBackground: liquidScaffoldSky())`; it replaces
-        // the classic flat-canvas backdrop with the liquid day-of-sky (LiquidSkyStatic — no per-frame cost on
-        // this scrolling column). The other liquid screens drop in the SAME LiquidScreenSky() slot verbatim.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
-    ) {
-        HeroCard(
-            recovery = recovery,
-            isCarrying = isCarrying,
-            carriedDay = carriedRecoveryDay,
-            todayKey = todayKey,
-            calibrationNights = calibrationNights,
-            readinessLevel = readinessLevel,
-            onTap = { showChargeBreakdown = true },
-        )
-        StrainCard(
-            dayStrain21 = dayStrain21,
-            recovery = recovery,
-            calories = todayRow?.activeKcalEst,
-            workouts = workoutsToday,
-        )
-        SleepCard(
-            sleepPerformance = sleepPerformance,
-            asleepMin = todayRow?.totalSleepMin,
-            needMin = sleepNeedForDay(todayRow, days, importedNeed),
-            bedWakeSpan = bedWakeSpan(sleeps, habitualMidsleepSec, ClockPrefs.uses24Hour(LocalContext.current)),
-            onOpenSleep = onOpenSleep,
-        )
-        Text(
-            // The brief quotes the footer with the brand word, but the hard legal / anonymity rule wins over
-            // the illustrative copy: this keeps the exact intent without the branding word. Byte-identical to
-            // the Swift footer caption.
-            "A classic one-glance read of NOOP's own scores. Same data, different lens.",
-            style = NoopType.footnote,
-            color = Palette.textTertiary,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-    }
+    // // Day-cycle sky + sky-behind-cards: the SAME two Appearance gates every other screen honours.
+    // // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
+    // // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
+    // val skyCtx = androidx.compose.ui.platform.LocalContext.current
+    // val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
+    // val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
+    // ScreenScaffold(
+        // title = uiString(R.string.l10n_coupled_screen_day_987b9ced),
+        // subtitle = subtitleToday(),
+        // // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the reusable time-of-day liquid sky
+        // // sits behind the top region, full-bleed up behind the status bar via the scaffold's topBackground
+        // // plumbing, top-aligned, settling into the flat canvas over its lower half so the cards float OVER it.
+        // // The Android equivalent of the iOS `ScreenScaffold(topBackground: liquidScaffoldSky())`; it replaces
+        // // the classic flat-canvas backdrop with the liquid day-of-sky (LiquidSkyStatic — no per-frame cost on
+        // // this scrolling column). The other liquid screens drop in the SAME LiquidScreenSky() slot verbatim.
+        // topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
+        // // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
+        // // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
+        // fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
+    // ) {
+        // HeroCard(
+            // recovery = recovery,
+            // isCarrying = isCarrying,
+            // carriedDay = carriedRecoveryDay,
+            // todayKey = todayKey,
+            // calibrationNights = calibrationNights,
+            // readinessLevel = readinessLevel,
+            // onTap = { showChargeBreakdown = true },
+        // )
+        // StrainCard(
+            // dayStrain21 = dayStrain21,
+            // recovery = recovery,
+            // calories = todayRow?.activeKcalEst,
+            // workouts = workoutsToday,
+        // )
+        // SleepCard(
+            // sleepPerformance = sleepPerformance,
+            // asleepMin = todayRow?.totalSleepMin,
+            // needMin = sleepNeedForDay(todayRow, days, importedNeed),
+            // bedWakeSpan = bedWakeSpan(sleeps, habitualMidsleepSec, ClockPrefs.uses24Hour(LocalContext.current)),
+            // onOpenSleep = onOpenSleep,
+        // )
+        // Text(
+            // // The brief quotes the footer with the brand word, but the hard legal / anonymity rule wins over
+            // // the illustrative copy: this keeps the exact intent without the branding word. Byte-identical to
+            // // the Swift footer caption.
+            // "A classic one-glance read of NOOP's own scores. Same data, different lens.",
+            // style = NoopType.footnote,
+            // color = Palette.textTertiary,
+            // modifier = Modifier.padding(top = 4.dp),
+        // )
+    // }
 
-    // The hero's tap target: the EXISTING Today Charge breakdown sheet (What shaped it + Contributors +
-    // the folded Readiness card), reading the SAME carried/today row the hero ring shows, so the two
-    // screens can never disagree. Same full-screen Dialog presentation TodayScreen uses.
-    if (showChargeBreakdown) {
-        Dialog(
-            onDismissRequest = { showChargeBreakdown = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            ChargeBreakdownSheet(
-                days = days,
-                chargeBaselines = chargeBaselines,
-                displayDay = todayRow,
-                carriedDay = carriedRecoveryDay,
-                showReadiness = true,
-                onClose = { showChargeBreakdown = false },
-                onHowCalculated = {
-                    showChargeBreakdown = false
-                    showGuide = true
-                },
-            )
-        }
-    }
-    // "How Charge is calculated" from the breakdown opens the scoring guide at the Charge section, the
-    // same target the Today per-ring info buttons use.
-    if (showGuide) {
-        Dialog(
-            onDismissRequest = { showGuide = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
-                ScoringGuideScreen(
-                    onClose = { showGuide = false },
-                    initialSection = ScoreSection.CHARGE,
-                )
-            }
-        }
-    }
-}
+    // // The hero's tap target: the EXISTING Today Charge breakdown sheet (What shaped it + Contributors +
+    // // the folded Readiness card), reading the SAME carried/today row the hero ring shows, so the two
+    // // screens can never disagree. Same full-screen Dialog presentation TodayScreen uses.
+    // if (showChargeBreakdown) {
+        // Dialog(
+            // onDismissRequest = { showChargeBreakdown = false },
+            // properties = DialogProperties(usePlatformDefaultWidth = false),
+        // ) {
+            // ChargeBreakdownSheet(
+                // days = days,
+                // chargeBaselines = chargeBaselines,
+                // displayDay = todayRow,
+                // carriedDay = carriedRecoveryDay,
+                // showReadiness = true,
+                // onClose = { showChargeBreakdown = false },
+                // onHowCalculated = {
+                    // showChargeBreakdown = false
+                    // showGuide = true
+                // },
+            // )
+        // }
+    // }
+    // // "How Charge is calculated" from the breakdown opens the scoring guide at the Charge section, the
+    // // same target the Today per-ring info buttons use.
+    // if (showGuide) {
+        // Dialog(
+            // onDismissRequest = { showGuide = false },
+            // properties = DialogProperties(usePlatformDefaultWidth = false),
+        // ) {
+            // Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
+                // ScoringGuideScreen(
+                    // onClose = { showGuide = false },
+                    // initialSection = ScoreSection.CHARGE,
+                // )
+            // }
+        // }
+    // }
+// }
 
 // MARK: 1. HERO — the recovery ring, coupled read (tap = the Charge breakdown)
 

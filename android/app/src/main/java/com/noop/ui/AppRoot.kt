@@ -257,20 +257,20 @@ internal val drawerGroups: List<DrawerGroup> = listOf(
         // same destination in two places at once, which is the duplication the note above says this
         // list exists to avoid. (#2218)
         // Trends moved here from the bar: Health took its slot, and each Today card now opens its own trend.
-        Destination.Trends, Destination.InsightsHub, Destination.Intelligence,
+        Destination.Trends, Destination.InsightsHub, // WHOOP-only: Destination.Intelligence,
         Destination.Insights, Destination.Explore, Destination.Compare,
     ), defaultExpanded = true),
     DrawerGroup("Body", R.string.more_group_body, listOf(
-        Destination.Live, Destination.Workouts, Destination.VitalSigns,
-        Destination.LabBook, Destination.Stress, Destination.Breathe, Destination.Intervals,
+        /* WHOOP-only: Destination.Live, */ Destination.Workouts, Destination.VitalSigns,
+        Destination.LabBook, // WHOOP-only: Destination.Stress, Destination.Breathe, Destination.Intervals,
         Destination.Rhythm,
     ), defaultExpanded = true),
     DrawerGroup("Data", R.string.more_group_data, listOf(
         Destination.FusedRecord, Destination.AppleHealth, Destination.DataSources,
-        Destination.BackupSync, Destination.Devices, Destination.NoopLimitations,
+        Destination.BackupSync, Destination.Devices, // WHOOP-only: Destination.NoopLimitations,
     ), defaultExpanded = false),
     DrawerGroup("App", R.string.more_group_app, listOf(
-        Destination.Automations, Destination.SmartAlarm, Destination.Notifications,
+        Destination.Automations, /* WHOOP-only: Destination.SmartAlarm, */ Destination.Notifications,
         Destination.TestCentre, Destination.PowerSaving, Destination.Settings,
     ), defaultExpanded = false),
 )
@@ -702,17 +702,17 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         onOpenHydration = { nav.navigate(Destination.Hydration.route) },
                         // #706/#684: the dashboard cards draw a tappable chevron; wire each to its detail,
                         // matching iOS. Stress + the vitals are pushes; Sleep is a top-level tab switch.
-                        onOpenStress = { nav.navigate(Destination.Stress.route) },
+                        onOpenStress = { /* WHOOP-only, disabled: nav.navigate(Destination.Stress.route) */ },
                         onOpenHealth = { nav.navigateTopLevel(Destination.Health.route) },
                         // Every metric/vital card opens its OWN focused detail trend (vital_detail/<key>),
                         // not the shared Health hub (2026-07-03). Mirrors the iOS liquidCard metricDetail.
                         onOpenMetric = { key -> nav.navigate("vital_detail/$key") },
                         // A blank, uncalibrated WHOOP 4.0 Steps tile opens the same calibration screen as
                         // Settings. A normal push returns Back to Today (#1515).
-                        onOpenStepsCalibration = { nav.navigate(Destination.StepsCalibration.route) },
+                        onOpenStepsCalibration = { /* WHOOP-only, disabled: nav.navigate(Destination.StepsCalibration.route) */ },
                         onOpenSleep = { nav.navigateTopLevel(Destination.Sleep.route) },
                         // Optional Coupled view card (task #43): a normal push so back returns to Today.
-                        onOpenCoupled = { nav.navigate(Destination.CoupledView.route) },
+                        onOpenCoupled = { /* WHOOP-only, disabled: nav.navigate(Destination.CoupledView.route) */ },
                         // #1862: the Coach launcher hands off here. Without this the sheet's buttons
                         // would fall back to the parameter's no-op default and silently do nothing.
                         onOpenCoach = { nav.navigateTopLevel(Destination.Coach.route) },
@@ -720,7 +720,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         // re-open the in-exercise overlay, then route to Live. One tap from Today (iOS parity).
                         onOpenActiveWorkout = {
                             viewModel.openActiveWorkout()
-                            nav.navigate(Destination.Live.route)
+                            // WHOOP-only, disabled: nav.navigate(Destination.Live.route)
                         },
                         // The liquid header's strap battery ring taps through to Devices (iOS parity: the
                         // battery ring → router.openDevices()).
@@ -741,12 +741,13 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 composable(Destination.OuraInsights.route) { com.noop.ouraviews.insights.OuraInsightsRoute() }
                 composable(Destination.OuraSpo2.route) { com.noop.ouraviews.spo2.OuraSpo2Route() }
                 composable(Destination.OuraMethods.route) { com.noop.ouraviews.methods.OuraMethodsScreen() }
-                composable(Destination.Live.route) {
-                    LiveScreen(
-                        viewModel = viewModel,
-                        onManageDevices = { nav.navigateTopLevel(Destination.Devices.route) },
-                    )
-                }
+                // WHOOP-only, disabled in this fork
+                // composable(Destination.Live.route) {
+                    // LiveScreen(
+                        // viewModel = viewModel,
+                        // onManageDevices = { nav.navigateTopLevel(Destination.Devices.route) },
+                    // )
+                // }
                 composable(Destination.Sleep.route) {
                     // An active Oura ring gets the ring-first Sleep view (on-device estimates, the ring's own
                     // hypnogram). Every other strap keeps the existing screen, which is left untouched.
@@ -757,19 +758,22 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         SleepScreen(
                             vm = viewModel,
                             onOpenJournal = { nav.navigateTopLevel(Destination.Insights.route) },
-                            onOpenAlarms = { nav.navigate(Destination.SmartAlarm.route) },
+                            onOpenAlarms = { /* WHOOP-only, disabled: nav.navigate(Destination.SmartAlarm.route) */ },
                         )
                     }
                 }
-                composable(Destination.CoupledView.route) {
-                    CoupledScreen(
-                        vm = viewModel,
-                        // Tapping Sleep in the coupled read opens the full Sleep screen (iOS parity).
-                        onOpenSleep = { nav.navigateTopLevel(Destination.Sleep.route) },
-                    )
-                }
-                composable(Destination.Intervals.route) { IntervalsScreen(viewModel) }
-                composable(Destination.Breathe.route) { BreatheScreen(viewModel) }
+                // WHOOP-only, disabled in this fork
+                // composable(Destination.CoupledView.route) {
+                    // CoupledScreen(
+                        // vm = viewModel,
+                        // // Tapping Sleep in the coupled read opens the full Sleep screen (iOS parity).
+                        // onOpenSleep = { nav.navigateTopLevel(Destination.Sleep.route) },
+                    // )
+                // }
+                // WHOOP-only, disabled in this fork
+                // composable(Destination.Intervals.route) { IntervalsScreen(viewModel) }
+                // WHOOP-only, disabled in this fork
+                // composable(Destination.Breathe.route) { BreatheScreen(viewModel) }
                 composable(Destination.Coach.route) {
                     // A normal push, so Back returns to the conversation (#2243).
                     CoachScreen(onOpenSettings = { nav.navigate(Destination.CoachSettings.route) })
@@ -789,17 +793,20 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 }
                 composable(Destination.Explore.route) { TrendsExploreScreen(viewModel) }
                 composable(Destination.Automations.route) { AutomationsScreen(viewModel) }
-                composable(Destination.SmartAlarm.route) { SmartAlarmScreen(viewModel) }
+                // WHOOP-only, disabled in this fork
+                // composable(Destination.SmartAlarm.route) { SmartAlarmScreen(viewModel) }
                 composable(Destination.Workouts.route) { WorkoutsScreen(viewModel) }
-                composable(Destination.Intelligence.route) { IntelligenceScreen(viewModel) }
+                // WHOOP-only, disabled in this fork
+                // composable(Destination.Intelligence.route) { IntelligenceScreen(viewModel) }
 
                 // --- Placeholder routes (later waves fill these in) ---
-                composable(Destination.Stress.route) {
-                    StressScreen(
-                        vm = viewModel,
-                        onBreathe = { nav.navigateTopLevel(Destination.Breathe.route) },
-                    )
-                }
+                // WHOOP-only, disabled in this fork
+                // composable(Destination.Stress.route) {
+                    // StressScreen(
+                        // vm = viewModel,
+                        // onBreathe = { nav.navigateTopLevel(Destination.Breathe.route) },
+                    // )
+                // }
                 composable(Destination.Trends.route) { TrendsScreen(viewModel) }
                 composable(Destination.Insights.route) { InsightsScreen(viewModel, onOpenInsightsHub = { nav.navigateTopLevel(Destination.InsightsHub.route) }) }
                 composable(Destination.Compare.route) { CompareScreen(viewModel) }
@@ -840,7 +847,8 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     )
                 }
                 composable(Destination.DataSources.route) { DataSourcesScreen(viewModel) }
-                composable(Destination.NoopLimitations.route) { NoopLimitationsScreen() }
+                // WHOOP-only, disabled in this fork
+                // composable(Destination.NoopLimitations.route) { NoopLimitationsScreen() }
                 composable(Destination.BackupSync.route) { BackupSyncScreen() }
                 composable(Destination.Notifications.route) { NotificationsSettingsScreen(viewModel) }
                 composable(Destination.PowerSaving.route) { PowerSavingScreen(viewModel) }
@@ -851,22 +859,23 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         onOpenBackupSync = { nav.navigate(Destination.BackupSync.route) },
                         onOpenSelfHostedPush = { nav.navigate(Destination.SelfHostedPush.route) },
                         onOpenNeonBackup = { nav.navigate(Destination.NeonBackup.route) },
-                        onOpenStepsCalibration = { nav.navigate(Destination.StepsCalibration.route) },
+                        onOpenStepsCalibration = { /* WHOOP-only, disabled: nav.navigate(Destination.StepsCalibration.route) */ },
                     )
                 }
-                composable(Destination.StepsCalibration.route) {
-                    val profile = remember(context) { ProfileStore.from(context) }
-                    var revision by remember { mutableStateOf(0) }
-                    // ProfileStore wraps SharedPreferences rather than snapshot state. Reading this counter
-                    // makes manual coefficient changes repaint the canonical screen immediately.
-                    @Suppress("UNUSED_VARIABLE") val tick = revision
-                    StepsCalibrationScreen(
-                        vm = viewModel,
-                        profile = profile,
-                        onProfileChanged = { revision++ },
-                        onClose = { nav.popBackStack() },
-                    )
-                }
+                // WHOOP-only, disabled in this fork
+                // composable(Destination.StepsCalibration.route) {
+                    // val profile = remember(context) { ProfileStore.from(context) }
+                    // var revision by remember { mutableStateOf(0) }
+                    // // ProfileStore wraps SharedPreferences rather than snapshot state. Reading this counter
+                    // // makes manual coefficient changes repaint the canonical screen immediately.
+                    // @Suppress("UNUSED_VARIABLE") val tick = revision
+                    // StepsCalibrationScreen(
+                        // vm = viewModel,
+                        // profile = profile,
+                        // onProfileChanged = { revision++ },
+                        // onClose = { nav.popBackStack() },
+                    // )
+                // }
                 composable(Destination.SelfHostedPush.route) { SelfHostedPushScreen() }
                 composable(Destination.NeonBackup.route) { NeonSyncScreen() }
                 composable(Destination.TestCentre.route) {
@@ -1354,10 +1363,12 @@ private data class QuickAction(@StringRes val titleRes: Int, val icon: ImageVect
 /** The quick actions on the gold centre FAB, each routing to an existing destination. Live HR leads
  *  — it moved off the bottom bar (so the FAB no longer overlaps a tab) but stays one tap away here. */
 private val quickActions: List<QuickAction> = listOf(
-    QuickAction(R.string.action_live_hr, Destination.Live.icon, Destination.Live.route),
+    // WHOOP-only, disabled in this fork
+    // QuickAction(R.string.action_live_hr, Destination.Live.icon, Destination.Live.route),
     QuickAction(R.string.action_start_workout, Icons.Filled.FitnessCenter, Destination.Workouts.route),
     QuickAction(R.string.action_log_journal, Icons.Filled.Edit, Destination.Insights.route),
-    QuickAction(R.string.action_breathe, Icons.Filled.Air, Destination.Breathe.route),
+    // WHOOP-only, disabled in this fork
+    // QuickAction(R.string.action_breathe, Icons.Filled.Air, Destination.Breathe.route),
 )
 
 // MARK: - Navigation motion (README §Motion)

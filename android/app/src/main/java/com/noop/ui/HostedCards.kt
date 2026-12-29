@@ -77,7 +77,8 @@ enum class HostedCard(
      *  card hosted from a tab other than Sleep, so [localizedOrigin] gains a branch for it. Read-only,
      *  like the hosted Stages card: the Stress tab keeps the interactive timeline with its scrubbing and
      *  tooltips, and the Today host mirrors only the display. */
-    STRESS_TODAY("stress.today", "Stress through the day", "Stress", Icons.Filled.ShowChart),
+    // WHOOP-only, disabled in this fork
+    // STRESS_TODAY("stress.today", "Stress through the day", "Stress", Icons.Filled.ShowChart),
     /** Trends tab · "HRV" — the trailing-month HRV trend (#today-hosted-cards). The first of the
      *  Trends-origin cards, all three of which render the SAME `MetricTrendCard` the Trends tab draws,
      *  parameterised by which `DailyMetric` field they read. */
@@ -124,7 +125,8 @@ sealed interface HostedDestination {
 val HostedCard.destination: HostedDestination
     get() = when (this) {
         HostedCard.SLEEP_MARKS -> HostedDestination.None
-        HostedCard.STRESS_TODAY -> HostedDestination.Stress
+        // WHOOP-only, disabled in this fork
+        // HostedCard.STRESS_TODAY -> HostedDestination.Stress
         HostedCard.TREND_HRV -> HostedDestination.Metric("hrv")
         HostedCard.TREND_RESTING_HR -> HostedDestination.Metric("rhr")
         HostedCard.TREND_EFFORT -> HostedDestination.Metric("strain")
@@ -153,7 +155,7 @@ val HostedCard.leadsWithSectionHeader: Boolean
     get() = when (this) {
         HostedCard.SLEEP_MARKS, HostedCard.ASLEEP_DURATION, HostedCard.STAGES_VS_TYPICAL,
         HostedCard.NIGHT_DETAIL, HostedCard.SLEEP_DEBT, HostedCard.STAGES -> true
-        HostedCard.HOURS_VS_NEEDED, HostedCard.CONSISTENCY, HostedCard.STRESS_TODAY,
+        HostedCard.HOURS_VS_NEEDED, HostedCard.CONSISTENCY, // WHOOP-only: HostedCard.STRESS_TODAY,
         HostedCard.TREND_HRV, HostedCard.TREND_RESTING_HR, HostedCard.TREND_EFFORT -> false
     }
 
@@ -173,7 +175,8 @@ fun HostedCard.localizedTitle(): String = when (this) {
     HostedCard.STAGES -> stringResource(R.string.l10n_sleep_screen_stages_c1d33ad5)
     HostedCard.HOURS_VS_NEEDED -> stringResource(R.string.l10n_sleep_screen_hours_vs_needed_500a0aca)
     HostedCard.CONSISTENCY -> stringResource(R.string.l10n_sleep_screen_consistency_0ea7b95e)
-    HostedCard.STRESS_TODAY -> stringResource(R.string.hosted_card_stress_title)
+    // WHOOP-only, disabled in this fork
+    // HostedCard.STRESS_TODAY -> stringResource(R.string.hosted_card_stress_title)
     // The SAME titles the Trends tab gives these charts, so a hosted card is recognisably the card it
     // came from rather than a second name for the same thing.
     HostedCard.TREND_HRV -> stringResource(R.string.trends_hrv_full)

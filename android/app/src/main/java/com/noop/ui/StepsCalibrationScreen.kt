@@ -76,115 +76,116 @@ private data class StepsComparisonRow(val day: String, val estimated: Int, val a
     val errorPct: Double get() = if (actual > 0) (estimated - actual).toDouble() / actual * 100 else 0.0
 }
 
-@Composable
-fun StepsCalibrationScreen(
-    vm: AppViewModel,
-    profile: ProfileStore,
-    onProfileChanged: () -> Unit,
-    onClose: () -> Unit,
-) {
-    val scroll = rememberScrollState()
+// WHOOP-only, disabled in this fork
+// @Composable
+// fun StepsCalibrationScreen(
+    // vm: AppViewModel,
+    // profile: ProfileStore,
+    // onProfileChanged: () -> Unit,
+    // onClose: () -> Unit,
+// ) {
+    // val scroll = rememberScrollState()
 
-    // Recent days that have BOTH an estimate (reconstructed) and a phone count — the accuracy table.
-    var comparison by remember { mutableStateOf<List<StepsComparisonRow>>(emptyList()) }
-    // A representative recent motion volume (median of the days we measured), seeding the live preview.
-    var sampleMotion by remember { mutableStateOf<Double?>(null) }
-    // Flips true once the load pass has run, so the "no motion synced" note (#37) doesn't flash on first frame.
-    var loaded by remember { mutableStateOf(false) }
+    // // Recent days that have BOTH an estimate (reconstructed) and a phone count — the accuracy table.
+    // var comparison by remember { mutableStateOf<List<StepsComparisonRow>>(emptyList()) }
+    // // A representative recent motion volume (median of the days we measured), seeding the live preview.
+    // var sampleMotion by remember { mutableStateOf<Double?>(null) }
+    // // Flips true once the load pass has run, so the "no motion synced" note (#37) doesn't flash on first frame.
+    // var loaded by remember { mutableStateOf(false) }
 
-    // The stepper's ceiling anchors to whatever's in force with generous headroom, so a nudge either way
-    // stays reachable; a floor keeps it usable before any fit. Mirrors the macOS sliderMax.
-    val stepperMax = maxOf(profile.stepsCalibrationCoefficient, profile.stepsManualCoefficient, 50.0) * 2
+    // // The stepper's ceiling anchors to whatever's in force with generous headroom, so a nudge either way
+    // // stays reachable; a floor keeps it usable before any fit. Mirrors the macOS sliderMax.
+    // val stepperMax = maxOf(profile.stepsCalibrationCoefficient, profile.stepsManualCoefficient, 50.0) * 2
 
-    // Build the comparison table + a typical-day motion, once. The engine stores `steps_est` ONLY for
-    // strap-only days (a phone-covered day uses the phone's real count), so an estimate and a phone
-    // count never co-exist in storage. To still SHOW how close the estimate is, we reconstruct what the
-    // estimate WOULD have been on recent phone-covered days: read each day's motion the same way the
-    // engine does (gravity over [localMidnight, +24h)) and run the public StepsEstimateEngine with the
-    // live calibration. Reuses the engine, never invents a number, needs no extra storage.
-    LaunchedEffect(Unit) {
-        loaded = true
-        val coeff = if (profile.stepsManualCoefficient > 0) {
-            profile.stepsManualCoefficient
-        } else {
-            profile.stepsCalibrationCoefficient
-        }
-        if (coeff <= 0) return@LaunchedEffect
+    // // Build the comparison table + a typical-day motion, once. The engine stores `steps_est` ONLY for
+    // // strap-only days (a phone-covered day uses the phone's real count), so an estimate and a phone
+    // // count never co-exist in storage. To still SHOW how close the estimate is, we reconstruct what the
+    // // estimate WOULD have been on recent phone-covered days: read each day's motion the same way the
+    // // engine does (gravity over [localMidnight, +24h)) and run the public StepsEstimateEngine with the
+    // // live calibration. Reuses the engine, never invents a number, needs no extra storage.
+    // LaunchedEffect(Unit) {
+        // loaded = true
+        // val coeff = if (profile.stepsManualCoefficient > 0) {
+            // profile.stepsManualCoefficient
+        // } else {
+            // profile.stepsCalibrationCoefficient
+        // }
+        // if (coeff <= 0) return@LaunchedEffect
 
-        // Phone step counts come from apple-health AND, for HC-only users, Health Connect (#37). Both are
-        // stored in appleDaily under their own source; union them with apple-health winning per day.
-        val stepsByDay = LinkedHashMap<String, Int>()
-        for (row in vm.repo.appleDaily(WhoopRepository.APPLE_HEALTH_SOURCE, "0000-01-01", "9999-12-31")) {
-            row.steps?.takeIf { it > 0 }?.let { stepsByDay[row.day] = it }
-        }
-        for (row in vm.repo.appleDaily(WhoopRepository.HEALTH_CONNECT_SOURCE, "0000-01-01", "9999-12-31")) {
-            row.steps?.takeIf { it > 0 }?.let { stepsByDay.putIfAbsent(row.day, it) }
-        }
-        val phoneDays = stepsByDay.entries
-            .map { it.key to it.value }
-            .sortedByDescending { it.first }
+        // // Phone step counts come from apple-health AND, for HC-only users, Health Connect (#37). Both are
+        // // stored in appleDaily under their own source; union them with apple-health winning per day.
+        // val stepsByDay = LinkedHashMap<String, Int>()
+        // for (row in vm.repo.appleDaily(WhoopRepository.APPLE_HEALTH_SOURCE, "0000-01-01", "9999-12-31")) {
+            // row.steps?.takeIf { it > 0 }?.let { stepsByDay[row.day] = it }
+        // }
+        // for (row in vm.repo.appleDaily(WhoopRepository.HEALTH_CONNECT_SOURCE, "0000-01-01", "9999-12-31")) {
+            // row.steps?.takeIf { it > 0 }?.let { stepsByDay.putIfAbsent(row.day, it) }
+        // }
+        // val phoneDays = stepsByDay.entries
+            // .map { it.key to it.value }
+            // .sortedByDescending { it.first }
 
-        val cal = StepsEstimateEngine.Calibration(
-            coefficient = coeff,
-            sampleDays = profile.stepsCalibrationSampleDays,
-            confidence = profile.stepsCalibrationConfidence,
-            manual = profile.stepsManualCoefficient > 0,
-        )
-        val rows = ArrayList<StepsComparisonRow>()
-        val motions = ArrayList<Double>()
-        val activeStrapId = vm.activeStrapId
-        for ((day, phone) in phoneDays.take(10)) {           // scan extra to fill 7 after motion gaps
-            val mid = runCatching {
-                LocalDate.parse(day).atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
-            }.getOrNull() ?: continue
-            val grav = vm.repo.gravitySamplesUnion(activeStrapId, mid, mid + 86_400 - 1)
-            val motion = StepsEstimateEngine.dayMotionIntensity(grav)
-            val est = StepsEstimateEngine.estimate(motion, cal) ?: continue
-            motions.add(motion)
-            rows.add(StepsComparisonRow(day, est, phone))
-            if (rows.size >= 7) break
-        }
-        comparison = rows
-        if (motions.isNotEmpty()) sampleMotion = motions.sorted()[motions.size / 2]
-    }
+        // val cal = StepsEstimateEngine.Calibration(
+            // coefficient = coeff,
+            // sampleDays = profile.stepsCalibrationSampleDays,
+            // confidence = profile.stepsCalibrationConfidence,
+            // manual = profile.stepsManualCoefficient > 0,
+        // )
+        // val rows = ArrayList<StepsComparisonRow>()
+        // val motions = ArrayList<Double>()
+        // val activeStrapId = vm.activeStrapId
+        // for ((day, phone) in phoneDays.take(10)) {           // scan extra to fill 7 after motion gaps
+            // val mid = runCatching {
+                // LocalDate.parse(day).atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
+            // }.getOrNull() ?: continue
+            // val grav = vm.repo.gravitySamplesUnion(activeStrapId, mid, mid + 86_400 - 1)
+            // val motion = StepsEstimateEngine.dayMotionIntensity(grav)
+            // val est = StepsEstimateEngine.estimate(motion, cal) ?: continue
+            // motions.add(motion)
+            // rows.add(StepsComparisonRow(day, est, phone))
+            // if (rows.size >= 7) break
+        // }
+        // comparison = rows
+        // if (motions.isNotEmpty()) sampleMotion = motions.sorted()[motions.size / 2]
+    // }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Header(onClose)
-            Hairline()
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(scroll)
-                    // #1836: this is a NavHost destination that scrolls WITHOUT ScreenScaffold, so it does
-                    // not inherit the scaffold's bar clearance. In the overlay layout the screen reaches the
-                    // bottom edge, so without this the last rows sit behind the bar. Zero when the overlay
-                    // is off. Any future destination that scrolls outside ScreenScaffold needs the same.
-                    .padding(20.dp)
-                    .padding(bottom = BottomBarStyleStore.barHeightForContent()),
-                verticalArrangement = Arrangement.spacedBy(Metrics.sectionGap),
-            ) {
-                ExplainerCard()
-                if (loaded && sampleMotion == null) NoMotionNote()
-                // #589: the matched-day count (phone-counted days we could pair with strap motion — the
-                // engine's "usable overlapping days") drives the "Need N more days…" countdown. In the
-                // not-calibrated state the comparison build early-returns on coeff <= 0, so this is 0 and
-                // the headline reads the full MIN_CALIBRATION_DAYS — exactly the Swift behaviour.
-                CurrentFitCard(profile, matchedDays = comparison.size)
-                ComparisonCard(comparison)
-                ManualAdjustCard(
-                    profile = profile,
-                    stepperMax = stepperMax,
-                    sampleMotion = sampleMotion,
-                    onProfileChanged = onProfileChanged,
-                )
-            }
-            Hairline()
-            Footer(onClose)
-        }
-    }
-}
+    // Surface(modifier = Modifier.fillMaxSize(), color = Palette.surfaceBase) {
+        // Column(modifier = Modifier.fillMaxSize()) {
+            // Header(onClose)
+            // Hairline()
+            // Column(
+                // modifier = Modifier
+                    // .weight(1f)
+                    // .fillMaxWidth()
+                    // .verticalScroll(scroll)
+                    // // #1836: this is a NavHost destination that scrolls WITHOUT ScreenScaffold, so it does
+                    // // not inherit the scaffold's bar clearance. In the overlay layout the screen reaches the
+                    // // bottom edge, so without this the last rows sit behind the bar. Zero when the overlay
+                    // // is off. Any future destination that scrolls outside ScreenScaffold needs the same.
+                    // .padding(20.dp)
+                    // .padding(bottom = BottomBarStyleStore.barHeightForContent()),
+                // verticalArrangement = Arrangement.spacedBy(Metrics.sectionGap),
+            // ) {
+                // ExplainerCard()
+                // if (loaded && sampleMotion == null) NoMotionNote()
+                // // #589: the matched-day count (phone-counted days we could pair with strap motion — the
+                // // engine's "usable overlapping days") drives the "Need N more days…" countdown. In the
+                // // not-calibrated state the comparison build early-returns on coeff <= 0, so this is 0 and
+                // // the headline reads the full MIN_CALIBRATION_DAYS — exactly the Swift behaviour.
+                // CurrentFitCard(profile, matchedDays = comparison.size)
+                // ComparisonCard(comparison)
+                // ManualAdjustCard(
+                    // profile = profile,
+                    // stepperMax = stepperMax,
+                    // sampleMotion = sampleMotion,
+                    // onProfileChanged = onProfileChanged,
+                // )
+            // }
+            // Hairline()
+            // Footer(onClose)
+        // }
+    // }
+// }
 
 // MARK: - Header / footer
 

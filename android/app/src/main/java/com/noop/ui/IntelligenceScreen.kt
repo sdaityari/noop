@@ -50,119 +50,120 @@ import kotlin.math.roundToInt
  * explainer + per-day breakdown — matching the macOS sparse-data contract of
  * surfacing real data with an honest note, never a fabricated score.
  */
-@Composable
-fun IntelligenceScreen(vm: AppViewModel) {
-    val days by vm.recentDays.collectAsStateWithLifecycle()
-    // PERF (#scroll-jank): the BLE live state ticks ~1Hz. This screen reads `live` ONLY for the
-    // "syncing history" note (backfilling + the chunk count), so reading the whole `live` object at
-    // body scope recomposed the entire Intelligence screen on every HR tick. Collapse it to the two
-    // fields the note needs via a structural-equality snapshot: a 72→73 bpm tick produces an EQUAL
-    // snapshot and the body is NOT recomposed; it only recomposes when the backfilling state / chunk
-    // count actually changes. Mirrors the shipped Today liveSnap fix. Appearance-preserving.
-    val live by vm.live.collectAsStateWithLifecycle()
-    val backfillNote by remember {
-        derivedStateOf {
-            val s = live
-            if (s.backfilling) s.syncChunksThisSession else null
-        }
-    }
+// WHOOP-only, disabled in this fork
+// @Composable
+// fun IntelligenceScreen(vm: AppViewModel) {
+    // val days by vm.recentDays.collectAsStateWithLifecycle()
+    // // PERF (#scroll-jank): the BLE live state ticks ~1Hz. This screen reads `live` ONLY for the
+    // // "syncing history" note (backfilling + the chunk count), so reading the whole `live` object at
+    // // body scope recomposed the entire Intelligence screen on every HR tick. Collapse it to the two
+    // // fields the note needs via a structural-equality snapshot: a 72→73 bpm tick produces an EQUAL
+    // // snapshot and the body is NOT recomposed; it only recomposes when the backfilling state / chunk
+    // // count actually changes. Mirrors the shipped Today liveSnap fix. Appearance-preserving.
+    // val live by vm.live.collectAsStateWithLifecycle()
+    // val backfillNote by remember {
+        // derivedStateOf {
+            // val s = live
+            // if (s.backfilling) s.syncChunksThisSession else null
+        // }
+    // }
 
-    // Effort display scale (#268) — routes every Effort value/label on this screen. Display-only.
-    val effortScale = UnitPrefs.effortScale(LocalContext.current)
+    // // Effort display scale (#268) — routes every Effort value/label on this screen. Display-only.
+    // val effortScale = UnitPrefs.effortScale(LocalContext.current)
 
-    // Newest first for the per-day list (macOS ForEach renders most-recent at top).
-    val ordered = remember(days) { days.reversed() }
+    // // Newest first for the per-day list (macOS ForEach renders most-recent at top).
+    // val ordered = remember(days) { days.reversed() }
 
-    // Evening forecast of tomorrow-morning Charge from tonight's known levers. `days` is
-    // already OLDEST→NEWEST (what the forecaster wants); today's Effort is the newest day.
-    // null (and the card hidden) until there are enough scored nights to anchor honestly.
-    val forecast = remember(days) {
-        val charge = days.mapNotNull { it.recovery }
-        val effort = days.mapNotNull { it.strain }
-        val sleeps = days.mapNotNull { it.totalSleepMin }
-        val plannedHours = if (sleeps.isEmpty()) RecoveryForecaster.defaultNeedHours
-            else (sleeps.sum() / sleeps.size) / 60.0
-        RecoveryForecaster.forecast(
-            recentCharge = charge,
-            recentEffort = effort,
-            todayEffort = ordered.firstOrNull()?.strain,
-            plannedSleepHours = plannedHours,
-        )
-    }
+    // // Evening forecast of tomorrow-morning Charge from tonight's known levers. `days` is
+    // // already OLDEST→NEWEST (what the forecaster wants); today's Effort is the newest day.
+    // // null (and the card hidden) until there are enough scored nights to anchor honestly.
+    // val forecast = remember(days) {
+        // val charge = days.mapNotNull { it.recovery }
+        // val effort = days.mapNotNull { it.strain }
+        // val sleeps = days.mapNotNull { it.totalSleepMin }
+        // val plannedHours = if (sleeps.isEmpty()) RecoveryForecaster.defaultNeedHours
+            // else (sleeps.sum() / sleeps.size) / 60.0
+        // RecoveryForecaster.forecast(
+            // recentCharge = charge,
+            // recentEffort = effort,
+            // todayEffort = ordered.firstOrNull()?.strain,
+            // plannedSleepHours = plannedHours,
+        // )
+    // }
 
-    // Range + filtered day list are hoisted ABOVE the lazy scaffold: these are @Composable
-    // state hooks (remember), which can't run inside the LazyListScope content lambda. The
-    // filtering is a cheap in-memory predicate; the freeze (#345) was the eager BUILDING of
-    // 800+ day cards, which the LazyColumn below now defers to what's on screen.
-    var range by remember { mutableStateOf(IntelRange.Month) }
-    val filtered = remember(ordered, range) {
-        val n = range.days ?: return@remember ordered
-        val cutoff = LocalDate.now().minusDays((n - 1).toLong()).toString()
-        ordered.filter { it.day >= cutoff }
-    }
+    // // Range + filtered day list are hoisted ABOVE the lazy scaffold: these are @Composable
+    // // state hooks (remember), which can't run inside the LazyListScope content lambda. The
+    // // filtering is a cheap in-memory predicate; the freeze (#345) was the eager BUILDING of
+    // // 800+ day cards, which the LazyColumn below now defers to what's on screen.
+    // var range by remember { mutableStateOf(IntelRange.Month) }
+    // val filtered = remember(ordered, range) {
+        // val n = range.days ?: return@remember ordered
+        // val cutoff = LocalDate.now().minusDays((n - 1).toLong()).toString()
+        // ordered.filter { it.day >= cutoff }
+    // }
 
-    LazyScreenScaffold(
-        title = uiString(R.string.l10n_intelligence_screen_intelligence_c698f940),
-        subtitle = "Charge, effort and rest - scored with the model, explained in plain terms.",
-    ) {
-        item { forecast?.let { ForecastCard(it) } }
-        item { ExplainerCard(effortScale) }
-        item { ModelBreakdownCard(effortScale) }
+    // LazyScreenScaffold(
+        // title = uiString(R.string.l10n_intelligence_screen_intelligence_c698f940),
+        // subtitle = "Charge, effort and rest - scored with the model, explained in plain terms.",
+    // ) {
+        // item { forecast?.let { ForecastCard(it) } }
+        // item { ExplainerCard(effortScale) }
+        // item { ModelBreakdownCard(effortScale) }
 
-        if (ordered.isEmpty()) {
-            item {
-                // While the strap is mid-offload, say so — an empty list reads as final otherwise (#77).
-                if (backfillNote != null) SyncingHistoryNote(chunks = backfillNote!!)
-                EmptyNote()
-            }
-        } else {
-            item {
-                // Header row: section label left, range control right. Lets you narrow the
-                // per-day list to a recent window (lexicographic YYYY-MM-DD compare == chronological).
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Metrics.gap),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Overline("Recent")
-                        Text(uiString(R.string.l10n_intelligence_screen_by_day_2e5d14ca), style = NoopType.title2, color = Palette.textPrimary)
-                    }
-                    SegmentedPillControl(
-                        items = IntelRange.entries.toList(),
-                        selection = range,
-                        label = { it.label },
-                        onSelect = { range = it },
-                    )
-                }
-            }
-            item {
-                Text(
-                    uiPlural(R.plurals.intelligence_days_count, filtered.size, filtered.size),
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
-            }
+        // if (ordered.isEmpty()) {
+            // item {
+                // // While the strap is mid-offload, say so — an empty list reads as final otherwise (#77).
+                // if (backfillNote != null) SyncingHistoryNote(chunks = backfillNote!!)
+                // EmptyNote()
+            // }
+        // } else {
+            // item {
+                // // Header row: section label left, range control right. Lets you narrow the
+                // // per-day list to a recent window (lexicographic YYYY-MM-DD compare == chronological).
+                // Row(
+                    // modifier = Modifier.fillMaxWidth(),
+                    // verticalAlignment = Alignment.CenterVertically,
+                    // horizontalArrangement = Arrangement.spacedBy(Metrics.gap),
+                // ) {
+                    // Column(modifier = Modifier.weight(1f)) {
+                        // Overline("Recent")
+                        // Text(uiString(R.string.l10n_intelligence_screen_by_day_2e5d14ca), style = NoopType.title2, color = Palette.textPrimary)
+                    // }
+                    // SegmentedPillControl(
+                        // items = IntelRange.entries.toList(),
+                        // selection = range,
+                        // label = { it.label },
+                        // onSelect = { range = it },
+                    // )
+                // }
+            // }
+            // item {
+                // Text(
+                    // uiPlural(R.plurals.intelligence_days_count, filtered.size, filtered.size),
+                    // style = NoopType.footnote,
+                    // color = Palette.textTertiary,
+                // )
+            // }
 
-            if (filtered.isEmpty()) {
-                item {
-                    NoopCard(padding = 18.dp) {
-                        Text(
-                            uiString(R.string.l10n_intelligence_screen_no_scored_days_in_this_window_03f1165b),
-                            style = NoopType.subhead,
-                            color = Palette.textSecondary,
-                        )
-                    }
-                }
-            } else {
-                // The lazily-built day list — only the visible cards are composed, so even an
-                // 800+ day "ALL" range no longer blocks the main thread. Keyed by day so scroll
-                // position and recomposition stay stable as the range changes.
-                items(filtered, key = { it.day }) { day -> DayCard(day, effortScale) }
-            }
-        }
-    }
-}
+            // if (filtered.isEmpty()) {
+                // item {
+                    // NoopCard(padding = 18.dp) {
+                        // Text(
+                            // uiString(R.string.l10n_intelligence_screen_no_scored_days_in_this_window_03f1165b),
+                            // style = NoopType.subhead,
+                            // color = Palette.textSecondary,
+                        // )
+                    // }
+                // }
+            // } else {
+                // // The lazily-built day list — only the visible cards are composed, so even an
+                // // 800+ day "ALL" range no longer blocks the main thread. Keyed by day so scroll
+                // // position and recomposition stay stable as the range changes.
+                // items(filtered, key = { it.day }) { day -> DayCard(day, effortScale) }
+            // }
+        // }
+    // }
+// }
 
 // MARK: - Tomorrow's Charge forecast hero (ported from IntelligenceView.forecastCard)
 //

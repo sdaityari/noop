@@ -93,641 +93,642 @@ import com.noop.ble.WhoopModel
 // LIQUID_HERO_FILL / LIQUID_HERO_RADIUS, redeclared here since those are file-private to TodayScreen.)
 private val LIVE_HERO_RADIUS: Dp = 26.dp
 
-@Composable
-fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
-    val live by viewModel.live.collectAsStateWithLifecycle()
-    // #628: the Oura ring's live wear/charge state (null for WHOOP / before evidence). Preferred by the
-    // "Worn" stat below, so removing the ring or putting it on the charger flips it instead of lingering.
-    val ouraWear by viewModel.ouraWearState.collectAsStateWithLifecycle()
-    // #2075: the console must read out the ACTIVE device, not whichever LiveState field is populated.
-    val activeIsWhoop by viewModel.activeIsWhoop.collectAsStateWithLifecycle()
-    val ouraBatteryPct by viewModel.ouraBatteryPct.collectAsStateWithLifecycle()
-    // #2305: a ring gets its own status line + reconnect in the slots the WHOOP picker / Connect row used
-    // to fill regardless of the active device.
-    val activeIsOura by viewModel.activeIsOura.collectAsStateWithLifecycle()
-    val ringPhase by viewModel.ouraLinkPhase.collectAsStateWithLifecycle()
-    val bpm by viewModel.bpm.collectAsStateWithLifecycle()
-    val selectedModel by viewModel.selectedModel.collectAsStateWithLifecycle()
-    // Active band name (MW-6) — names the band whose live data the console shows; falls back to "WHOOP".
-    val activeDeviceName by viewModel.activeDeviceName.collectAsStateWithLifecycle()
-    val activeWorkout by viewModel.activeWorkout.collectAsStateWithLifecycle()
-    val lastWorkout by viewModel.lastWorkout.collectAsStateWithLifecycle()
+// WHOOP-only, disabled in this fork
+// @Composable
+// fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
+    // val live by viewModel.live.collectAsStateWithLifecycle()
+    // // #628: the Oura ring's live wear/charge state (null for WHOOP / before evidence). Preferred by the
+    // // "Worn" stat below, so removing the ring or putting it on the charger flips it instead of lingering.
+    // val ouraWear by viewModel.ouraWearState.collectAsStateWithLifecycle()
+    // // #2075: the console must read out the ACTIVE device, not whichever LiveState field is populated.
+    // val activeIsWhoop by viewModel.activeIsWhoop.collectAsStateWithLifecycle()
+    // val ouraBatteryPct by viewModel.ouraBatteryPct.collectAsStateWithLifecycle()
+    // // #2305: a ring gets its own status line + reconnect in the slots the WHOOP picker / Connect row used
+    // // to fill regardless of the active device.
+    // val activeIsOura by viewModel.activeIsOura.collectAsStateWithLifecycle()
+    // val ringPhase by viewModel.ouraLinkPhase.collectAsStateWithLifecycle()
+    // val bpm by viewModel.bpm.collectAsStateWithLifecycle()
+    // val selectedModel by viewModel.selectedModel.collectAsStateWithLifecycle()
+    // // Active band name (MW-6) — names the band whose live data the console shows; falls back to "WHOOP".
+    // val activeDeviceName by viewModel.activeDeviceName.collectAsStateWithLifecycle()
+    // val activeWorkout by viewModel.activeWorkout.collectAsStateWithLifecycle()
+    // val lastWorkout by viewModel.lastWorkout.collectAsStateWithLifecycle()
 
-    // Exercise-distance preference (#1913). Stored workout data remains SI.
-    val context = LocalContext.current
-    val unitSystem = UnitPrefs.distanceSystem(context)
-    // Effort display scale (#268) — routes the live + saved workout Effort read-outs. Display-only.
-    val effortScale = UnitPrefs.effortScale(context)
-    // Same day-cycle gate as the liquid Today (LiquidScreenSky.kt): the time-of-day sky settles behind the
-    // top content when the user hasn't opted out; otherwise the scaffold paints the plain dark canvas.
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
+    // // Exercise-distance preference (#1913). Stored workout data remains SI.
+    // val context = LocalContext.current
+    // val unitSystem = UnitPrefs.distanceSystem(context)
+    // // Effort display scale (#268) — routes the live + saved workout Effort read-outs. Display-only.
+    // val effortScale = UnitPrefs.effortScale(context)
+    // // Same day-cycle gate as the liquid Today (LiquidScreenSky.kt): the time-of-day sky settles behind the
+    // // top content when the user hasn't opted out; otherwise the scaffold paints the plain dark canvas.
+    // val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
+    // val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
 
-    // The runtime Bluetooth permission gates scanning. If it isn't granted, the Connect button
-    // REQUESTS it (rather than silently doing nothing), then connects once allowed. Shared with
-    // Settings → Re-scan via rememberRequestScan so no entry point can forget the gate (issue #1).
-    val requestConnect = rememberRequestScan { viewModel.connect() }
+    // // The runtime Bluetooth permission gates scanning. If it isn't granted, the Connect button
+    // // REQUESTS it (rather than silently doing nothing), then connects once allowed. Shared with
+    // // Settings → Re-scan via rememberRequestScan so no entry point can forget the gate (issue #1).
+    // val requestConnect = rememberRequestScan { viewModel.connect() }
 
-    // Keep the realtime HR stream on while this screen is visible (ref-counted in the ViewModel, so
-    // navigating to Health Monitor — which also wants it — doesn't stop it). Refresh battery on bond.
-    DisposableEffect(Unit) {
-        viewModel.requestRealtimeHr()
-        onDispose { viewModel.releaseRealtimeHr() }
-    }
-    LaunchedEffect(live.bonded) {
-        if (live.bonded) viewModel.getBattery()
-    }
+    // // Keep the realtime HR stream on while this screen is visible (ref-counted in the ViewModel, so
+    // // navigating to Health Monitor — which also wants it — doesn't stop it). Refresh battery on bond.
+    // DisposableEffect(Unit) {
+        // viewModel.requestRealtimeHr()
+        // onDispose { viewModel.releaseRealtimeHr() }
+    // }
+    // LaunchedEffect(live.bonded) {
+        // if (live.bonded) viewModel.getBattery()
+    // }
 
-    // Gated on the active device actually BEING a WHOOP (#2075). LiveState is one object every live
-    // source writes into, so `connected && bonded` stays true for a bonded strap while an Oura ring is
-    // the device on screen. That showed the WHOOP pill, the WHOOP charge and WHOOP-only controls under
-    // the ring's name, and made the pill's own ring branch unreachable, because this one is tested first.
-    val activeConnection = activeIsWhoop && live.connected && live.bonded
+    // // Gated on the active device actually BEING a WHOOP (#2075). LiveState is one object every live
+    // // source writes into, so `connected && bonded` stays true for a bonded strap while an Oura ring is
+    // // the device on screen. That showed the WHOOP pill, the WHOOP charge and WHOOP-only controls under
+    // // the ring's name, and made the pill's own ring branch unreachable, because this one is tested first.
+    // val activeConnection = activeIsWhoop && live.connected && live.bonded
 
-    // Live HR zone for the focal readout's colour world (presentation only — same shared HrZones model
-    // the live-workout screen uses). 0 = below Zone 1 / no HR yet.
-    val profile = remember { ProfileStore.from(context.applicationContext) }
-    val zoneSet = remember(profile.hrMax, profile.hrZoneThresholds) { profile.hrZoneSet }
-    val liveZone = bpm?.let { zoneSet.zoneNumber(it.toDouble()) } ?: 0
+    // // Live HR zone for the focal readout's colour world (presentation only — same shared HrZones model
+    // // the live-workout screen uses). 0 = below Zone 1 / no HR yet.
+    // val profile = remember { ProfileStore.from(context.applicationContext) }
+    // val zoneSet = remember(profile.hrMax, profile.hrZoneThresholds) { profile.hrZoneSet }
+    // val liveZone = bpm?.let { zoneSet.zoneNumber(it.toDouble()) } ?: 0
 
-    // HR-zone coaching state, shown read-only here; the toggles live in Automations.
-    val zoneCoaching by viewModel.zoneCoaching.collectAsStateWithLifecycle()
-    val zone5Bpm = zoneSet.zones.firstOrNull { it.number == 5 }?.lower?.roundToInt() ?: 0
+    // // HR-zone coaching state, shown read-only here; the toggles live in Automations.
+    // val zoneCoaching by viewModel.zoneCoaching.collectAsStateWithLifecycle()
+    // val zone5Bpm = zoneSet.zones.firstOrNull { it.number == 5 }?.lower?.roundToInt() ?: 0
 
-    // PERF (#707): the eager ScreenScaffold built (and accessibility-walked) every section up front; on a
-    // live-ticking console that long column is what the Compose semantics copy hits each scroll frame.
-    // Hoisting these two presentation-only sheet toggles out of the (now-lazy) content lambda — they were
-    // shared across sibling sections — and rendering the sheets at body level (an overlay either way, so
-    // appearance/behaviour-identical) lets the body migrate to LazyScreenScaffold below. Each former
-    // top-level child becomes one `item { }` in the SAME order/spacing, so only on-screen sections compose
-    // and semanticize. The live/bpm body reads are intentionally LEFT as-is (this screen's whole purpose is
-    // the live readout); see the report note.
-    var showSportPicker by remember { mutableStateOf(false) }
-    var showHrvSnapshot by remember { mutableStateOf(false) }
-    // Live workout mode (#238): the full-screen in-exercise overlay. Normally opened at workout START
-    // (StartWorkoutSheet); this lets the Today "workout in progress" indicator re-open it for a session
-    // already in flight by consuming the ViewModel's one-shot on appear (iOS parity:
-    // LiveView.consumeActiveWorkoutRequest). Closing just hides it; the workout keeps recording.
-    var showLiveWorkout by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        // consumeActiveWorkoutRequest() returns true exactly once per raise, and only while a workout is
-        // active, so a stale flag can never open an empty overlay.
-        if (viewModel.consumeActiveWorkoutRequest()) showLiveWorkout = true
-    }
+    // // PERF (#707): the eager ScreenScaffold built (and accessibility-walked) every section up front; on a
+    // // live-ticking console that long column is what the Compose semantics copy hits each scroll frame.
+    // // Hoisting these two presentation-only sheet toggles out of the (now-lazy) content lambda — they were
+    // // shared across sibling sections — and rendering the sheets at body level (an overlay either way, so
+    // // appearance/behaviour-identical) lets the body migrate to LazyScreenScaffold below. Each former
+    // // top-level child becomes one `item { }` in the SAME order/spacing, so only on-screen sections compose
+    // // and semanticize. The live/bpm body reads are intentionally LEFT as-is (this screen's whole purpose is
+    // // the live readout); see the report note.
+    // var showSportPicker by remember { mutableStateOf(false) }
+    // var showHrvSnapshot by remember { mutableStateOf(false) }
+    // // Live workout mode (#238): the full-screen in-exercise overlay. Normally opened at workout START
+    // // (StartWorkoutSheet); this lets the Today "workout in progress" indicator re-open it for a session
+    // // already in flight by consuming the ViewModel's one-shot on appear (iOS parity:
+    // // LiveView.consumeActiveWorkoutRequest). Closing just hides it; the workout keeps recording.
+    // var showLiveWorkout by remember { mutableStateOf(false) }
+    // LaunchedEffect(Unit) {
+        // // consumeActiveWorkoutRequest() returns true exactly once per raise, and only while a workout is
+        // // active, so a stale flag can never open an empty overlay.
+        // if (viewModel.consumeActiveWorkoutRequest()) showLiveWorkout = true
+    // }
 
-    // GPS workout sport picker — the shared sheet (also used on the Workouts screen, #115). Rendered at
-    // body level so it floats over Live as an overlay regardless of list position (unchanged behaviour).
-    if (showSportPicker) {
-        StartWorkoutSheet(vm = viewModel, onDismiss = { showSportPicker = false })
-    }
+    // // GPS workout sport picker — the shared sheet (also used on the Workouts screen, #115). Rendered at
+    // // body level so it floats over Live as an overlay regardless of list position (unchanged behaviour).
+    // if (showSportPicker) {
+        // StartWorkoutSheet(vm = viewModel, onDismiss = { showSportPicker = false })
+    // }
 
-    // Manual HRV snapshot (#127) — a still, seated 60s R-R reading. A plain full-screen Dialog so it floats
-    // over Live; gated on a bonded connection (the reading needs the live R-R stream).
-    if (showHrvSnapshot) {
-        Dialog(
-            onDismissRequest = { showHrvSnapshot = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            // Tell the reading where its R-R is coming from so the caveat is honest: a WHOOP 5/MG derives
-            // R-R from the optical pulse signal (noisier) while a WHOOP 4 / chest strap is electrical R-R.
-            // Driven off the picked strap model.
-            val hrvSource = when (selectedModel) {
-                WhoopModel.WHOOP5_MG -> SpotHrvReading.Source.OPTICAL_PPG
-                WhoopModel.WHOOP4 -> SpotHrvReading.Source.CHEST_STRAP
-            }
-            HrvSnapshotScreen(
-                viewModel = viewModel,
-                source = hrvSource,
-                onClose = { showHrvSnapshot = false },
-            )
-        }
-    }
+    // // Manual HRV snapshot (#127) — a still, seated 60s R-R reading. A plain full-screen Dialog so it floats
+    // // over Live; gated on a bonded connection (the reading needs the live R-R stream).
+    // if (showHrvSnapshot) {
+        // Dialog(
+            // onDismissRequest = { showHrvSnapshot = false },
+            // properties = DialogProperties(usePlatformDefaultWidth = false),
+        // ) {
+            // // Tell the reading where its R-R is coming from so the caveat is honest: a WHOOP 5/MG derives
+            // // R-R from the optical pulse signal (noisier) while a WHOOP 4 / chest strap is electrical R-R.
+            // // Driven off the picked strap model.
+            // val hrvSource = when (selectedModel) {
+                // WhoopModel.WHOOP5_MG -> SpotHrvReading.Source.OPTICAL_PPG
+                // WhoopModel.WHOOP4 -> SpotHrvReading.Source.CHEST_STRAP
+            // }
+            // HrvSnapshotScreen(
+                // viewModel = viewModel,
+                // source = hrvSource,
+                // onClose = { showHrvSnapshot = false },
+            // )
+        // }
+    // }
 
-    // The full-screen live-workout overlay (#238). A plain full-screen Dialog so it floats over Live, the
-    // same idiom WorkoutStartSection uses; opened by the Today indicator's one-shot above (or a future
-    // in-screen re-open). Guarded on an active workout so it never shows an empty overlay. Dismiss hides it;
-    // End (inside) stops the workout.
-    if (showLiveWorkout && activeWorkout != null) {
-        Dialog(
-            onDismissRequest = { showLiveWorkout = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            LiveWorkoutScreen(vm = viewModel, onClose = { showLiveWorkout = false })
-        }
-    }
+    // // The full-screen live-workout overlay (#238). A plain full-screen Dialog so it floats over Live, the
+    // // same idiom WorkoutStartSection uses; opened by the Today indicator's one-shot above (or a future
+    // // in-screen re-open). Guarded on an active workout so it never shows an empty overlay. Dismiss hides it;
+    // // End (inside) stops the workout.
+    // if (showLiveWorkout && activeWorkout != null) {
+        // Dialog(
+            // onDismissRequest = { showLiveWorkout = false },
+            // properties = DialogProperties(usePlatformDefaultWidth = false),
+        // ) {
+            // LiveWorkoutScreen(vm = viewModel, onClose = { showLiveWorkout = false })
+        // }
+    // }
 
-    LazyScreenScaffold(
-        title = uiString(R.string.l10n_live_screen_live_body_console_54838e06),
-        subtitle = "Current physiology, strap trust, and session controls",
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
-        // behind the header + hero and the cards float over the flat canvas below. Reuses the shared
-        // LiquidScreenSky() slot verbatim; when the day-cycle background is off, the scaffold paints the
-        // plain surface instead (matching the liquid Today's showDayCycleBackground gate).
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
-    ) {
+    // LazyScreenScaffold(
+        // title = uiString(R.string.l10n_live_screen_live_body_console_54838e06),
+        // subtitle = "Current physiology, strap trust, and session controls",
+        // // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
+        // // behind the header + hero and the cards float over the flat canvas below. Reuses the shared
+        // // LiquidScreenSky() slot verbatim; when the day-cycle background is off, the scaffold paints the
+        // // plain surface instead (matching the liquid Today's showDayCycleBackground gate).
+        // topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
+        // // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
+        // // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
+        // fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
+    // ) {
 
-        // Active band row (MW-6) — names the band the console is reading, with a "Manage devices"
-        // affordance that opens the Devices screen. Additive; the connect/disconnect controls below are
-        // untouched. Mirrors the iOS Live screen's active-band header + Manage-devices link.
-        item {
-        ActiveBandRow(name = activeDeviceName ?: "WHOOP", onManageDevices = onManageDevices)
-        }
+        // // Active band row (MW-6) — names the band the console is reading, with a "Manage devices"
+        // // affordance that opens the Devices screen. Additive; the connect/disconnect controls below are
+        // // untouched. Mirrors the iOS Live screen's active-band header + Manage-devices link.
+        // item {
+        // ActiveBandRow(name = activeDeviceName ?: "WHOOP", onManageDevices = onManageDevices)
+        // }
 
-        // Console header — the pill + a connection-mode badge (+ a live SYNCING badge during a history
-        // offload), with battery / worn / last-sync stats. Mirrors the macOS consoleHeader.
-        item {
-        ConsoleHeader(live = live, activeConnection = activeConnection, ouraWear = ouraWear,
-            activeIsWhoop = activeIsWhoop, ouraBatteryPct = ouraBatteryPct)
-        }
+        // // Console header — the pill + a connection-mode badge (+ a live SYNCING badge during a history
+        // // offload), with battery / worn / last-sync stats. Mirrors the macOS consoleHeader.
+        // item {
+        // ConsoleHeader(live = live, activeConnection = activeConnection, ouraWear = ouraWear,
+            // activeIsWhoop = activeIsWhoop, ouraBatteryPct = ouraBatteryPct)
+        // }
 
-        // Primary Connect affordance, surfaced ABOVE the fold whenever there's no link — the real
-        // Connect control otherwise lives far below, past the Signal Trust grid, so an offline user
-        // saw only inert copy up top. Gated purely on `!live.connected`, so it disappears the instant
-        // the radio connects. Mirrors the macOS offlineConnectCallout.
-        // WHOOP only (#2305): under a ring this card named the ring over a button that ran a WHOOP
-        // connect — the #2303 reporter's Re-scan ran a full 5/MG handshake with the ring active.
-        if (activeIsWhoop && !live.connected) {
-            item {
-            OfflineConnectCallout(
-                scanning = live.scanning,
-                onConnect = { requestConnect() },
-            )
-            }
-        }
-        // The ring's own above-the-fold affordance: its link phase and a reconnect, shown until `auth OK`
-        // — the same "no link yet" slot the WHOOP callout fills.
-        if (activeIsOura && ringPhase != com.noop.ble.OuraLiveSource.LinkPhase.AUTHENTICATED) {
-            item {
-            RingConnectCallout(phase = ringPhase, onReconnect = { viewModel.reconnectOuraRing() })
-            }
-        }
+        // // Primary Connect affordance, surfaced ABOVE the fold whenever there's no link — the real
+        // // Connect control otherwise lives far below, past the Signal Trust grid, so an offline user
+        // // saw only inert copy up top. Gated purely on `!live.connected`, so it disappears the instant
+        // // the radio connects. Mirrors the macOS offlineConnectCallout.
+        // // WHOOP only (#2305): under a ring this card named the ring over a button that ran a WHOOP
+        // // connect — the #2303 reporter's Re-scan ran a full 5/MG handshake with the ring active.
+        // if (activeIsWhoop && !live.connected) {
+            // item {
+            // OfflineConnectCallout(
+                // scanning = live.scanning,
+                // onConnect = { requestConnect() },
+            // )
+            // }
+        // }
+        // // The ring's own above-the-fold affordance: its link phase and a reconnect, shown until `auth OK`
+        // // — the same "no link yet" slot the WHOOP callout fills.
+        // if (activeIsOura && ringPhase != com.noop.ble.OuraLiveSource.LinkPhase.AUTHENTICATED) {
+            // item {
+            // RingConnectCallout(phase = ringPhase, onReconnect = { viewModel.reconnectOuraRing() })
+            // }
+        // }
 
-        // Why it's in this state and what to try (permission, strap busy, not found…).
-        live.statusNote?.let { note ->
-            item {
-            Text(
-                note,
-                style = NoopType.footnote,
-                color = Palette.textSecondary,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            }
-        }
+        // // Why it's in this state and what to try (permission, strap busy, not found…).
+        // live.statusNote?.let { note ->
+            // item {
+            // Text(
+                // note,
+                // style = NoopType.footnote,
+                // color = Palette.textSecondary,
+                // modifier = Modifier.fillMaxWidth(),
+            // )
+            // }
+        // }
 
-        // Strap wiped its Bluetooth bond (firmware reset / official WHOOP app re-bond): show the forget+
-        // re-pair steps in-app instead of looping a dead reconnect — parity with the macOS v1.73 banner.
-        live.reconnectGuide?.let { guide ->
-            item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Palette.surfaceRaised, RoundedCornerShape(12.dp))
-                    .border(1.dp, Palette.statusWarning.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                Text(
-                    uiString(R.string.l10n_live_screen_can_t_connect_your_strap_s_cf78be83),
-                    style = NoopType.subhead,
-                    color = Palette.textPrimary,
-                )
-                Text(guide, style = NoopType.footnote, color = Palette.textSecondary)
-            }
-            }
-        }
+        // // Strap wiped its Bluetooth bond (firmware reset / official WHOOP app re-bond): show the forget+
+        // // re-pair steps in-app instead of looping a dead reconnect — parity with the macOS v1.73 banner.
+        // live.reconnectGuide?.let { guide ->
+            // item {
+            // Column(
+                // modifier = Modifier
+                    // .fillMaxWidth()
+                    // .background(Palette.surfaceRaised, RoundedCornerShape(12.dp))
+                    // .border(1.dp, Palette.statusWarning.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                    // .padding(12.dp),
+                // verticalArrangement = Arrangement.spacedBy(3.dp),
+            // ) {
+                // Text(
+                    // uiString(R.string.l10n_live_screen_can_t_connect_your_strap_s_cf78be83),
+                    // style = NoopType.subhead,
+                    // color = Palette.textPrimary,
+                // )
+                // Text(guide, style = NoopType.footnote, color = Palette.textSecondary)
+            // }
+            // }
+        // }
 
-        // Honest sync outcome for a cloud-free app. While offloading, say so plainly — the brief
-        // "· syncing" pill suffix is easy to miss (#91/#93). Otherwise: a non-silent error if the
-        // last offload stalled, else a relative "history synced N ago". (PR #85; sync-visibility v1.70)
-        // The item is gated on this block actually having something to render — in the old eager Column an
-        // empty branch produced NO child (no spacing gap); an unconditional lazy `item {}` would instead
-        // insert a 0-height row that `spacedBy(20.dp)` flanks, so the guard preserves the exact spacing.
-        if (live.backfilling || live.lastSyncError != null || live.lastSyncAt != null) {
-        item {
-        if (live.backfilling) {
-            // INDETERMINATE on purpose: the strap never tells us how many records remain, so a percent
-            // would be a lie. A small spinner + the live acked-chunk count is the honest "it's working"
-            // signal. The chunk count only appears once the first chunk lands (0 reads as "starting"). (#93)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(13.dp),
-                    strokeWidth = 2.dp,
-                    color = Palette.accent,
-                )
-                Text(
-                    if (live.syncChunksThisSession > 0)
-                        "Syncing your strap history… ${live.syncChunksThisSession} chunks pulled"
-                    else "Syncing your strap history…",
-                    style = NoopType.footnote,
-                    color = Palette.textSecondary,
-                )
-            }
-        } else {
-            val syncError = live.lastSyncError
-            if (syncError != null) {
-                Text(
-                    syncError,
-                    style = NoopType.footnote,
-                    color = Palette.statusWarning,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else {
-                live.lastSyncAt?.let { at ->
-                    Text(
-                        uiString(R.string.l10n_live_screen_history_synced_relativeago_at_0ece753a, relativeAgo(at)),
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        }
-        }
-        }
+        // // Honest sync outcome for a cloud-free app. While offloading, say so plainly — the brief
+        // // "· syncing" pill suffix is easy to miss (#91/#93). Otherwise: a non-silent error if the
+        // // last offload stalled, else a relative "history synced N ago". (PR #85; sync-visibility v1.70)
+        // // The item is gated on this block actually having something to render — in the old eager Column an
+        // // empty branch produced NO child (no spacing gap); an unconditional lazy `item {}` would instead
+        // // insert a 0-height row that `spacedBy(20.dp)` flanks, so the guard preserves the exact spacing.
+        // if (live.backfilling || live.lastSyncError != null || live.lastSyncAt != null) {
+        // item {
+        // if (live.backfilling) {
+            // // INDETERMINATE on purpose: the strap never tells us how many records remain, so a percent
+            // // would be a lie. A small spinner + the live acked-chunk count is the honest "it's working"
+            // // signal. The chunk count only appears once the first chunk lands (0 reads as "starting"). (#93)
+            // Row(
+                // verticalAlignment = Alignment.CenterVertically,
+                // horizontalArrangement = Arrangement.spacedBy(8.dp),
+                // modifier = Modifier.fillMaxWidth(),
+            // ) {
+                // CircularProgressIndicator(
+                    // modifier = Modifier.size(13.dp),
+                    // strokeWidth = 2.dp,
+                    // color = Palette.accent,
+                // )
+                // Text(
+                    // if (live.syncChunksThisSession > 0)
+                        // "Syncing your strap history… ${live.syncChunksThisSession} chunks pulled"
+                    // else "Syncing your strap history…",
+                    // style = NoopType.footnote,
+                    // color = Palette.textSecondary,
+                // )
+            // }
+        // } else {
+            // val syncError = live.lastSyncError
+            // if (syncError != null) {
+                // Text(
+                    // syncError,
+                    // style = NoopType.footnote,
+                    // color = Palette.statusWarning,
+                    // modifier = Modifier.fillMaxWidth(),
+                // )
+            // } else {
+                // live.lastSyncAt?.let { at ->
+                    // Text(
+                        // uiString(R.string.l10n_live_screen_history_synced_relativeago_at_0ece753a, relativeAgo(at)),
+                        // style = NoopType.footnote,
+                        // color = Palette.textTertiary,
+                        // modifier = Modifier.fillMaxWidth(),
+                    // )
+                // }
+            // }
+        // }
+        // }
+        // }
 
-        // Body console — focal live HR VESSEL + live physiology (R-R thread, rolling RMSSD, frame/event).
-        item {
-        BodyConsole(live = live, bpm = bpm, activeConnection = activeConnection, zone = liveZone, hrMax = profile.hrMax,
-            activeIsOura = activeIsOura, ringPhase = ringPhase)
-        }
+        // // Body console — focal live HR VESSEL + live physiology (R-R thread, rolling RMSSD, frame/event).
+        // item {
+        // BodyConsole(live = live, bpm = bpm, activeConnection = activeConnection, zone = liveZone, hrMax = profile.hrMax,
+            // activeIsOura = activeIsOura, ringPhase = ringPhase)
+        // }
 
-        // Signal Trust rail — one tile per signal that has to be current for the console to be trusted.
-        item {
-        SignalTrustRail(live = live, bpm = bpm, activeConnection = activeConnection,
-            activeIsWhoop = activeIsWhoop, ouraBatteryPct = ouraBatteryPct)
-        }
+        // // Signal Trust rail — one tile per signal that has to be current for the console to be trusted.
+        // item {
+        // SignalTrustRail(live = live, bpm = bpm, activeConnection = activeConnection,
+            // activeIsWhoop = activeIsWhoop, ouraBatteryPct = ouraBatteryPct)
+        // }
 
-        // Max HR + the top-zone entry threshold (read-only; manage coaching in Automations).
-        item {
-        MaxHrZoneCard(hrMax = profile.hrMax, zone5Bpm = zone5Bpm, coachingOn = zoneCoaching)
-        }
+        // // Max HR + the top-zone entry threshold (read-only; manage coaching in Automations).
+        // item {
+        // MaxHrZoneCard(hrMax = profile.hrMax, zone5Bpm = zone5Bpm, coachingOn = zoneCoaching)
+        // }
 
-        // (The Start-workout sheet + HRV-snapshot Dialog were hoisted to the body above — they're overlays
-        // that float regardless of list position, so this is appearance/behaviour-identical and keeps the
-        // composable-only `remember`/Dialog out of the LazyListScope lambda.)
+        // // (The Start-workout sheet + HRV-snapshot Dialog were hoisted to the body above — they're overlays
+        // // that float regardless of list position, so this is appearance/behaviour-identical and keeps the
+        // // composable-only `remember`/Dialog out of the LazyListScope lambda.)
 
-        // Session console — record or inspect the current stream.
-        item {
-        SectionHeader(title = uiString(R.string.l10n_live_screen_session_f7f1997c), overline = "Record or inspect the current stream")
-        }
+        // // Session console — record or inspect the current stream.
+        // item {
+        // SectionHeader(title = uiString(R.string.l10n_live_screen_session_f7f1997c), overline = "Record or inspect the current stream")
+        // }
 
-        // Manual workout — start/stop a session yourself; records HR + strain until you end it.
-        // This block emits MULTIPLE siblings in its `else` branch (the actions Row, the last-workout note,
-        // the HRV button), which in the old eager scaffold were spaced by the column's `spacedBy(20.dp)`.
-        // Wrapping the whole block in one lazy item, they'd lose that inter-child spacing — so an explicit
-        // `Column(spacedBy(20.dp))` inside the item reproduces the exact gaps (the if-branch's single card
-        // is unaffected). Spacing to the neighbouring items is the LazyColumn's own `spacedBy(20.dp)`.
-        item {
-        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        val w = activeWorkout
-        if (w != null) {
-            var confirmingEnd by remember(w.startMs) { mutableStateOf(false) }
-            var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
-            LaunchedEffect(w.startMs) {
-                while (true) { nowMs = System.currentTimeMillis(); delay(1000) }
-            }
-            val elapsedS = ActiveWorkoutClock.activeElapsedSeconds(
-                startMs = w.startMs, pausedAtMs = w.pausedAtMs,
-                pausedDurationMs = w.pausedDurationMs, nowMs = nowMs,
-            )
-            NoopCard(tint = Palette.effortColor) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text(uiString(R.string.l10n_live_screen_w_sport_name_uppercase_e59bc678, w.sport.name.uppercase()), style = NoopType.overline, color = Palette.statusCritical)
-                        // A frozen clock alone is ambiguous with a STALLED one, so say which it is. Reuses
-                        // the string #1533 already localized rather than minting new copy for a tag.
-                        if (w.pausedAtMs != null) {
-                            Spacer(Modifier.width(Metrics.space8))
-                            Text(uiString(R.string.workout_action_paused), style = NoopType.overline, color = Palette.textSecondary)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Text(
-                            // Shared clock: M:SS up to an hour, H:MM:SS past it (so a long session reads
-                            // "1:30:00", not "90:00"), the same format the Today indicator uses.
-                            elapsedClock(elapsedS),
-                            style = NoopType.number(22f), color = Palette.textPrimary,
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-                        StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_hr_f187928f), value = bpm?.toString() ?: "—",
-                            accent = if (bpm == null) Palette.textPrimary else Palette.metricRose)
-                        StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_avg_cdc93143), value = if (w.avgHr > 0) "${w.avgHr}" else "—")
-                        StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_peak_c83dbbd3), value = if (w.peakHr > 0) "${w.peakHr}" else "—")
-                        StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_effort_8c974bc6), value = UnitFormatter.effortDisplay(w.liveStrain, effortScale),
-                            accent = Palette.strainColor(w.liveStrain))
-                    }
-                    if (w.gpsEnabled) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-                            StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_distance_42320809), value = liveDistance(w.distanceM, unitSystem))
-                            StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_pace_7a9a6226), value = w.paceSecPerKm?.let { livePace(it, unitSystem) } ?: "—")
-                        }
-                    }
-                    // The card used to offer End and nothing else, so the only IRREVERSIBLE control was the
-                    // one reachable without opening the live overlay, while Pause — the reversible one —
-                    // was not. One toggle: a paused session has exactly one sensible next action.
-                    Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
-                        Button(
-                            onClick = { viewModel.toggleWorkoutPause() },
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        ) {
-                            Text(
-                                if (w.pausedAtMs != null) uiString(R.string.workout_action_resume)
-                                else uiString(R.string.workout_action_pause),
-                                style = NoopType.captionNumber,
-                            )
-                        }
-                        Button(
-                            onClick = { confirmingEnd = true },
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Palette.statusCritical, contentColor = Palette.surfaceBase,
-                            ),
-                        ) { Text(uiString(R.string.l10n_live_screen_end_workout_3e8d6238), style = NoopType.captionNumber) }
-                    }
-                }
-            }
-            if (confirmingEnd) {
-                EndWorkoutConfirmationDialog(
-                    onConfirm = {
-                        confirmingEnd = false
-                        viewModel.endWorkout()
-                    },
-                    onDismiss = { confirmingEnd = false },
-                )
-            }
-        } else {
-            // Start-workout + a Refresh-battery action, gated on a live link (parity with the macOS
-            // sessionActions). The Refresh button re-reads strap battery / connection on demand.
-            Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
-                Button(
-                    onClick = { showSportPicker = true },
-                    modifier = Modifier.weight(1f),
-                    enabled = activeConnection,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Palette.accent, contentColor = Palette.surfaceBase,
-                    ),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_live_screen_start_workout_d0f3f2cd), style = NoopType.captionNumber,
-                        maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
-                    )
-                }
-                OutlinedButton(
-                    onClick = { viewModel.getBattery() },
-                    modifier = Modifier.weight(1f),
-                    enabled = activeConnection,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
-                ) {
-                    Icon(
-                        Icons.Filled.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp).padding(end = 4.dp),
-                    )
-                    Text(
-                        uiString(R.string.l10n_live_screen_refresh_56e3badc), style = NoopType.captionNumber,
-                        maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
-                    )
-                }
-            }
-            lastWorkout?.let { row ->
-                val mins = ((row.durationS ?: 0.0) / 60).toInt()
-                val parts = listOfNotNull(
-                    "$mins min",
-                    row.distanceM?.let { liveDistance(it, unitSystem) },
-                    row.avgHr?.let { "$it avg bpm" },
-                    row.strain?.let { "strain ${UnitFormatter.effortDisplay(it, effortScale)}" },
-                )
-                Text(
-                    uiString(R.string.live_workout_saved_summary, row.sport, parts.joinToString(" · ")),
-                    style = NoopType.footnote, color = Palette.textSecondary,
-                )
-                row.routePolyline?.let { RouteCanvas(it, modifier = Modifier.padding(top = 8.dp)) }
-            }
+        // // Manual workout — start/stop a session yourself; records HR + strain until you end it.
+        // // This block emits MULTIPLE siblings in its `else` branch (the actions Row, the last-workout note,
+        // // the HRV button), which in the old eager scaffold were spaced by the column's `spacedBy(20.dp)`.
+        // // Wrapping the whole block in one lazy item, they'd lose that inter-child spacing — so an explicit
+        // // `Column(spacedBy(20.dp))` inside the item reproduces the exact gaps (the if-branch's single card
+        // // is unaffected). Spacing to the neighbouring items is the LazyColumn's own `spacedBy(20.dp)`.
+        // item {
+        // Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        // val w = activeWorkout
+        // if (w != null) {
+            // var confirmingEnd by remember(w.startMs) { mutableStateOf(false) }
+            // var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
+            // LaunchedEffect(w.startMs) {
+                // while (true) { nowMs = System.currentTimeMillis(); delay(1000) }
+            // }
+            // val elapsedS = ActiveWorkoutClock.activeElapsedSeconds(
+                // startMs = w.startMs, pausedAtMs = w.pausedAtMs,
+                // pausedDurationMs = w.pausedDurationMs, nowMs = nowMs,
+            // )
+            // NoopCard(tint = Palette.effortColor) {
+                // Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        // Text(uiString(R.string.l10n_live_screen_w_sport_name_uppercase_e59bc678, w.sport.name.uppercase()), style = NoopType.overline, color = Palette.statusCritical)
+                        // // A frozen clock alone is ambiguous with a STALLED one, so say which it is. Reuses
+                        // // the string #1533 already localized rather than minting new copy for a tag.
+                        // if (w.pausedAtMs != null) {
+                            // Spacer(Modifier.width(Metrics.space8))
+                            // Text(uiString(R.string.workout_action_paused), style = NoopType.overline, color = Palette.textSecondary)
+                        // }
+                        // Spacer(Modifier.weight(1f))
+                        // Text(
+                            // // Shared clock: M:SS up to an hour, H:MM:SS past it (so a long session reads
+                            // // "1:30:00", not "90:00"), the same format the Today indicator uses.
+                            // elapsedClock(elapsedS),
+                            // style = NoopType.number(22f), color = Palette.textPrimary,
+                        // )
+                    // }
+                    // Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
+                        // StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_hr_f187928f), value = bpm?.toString() ?: "—",
+                            // accent = if (bpm == null) Palette.textPrimary else Palette.metricRose)
+                        // StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_avg_cdc93143), value = if (w.avgHr > 0) "${w.avgHr}" else "—")
+                        // StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_peak_c83dbbd3), value = if (w.peakHr > 0) "${w.peakHr}" else "—")
+                        // StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_effort_8c974bc6), value = UnitFormatter.effortDisplay(w.liveStrain, effortScale),
+                            // accent = Palette.strainColor(w.liveStrain))
+                    // }
+                    // if (w.gpsEnabled) {
+                        // Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
+                            // StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_distance_42320809), value = liveDistance(w.distanceM, unitSystem))
+                            // StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_pace_7a9a6226), value = w.paceSecPerKm?.let { livePace(it, unitSystem) } ?: "—")
+                        // }
+                    // }
+                    // // The card used to offer End and nothing else, so the only IRREVERSIBLE control was the
+                    // // one reachable without opening the live overlay, while Pause — the reversible one —
+                    // // was not. One toggle: a paused session has exactly one sensible next action.
+                    // Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
+                        // Button(
+                            // onClick = { viewModel.toggleWorkoutPause() },
+                            // modifier = Modifier.weight(1f),
+                            // contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        // ) {
+                            // Text(
+                                // if (w.pausedAtMs != null) uiString(R.string.workout_action_resume)
+                                // else uiString(R.string.workout_action_pause),
+                                // style = NoopType.captionNumber,
+                            // )
+                        // }
+                        // Button(
+                            // onClick = { confirmingEnd = true },
+                            // modifier = Modifier.weight(1f),
+                            // contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            // colors = ButtonDefaults.buttonColors(
+                                // containerColor = Palette.statusCritical, contentColor = Palette.surfaceBase,
+                            // ),
+                        // ) { Text(uiString(R.string.l10n_live_screen_end_workout_3e8d6238), style = NoopType.captionNumber) }
+                    // }
+                // }
+            // }
+            // if (confirmingEnd) {
+                // EndWorkoutConfirmationDialog(
+                    // onConfirm = {
+                        // confirmingEnd = false
+                        // viewModel.endWorkout()
+                    // },
+                    // onDismiss = { confirmingEnd = false },
+                // )
+            // }
+        // } else {
+            // // Start-workout + a Refresh-battery action, gated on a live link (parity with the macOS
+            // // sessionActions). The Refresh button re-reads strap battery / connection on demand.
+            // Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
+                // Button(
+                    // onClick = { showSportPicker = true },
+                    // modifier = Modifier.weight(1f),
+                    // enabled = activeConnection,
+                    // contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    // colors = ButtonDefaults.buttonColors(
+                        // containerColor = Palette.accent, contentColor = Palette.surfaceBase,
+                    // ),
+                // ) {
+                    // Text(
+                        // uiString(R.string.l10n_live_screen_start_workout_d0f3f2cd), style = NoopType.captionNumber,
+                        // maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+                    // )
+                // }
+                // OutlinedButton(
+                    // onClick = { viewModel.getBattery() },
+                    // modifier = Modifier.weight(1f),
+                    // enabled = activeConnection,
+                    // contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    // colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
+                // ) {
+                    // Icon(
+                        // Icons.Filled.Refresh,
+                        // contentDescription = null,
+                        // modifier = Modifier.size(18.dp).padding(end = 4.dp),
+                    // )
+                    // Text(
+                        // uiString(R.string.l10n_live_screen_refresh_56e3badc), style = NoopType.captionNumber,
+                        // maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+                    // )
+                // }
+            // }
+            // lastWorkout?.let { row ->
+                // val mins = ((row.durationS ?: 0.0) / 60).toInt()
+                // val parts = listOfNotNull(
+                    // "$mins min",
+                    // row.distanceM?.let { liveDistance(it, unitSystem) },
+                    // row.avgHr?.let { "$it avg bpm" },
+                    // row.strain?.let { "strain ${UnitFormatter.effortDisplay(it, effortScale)}" },
+                // )
+                // Text(
+                    // uiString(R.string.live_workout_saved_summary, row.sport, parts.joinToString(" · ")),
+                    // style = NoopType.footnote, color = Palette.textSecondary,
+                // )
+                // row.routePolyline?.let { RouteCanvas(it, modifier = Modifier.padding(top = 8.dp)) }
+            // }
 
-            // Manual HRV snapshot (#127) — a still, seated 60s R-R reading. Needs the live R-R stream,
-            // so it's gated on a bonded connection just like the workout/refresh actions above.
-            OutlinedButton(
-                onClick = { showHrvSnapshot = true },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = activeConnection,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.restBright),
-            ) {
-                Icon(
-                    Icons.Filled.MonitorHeart,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp).padding(end = 4.dp),
-                )
-                Text(
-                    uiString(R.string.l10n_live_screen_take_an_hrv_reading_20ecb2d2), style = NoopType.captionNumber,
-                    maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
-                )
-            }
-        }
-        }
-        }
+            // // Manual HRV snapshot (#127) — a still, seated 60s R-R reading. Needs the live R-R stream,
+            // // so it's gated on a bonded connection just like the workout/refresh actions above.
+            // OutlinedButton(
+                // onClick = { showHrvSnapshot = true },
+                // modifier = Modifier.fillMaxWidth(),
+                // enabled = activeConnection,
+                // contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                // colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.restBright),
+            // ) {
+                // Icon(
+                    // Icons.Filled.MonitorHeart,
+                    // contentDescription = null,
+                    // modifier = Modifier.size(18.dp).padding(end = 4.dp),
+                // )
+                // Text(
+                    // uiString(R.string.l10n_live_screen_take_an_hrv_reading_20ecb2d2), style = NoopType.captionNumber,
+                    // maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+                // )
+            // }
+        // }
+        // }
+        // }
 
-        // Strap picker — choose the model before scanning so we look for exactly one device family.
-        // Shown whenever we're not actively streaming, so a user with both a WHOOP 4 and a 5/MG can
-        // switch between them (it used to hide once `bonded`, which stuck after the first pairing).
-        // WHOOP only (#2305): `connected && bonded` is never true for a ring, so without the brand gate the
-        // WHOOP picker was shown MORE readily under a ring than under a strap.
-        if (activeIsWhoop && !(live.connected && live.bonded)) {
-            // Two siblings (picker Row + optional 5/MG guidance) that the eager column spaced by 20dp —
-            // an inner `Column(spacedBy(20.dp))` reproduces that gap inside the single lazy item.
-            item {
-            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Metrics.gap),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(uiString(R.string.l10n_live_screen_strap_02b88eeb), style = NoopType.footnote, color = Palette.textSecondary)
-                SegmentedPillControl(
-                    items = WhoopModel.entries.toList(),
-                    selection = selectedModel,
-                    label = { it.displayName },
-                    onSelect = { viewModel.setSelectedModel(it) },
-                )
-            }
-            // Proactive 5/MG guidance (#130): the strap bonds to one host at a time, so a scan finds
-            // nothing while it's still paired in the official WHOOP app. Shown the moment 5/MG is picked.
-            if (selectedModel == WhoopModel.WHOOP5_MG) {
-                Text(
-                    uiString(R.string.l10n_live_screen_whoop_5_0_mg_pairs_with_b93143f2),
-                    style = NoopType.footnote,
-                    color = Palette.textSecondary,
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                )
-            }
-            }
-            }
-        }
+        // // Strap picker — choose the model before scanning so we look for exactly one device family.
+        // // Shown whenever we're not actively streaming, so a user with both a WHOOP 4 and a 5/MG can
+        // // switch between them (it used to hide once `bonded`, which stuck after the first pairing).
+        // // WHOOP only (#2305): `connected && bonded` is never true for a ring, so without the brand gate the
+        // // WHOOP picker was shown MORE readily under a ring than under a strap.
+        // if (activeIsWhoop && !(live.connected && live.bonded)) {
+            // // Two siblings (picker Row + optional 5/MG guidance) that the eager column spaced by 20dp —
+            // // an inner `Column(spacedBy(20.dp))` reproduces that gap inside the single lazy item.
+            // item {
+            // Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            // Row(
+                // verticalAlignment = Alignment.CenterVertically,
+                // horizontalArrangement = Arrangement.spacedBy(Metrics.gap),
+                // modifier = Modifier.fillMaxWidth(),
+            // ) {
+                // Text(uiString(R.string.l10n_live_screen_strap_02b88eeb), style = NoopType.footnote, color = Palette.textSecondary)
+                // SegmentedPillControl(
+                    // items = WhoopModel.entries.toList(),
+                    // selection = selectedModel,
+                    // label = { it.displayName },
+                    // onSelect = { viewModel.setSelectedModel(it) },
+                // )
+            // }
+            // // Proactive 5/MG guidance (#130): the strap bonds to one host at a time, so a scan finds
+            // // nothing while it's still paired in the official WHOOP app. Shown the moment 5/MG is picked.
+            // if (selectedModel == WhoopModel.WHOOP5_MG) {
+                // Text(
+                    // uiString(R.string.l10n_live_screen_whoop_5_0_mg_pairs_with_b93143f2),
+                    // style = NoopType.footnote,
+                    // color = Palette.textSecondary,
+                    // modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                // )
+            // }
+            // }
+            // }
+        // }
 
-        // Controls. Connect / Buzz / Disconnect are the WHOOP path (`viewModel.connect()` →
-        // `ble.connect(selectedModel)`), so WHOOP only (#2305); a ring gets its own row; any other brand
-        // keeps the "Manage devices" row alone.
-        if (activeIsWhoop) {
-        item {
-        Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
-            // Compact, single-line labels: with three weight(1f) buttons in a row, the default
-            // body style + icon could wrap "Re-scan"/"Searching…" to two lines on narrow phones,
-            // making one button taller than the others. captionNumber + maxLines=1 keeps the row
-            // even. Connect disables while a scan is in flight so it can't be re-tapped mid-search.
-            Button(
-                onClick = { requestConnect() },
-                modifier = Modifier.weight(1f),
-                enabled = !live.scanning,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Palette.accent,
-                    contentColor = Palette.surfaceBase,
-                ),
-            ) {
-                Icon(
-                    Icons.Filled.Bluetooth,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(18.dp)
-                        .padding(end = 4.dp),
-                )
-                Text(
-                    when {
-                        live.scanning -> "Searching…"
-                        live.connected -> "Re-scan"
-                        else -> "Connect"
-                    },
-                    style = NoopType.captionNumber,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Clip,
-                )
-            }
+        // // Controls. Connect / Buzz / Disconnect are the WHOOP path (`viewModel.connect()` →
+        // // `ble.connect(selectedModel)`), so WHOOP only (#2305); a ring gets its own row; any other brand
+        // // keeps the "Manage devices" row alone.
+        // if (activeIsWhoop) {
+        // item {
+        // Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
+            // // Compact, single-line labels: with three weight(1f) buttons in a row, the default
+            // // body style + icon could wrap "Re-scan"/"Searching…" to two lines on narrow phones,
+            // // making one button taller than the others. captionNumber + maxLines=1 keeps the row
+            // // even. Connect disables while a scan is in flight so it can't be re-tapped mid-search.
+            // Button(
+                // onClick = { requestConnect() },
+                // modifier = Modifier.weight(1f),
+                // enabled = !live.scanning,
+                // contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                // colors = ButtonDefaults.buttonColors(
+                    // containerColor = Palette.accent,
+                    // contentColor = Palette.surfaceBase,
+                // ),
+            // ) {
+                // Icon(
+                    // Icons.Filled.Bluetooth,
+                    // contentDescription = null,
+                    // modifier = Modifier
+                        // .size(18.dp)
+                        // .padding(end = 4.dp),
+                // )
+                // Text(
+                    // when {
+                        // live.scanning -> "Searching…"
+                        // live.connected -> "Re-scan"
+                        // else -> "Connect"
+                    // },
+                    // style = NoopType.captionNumber,
+                    // maxLines = 1,
+                    // softWrap = false,
+                    // overflow = TextOverflow.Clip,
+                // )
+            // }
 
-            OutlinedButton(
-                // #921: the confirmed one-shot sequence (pattern + RUN_ALARM where the family gate
-                // allows it, acked). A bare pattern write here matched the iOS silent no-buzz path.
-                onClick = { viewModel.buzzStrapOnce() },
-                modifier = Modifier.weight(1f),
-                enabled = live.bonded,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
-            ) {
-                Icon(
-                    Icons.Filled.GraphicEq,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(18.dp)
-                        .padding(end = 4.dp),
-                )
-                Text(
-                    uiString(R.string.l10n_live_screen_buzz_edbd47b2),
-                    style = NoopType.captionNumber,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Clip,
-                )
-            }
+            // OutlinedButton(
+                // // #921: the confirmed one-shot sequence (pattern + RUN_ALARM where the family gate
+                // // allows it, acked). A bare pattern write here matched the iOS silent no-buzz path.
+                // onClick = { viewModel.buzzStrapOnce() },
+                // modifier = Modifier.weight(1f),
+                // enabled = live.bonded,
+                // contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                // colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
+            // ) {
+                // Icon(
+                    // Icons.Filled.GraphicEq,
+                    // contentDescription = null,
+                    // modifier = Modifier
+                        // .size(18.dp)
+                        // .padding(end = 4.dp),
+                // )
+                // Text(
+                    // uiString(R.string.l10n_live_screen_buzz_edbd47b2),
+                    // style = NoopType.captionNumber,
+                    // maxLines = 1,
+                    // softWrap = false,
+                    // overflow = TextOverflow.Clip,
+                // )
+            // }
 
-            OutlinedButton(
-                onClick = { viewModel.disconnect() },
-                modifier = Modifier.weight(1f),
-                enabled = live.connected,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.statusCritical),
-            ) {
-                Icon(
-                    Icons.Filled.Close,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(18.dp)
-                        .padding(end = 4.dp),
-                )
-                Text(
-                    uiString(R.string.l10n_live_screen_end_a2bb9d34),
-                    style = NoopType.captionNumber,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Clip,
-                )
-            }
-        }
-        }
-        } else if (activeIsOura) {
-        item {
-        RingControls(phase = ringPhase, streaming = live.connected && live.streamingLiveHR,
-            onReconnect = { viewModel.reconnectOuraRing() })
-        }
-        }
+            // OutlinedButton(
+                // onClick = { viewModel.disconnect() },
+                // modifier = Modifier.weight(1f),
+                // enabled = live.connected,
+                // contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                // colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.statusCritical),
+            // ) {
+                // Icon(
+                    // Icons.Filled.Close,
+                    // contentDescription = null,
+                    // modifier = Modifier
+                        // .size(18.dp)
+                        // .padding(end = 4.dp),
+                // )
+                // Text(
+                    // uiString(R.string.l10n_live_screen_end_a2bb9d34),
+                    // style = NoopType.captionNumber,
+                    // maxLines = 1,
+                    // softWrap = false,
+                    // overflow = TextOverflow.Clip,
+                // )
+            // }
+        // }
+        // }
+        // } else if (activeIsOura) {
+        // item {
+        // RingControls(phase = ringPhase, streaming = live.connected && live.streamingLiveHR,
+            // onReconnect = { viewModel.reconnectOuraRing() })
+        // }
+        // }
 
-        // Manual "Sync now" — kick a historical offload on demand instead of waiting for the 15-min
-        // periodic timer (#93). Needs a strap that can actually hand over history, and disabled
-        // mid-session so a double-tap can't fight the in-flight offload — viewModel.syncNow() also
-        // no-ops in that case, this is just the matching UI state.
-        //
-        // `bonded` alone was NOT that condition and this comment used to say it was: the live-HR path
-        // sets it for a 5/MG that has never completed a handshake, so the button appeared, was pressed,
-        // and beginBackfill declined it in silence. historyReady is the client's own precondition, so
-        // the button can only vanish where the offload would have been refused anyway. While syncing, the button shows
-        // an INDETERMINATE spinner (NEVER a percent — total pending records are unknowable from the
-        // protocol); the "Syncing your strap history… N chunks pulled" line above carries the live count.
-        if (live.bonded && live.historyReady) {
-            item {
-            OutlinedButton(
-                onClick = { viewModel.syncNow() },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !live.backfilling,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
-            ) {
-                if (live.backfilling) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .size(18.dp)
-                            .padding(end = 4.dp),
-                        strokeWidth = 2.dp,
-                        color = Palette.accent,
-                    )
-                } else {
-                    Icon(
-                        Icons.Filled.Sync,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(18.dp)
-                            .padding(end = 4.dp),
-                    )
-                }
-                Text(
-                    if (live.backfilling) "Syncing…" else "Sync now",
-                    style = NoopType.captionNumber,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Clip,
-                )
-            }
-            }
-        }
+        // // Manual "Sync now" — kick a historical offload on demand instead of waiting for the 15-min
+        // // periodic timer (#93). Needs a strap that can actually hand over history, and disabled
+        // // mid-session so a double-tap can't fight the in-flight offload — viewModel.syncNow() also
+        // // no-ops in that case, this is just the matching UI state.
+        // //
+        // // `bonded` alone was NOT that condition and this comment used to say it was: the live-HR path
+        // // sets it for a 5/MG that has never completed a handshake, so the button appeared, was pressed,
+        // // and beginBackfill declined it in silence. historyReady is the client's own precondition, so
+        // // the button can only vanish where the offload would have been refused anyway. While syncing, the button shows
+        // // an INDETERMINATE spinner (NEVER a percent — total pending records are unknowable from the
+        // // protocol); the "Syncing your strap history… N chunks pulled" line above carries the live count.
+        // if (live.bonded && live.historyReady) {
+            // item {
+            // OutlinedButton(
+                // onClick = { viewModel.syncNow() },
+                // modifier = Modifier.fillMaxWidth(),
+                // enabled = !live.backfilling,
+                // contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                // colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
+            // ) {
+                // if (live.backfilling) {
+                    // CircularProgressIndicator(
+                        // modifier = Modifier
+                            // .size(18.dp)
+                            // .padding(end = 4.dp),
+                        // strokeWidth = 2.dp,
+                        // color = Palette.accent,
+                    // )
+                // } else {
+                    // Icon(
+                        // Icons.Filled.Sync,
+                        // contentDescription = null,
+                        // modifier = Modifier
+                            // .size(18.dp)
+                            // .padding(end = 4.dp),
+                    // )
+                // }
+                // Text(
+                    // if (live.backfilling) "Syncing…" else "Sync now",
+                    // style = NoopType.captionNumber,
+                    // maxLines = 1,
+                    // softWrap = false,
+                    // overflow = TextOverflow.Clip,
+                // )
+            // }
+            // }
+        // }
 
-        // Foolproof connection walkthrough — detects each blocker (WHOOP app, Bluetooth,
-        // permission) and offers a one-tap fix. Hidden once the strap is bonded.
-        if (!live.bonded) {
-            item {
-            ConnectionHelp(viewModel, modifier = Modifier.fillMaxWidth())
-            }
-        }
-    }
-}
+        // // Foolproof connection walkthrough — detects each blocker (WHOOP app, Bluetooth,
+        // // permission) and offers a one-tap fix. Hidden once the strap is bonded.
+        // if (!live.bonded) {
+            // item {
+            // ConnectionHelp(viewModel, modifier = Modifier.fillMaxWidth())
+            // }
+        // }
+    // }
+// }
 
 // MARK: - Console header
 

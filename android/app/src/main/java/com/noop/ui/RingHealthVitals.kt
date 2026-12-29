@@ -21,10 +21,10 @@ internal object RingHealthVitals {
     const val NOT_FROM_RING_CAPTION = "Not from ring"
 
     /** Keys whose tile is a permanent placeholder for a ring. */
-    private val NOT_FROM_RING_KEYS = setOf("hrv", "resp")
+    private val NOT_FROM_RING_KEYS = setOf("hrv") // WHOOP-only, disabled: "resp"
 
     /** Display order: the two real readings first, then the two the ring cannot provide. */
-    private val ORDER = listOf("rhr", "skin", "hrv", "resp")
+    private val ORDER = listOf("rhr", "skin", "hrv") // WHOOP-only, disabled: "resp"
 
     fun isNotFromRing(key: String): Boolean = key in NOT_FROM_RING_KEYS
 

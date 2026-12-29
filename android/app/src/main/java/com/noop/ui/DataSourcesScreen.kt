@@ -423,31 +423,32 @@ fun DataSourcesScreen(vm: AppViewModel) {
         subtitle = "Everything stays on this phone. Bring your history in once, then it's yours.",
     ) {
         // --- WHOOP data (cached history) ---
-        item {
-        SourceCard(
-            title = uiString(R.string.l10n_data_sources_screen_whoop_history_db101974),
-            icon = Icons.Filled.MonitorHeart,
-            subtitle = "Recovery, strain, sleep and workouts, stored locally. Import a full " +
-                "WHOOP data export (.zip) from app.whoop.com → Data Management and it " +
-                "backfills your whole history in about a minute. Working now on Android.",
-        ) {
-            StatePill(
-                title = if (whoopHasHr) "Streaming locally" else "No samples yet",
-                tone = if (whoopHasHr) StrandTone.Positive else StrandTone.Neutral,
-                showsDot = true,
-            )
-            CountLine(
-                primary = whoopDays?.let { "$it days" } ?: "—",
-                secondary = whoopWorkouts?.let { "$it workouts stored" } ?: "Counting…",
-            )
-            BackupButton(
-                label = uiString(R.string.l10n_data_sources_screen_import_whoop_export_zip_16f4176b),
-                icon = Icons.Filled.FileUpload,
-                enabled = !busy,
-                modifier = Modifier.fillMaxWidth(),
-            ) { whoopImportLauncher.launch(arrayOf("*/*")) }
-        }
-        }
+        // WHOOP-only, disabled in this fork
+        // item {
+        // SourceCard(
+            // title = uiString(R.string.l10n_data_sources_screen_whoop_history_db101974),
+            // icon = Icons.Filled.MonitorHeart,
+            // subtitle = "Recovery, strain, sleep and workouts, stored locally. Import a full " +
+                // "WHOOP data export (.zip) from app.whoop.com → Data Management and it " +
+                // "backfills your whole history in about a minute. Working now on Android.",
+        // ) {
+            // StatePill(
+                // title = if (whoopHasHr) "Streaming locally" else "No samples yet",
+                // tone = if (whoopHasHr) StrandTone.Positive else StrandTone.Neutral,
+                // showsDot = true,
+            // )
+            // CountLine(
+                // primary = whoopDays?.let { "$it days" } ?: "—",
+                // secondary = whoopWorkouts?.let { "$it workouts stored" } ?: "Counting…",
+            // )
+            // BackupButton(
+                // label = uiString(R.string.l10n_data_sources_screen_import_whoop_export_zip_16f4176b),
+                // icon = Icons.Filled.FileUpload,
+                // enabled = !busy,
+                // modifier = Modifier.fillMaxWidth(),
+            // ) { whoopImportLauncher.launch(arrayOf("*/*")) }
+        // }
+        // }
 
         // --- Apple Health ---
         item {
@@ -890,64 +891,65 @@ fun DataSourcesScreen(vm: AppViewModel) {
         }
 
         // --- Live WHOOP strap over BLE ---
-        item {
-        SourceCard(
-            title = uiString(R.string.l10n_data_sources_screen_whoop_strap_live_ble_217f7df6),
-            icon = Icons.Filled.Bluetooth,
-            subtitle = uiString(R.string.data_sources_whoop_live_subtitle),
-        ) {
-            val (label, tone) = when {
-                // encryptedBond, not bonded — see strapStatusTitle. A 5/MG streaming over the open
-                // profile has bonded == true with no pairing at all, and after #1635 hello suppression it
-                // stays there for good rather than passing through.
-                //
-                // "Live HR" reads a little wide here: bonded means REACHABLE, not currently streaming. It
-                // survives the stream stopping (take the strap off mid-link and it stays true), and the
-                // unbonded offload probe is a second way in — it sets bonded on a strap that answered a
-                // command without ever having sent an HR reading. Both are the same state: reachable over
-                // the open profile, never encrypted.
-                live.encryptedBond -> "Bonded, streaming." to StrandTone.Positive
-                live.bonded -> "Live HR (not fully paired)" to StrandTone.Warning
-                live.connected -> "Connected, pairing…" to StrandTone.Warning
-                else -> "Not connected. Open Live to pair." to StrandTone.Critical
-            }
-            StatePill(title = label, tone = tone, showsDot = true, pulsing = live.connected && !live.bonded)
-            val strapBroadcastTitle = uiString(R.string.raw_diag_broadcast_hr)
-            val strapBroadcastDescription = uiString(R.string.data_sources_band_broadcast_description)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(strapBroadcastTitle, style = NoopType.subhead, color = Palette.textPrimary)
-                    Text(
-                        strapBroadcastDescription,
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
-                    )
-                }
-                Switch(
-                    checked = strapHrBroadcast,
-                    onCheckedChange = { enabled ->
-                        strapHrBroadcast = enabled
-                        puffinExperiment.broadcastHr = enabled
-                        vm.ble.setBroadcastHr(enabled)
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Palette.surfaceBase,
-                        checkedTrackColor = Palette.accent,
-                        uncheckedThumbColor = Palette.textSecondary,
-                        uncheckedTrackColor = Palette.surfaceInset,
-                        uncheckedBorderColor = Palette.hairline,
-                    ),
-                    modifier = Modifier.semantics {
-                        contentDescription = strapBroadcastTitle
-                    },
-                )
-            }
-        }
-        }
+        // WHOOP-only, disabled in this fork
+        // item {
+        // SourceCard(
+            // title = uiString(R.string.l10n_data_sources_screen_whoop_strap_live_ble_217f7df6),
+            // icon = Icons.Filled.Bluetooth,
+            // subtitle = uiString(R.string.data_sources_whoop_live_subtitle),
+        // ) {
+            // val (label, tone) = when {
+                // // encryptedBond, not bonded — see strapStatusTitle. A 5/MG streaming over the open
+                // // profile has bonded == true with no pairing at all, and after #1635 hello suppression it
+                // // stays there for good rather than passing through.
+                // //
+                // // "Live HR" reads a little wide here: bonded means REACHABLE, not currently streaming. It
+                // // survives the stream stopping (take the strap off mid-link and it stays true), and the
+                // // unbonded offload probe is a second way in — it sets bonded on a strap that answered a
+                // // command without ever having sent an HR reading. Both are the same state: reachable over
+                // // the open profile, never encrypted.
+                // live.encryptedBond -> "Bonded, streaming." to StrandTone.Positive
+                // live.bonded -> "Live HR (not fully paired)" to StrandTone.Warning
+                // live.connected -> "Connected, pairing…" to StrandTone.Warning
+                // else -> "Not connected. Open Live to pair." to StrandTone.Critical
+            // }
+            // StatePill(title = label, tone = tone, showsDot = true, pulsing = live.connected && !live.bonded)
+            // val strapBroadcastTitle = uiString(R.string.raw_diag_broadcast_hr)
+            // val strapBroadcastDescription = uiString(R.string.data_sources_band_broadcast_description)
+            // Row(
+                // modifier = Modifier.fillMaxWidth(),
+                // verticalAlignment = Alignment.CenterVertically,
+                // horizontalArrangement = Arrangement.spacedBy(16.dp),
+            // ) {
+                // Column(modifier = Modifier.weight(1f)) {
+                    // Text(strapBroadcastTitle, style = NoopType.subhead, color = Palette.textPrimary)
+                    // Text(
+                        // strapBroadcastDescription,
+                        // style = NoopType.footnote,
+                        // color = Palette.textTertiary,
+                    // )
+                // }
+                // Switch(
+                    // checked = strapHrBroadcast,
+                    // onCheckedChange = { enabled ->
+                        // strapHrBroadcast = enabled
+                        // puffinExperiment.broadcastHr = enabled
+                        // vm.ble.setBroadcastHr(enabled)
+                    // },
+                    // colors = SwitchDefaults.colors(
+                        // checkedThumbColor = Palette.surfaceBase,
+                        // checkedTrackColor = Palette.accent,
+                        // uncheckedThumbColor = Palette.textSecondary,
+                        // uncheckedTrackColor = Palette.surfaceInset,
+                        // uncheckedBorderColor = Palette.hairline,
+                    // ),
+                    // modifier = Modifier.semantics {
+                        // contentDescription = strapBroadcastTitle
+                    // },
+                // )
+            // }
+        // }
+        // }
 
         // Keep the final control clear of the app and system navigation bars on shorter phones.
         item { Spacer(Modifier.height(96.dp)) }
