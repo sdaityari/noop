@@ -8,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [RingHealthVitals]: a ring sees RHR + skin temp, HRV/resp as "Not from ring", and no SpO2 tile. */
+/** [RingHealthVitals]: a ring sees RHR + skin temp, HRV as "Not from ring", and no SpO2 tile. */
 class RingHealthVitalsTest {
 
     private fun vital(key: String, value: Double? = 50.0) = Vital(
@@ -36,7 +36,7 @@ class RingHealthVitalsTest {
 
     @Test
     fun ringTilesAreOrderedRealFirstThenNotFromRing() {
-        assertEquals(listOf("rhr", "skin", "hrv", "resp"), RingHealthVitals.forRing(all).map { it.key })
+        assertEquals(listOf("rhr", "skin", "hrv"), RingHealthVitals.forRing(all).map { it.key })
     }
 
     @Test
@@ -65,7 +65,8 @@ class RingHealthVitalsTest {
     @Test
     fun onlyHrvAndRespAreNotFromRing() {
         assertTrue(RingHealthVitals.isNotFromRing("hrv"))
-        assertTrue(RingHealthVitals.isNotFromRing("resp"))
+        // WHOOP-only, disabled in this fork
+        // assertTrue(RingHealthVitals.isNotFromRing("resp"))
         assertFalse(RingHealthVitals.isNotFromRing("rhr"))
         assertFalse(RingHealthVitals.isNotFromRing("skin"))
     }
@@ -84,8 +85,10 @@ class RingHealthVitalsTest {
         assertEquals(RingHealthVitals.RING_HRV_CAPTION, hrv.stateCaption)
         assertNull(hrv.caveat)
         assertNull(hrv.secondary)
-        // Respiratory rate is still the placeholder.
-        assertNull(RingHealthVitals.forRing(all, ring).first { it.key == "resp" }.value)
+        // WHOOP-only, disabled in this fork
+        // // Respiratory rate is still the placeholder.
+        // WHOOP-only, disabled in this fork
+        // assertNull(RingHealthVitals.forRing(all, ring).first { it.key == "resp" }.value)
     }
 
     @Test

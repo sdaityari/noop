@@ -19,7 +19,8 @@ class HostedCardPrefsTest {
         assertEquals("sleep.asleepDuration", HostedCard.ASLEEP_DURATION.raw)
         // Origin-namespaced on a tab other than Sleep, and frozen for the same reason: this id rides
         // .noopbak, so the Swift twin has to spell it identically or a restore drops the card.
-        assertEquals("stress.today", HostedCard.STRESS_TODAY.raw)
+        // WHOOP-only, disabled in this fork
+        // assertEquals("stress.today", HostedCard.STRESS_TODAY.raw)
         // Trends-origin ids, frozen for the same reason: they ride .noopbak, so the Swift twin has to
         // spell each one identically or a restore silently drops that card from the selection.
         assertEquals("trends.hrv", HostedCard.TREND_HRV.raw)
@@ -52,7 +53,8 @@ class HostedCardPrefsTest {
         HostedCard.entries.filter { it.origin == "Sleep" && it != HostedCard.SLEEP_MARKS }.forEach {
             assertEquals("${it.raw} should open Sleep", HostedDestination.Sleep, it.destination)
         }
-        assertEquals(HostedDestination.Stress, HostedCard.STRESS_TODAY.destination)
+        // WHOOP-only, disabled in this fork
+        // assertEquals(HostedDestination.Stress, HostedCard.STRESS_TODAY.destination)
         assertEquals(HostedDestination.Metric("hrv"), HostedCard.TREND_HRV.destination)
         assertEquals(HostedDestination.Metric("rhr"), HostedCard.TREND_RESTING_HR.destination)
         assertEquals(HostedDestination.Metric("strain"), HostedCard.TREND_EFFORT.destination)

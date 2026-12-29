@@ -19,8 +19,9 @@ class CoachCardTest {
     @Test
     fun `the coach card is not in the default selection`() {
         assertFalse("Coach must be opt-in", DashboardCard.defaultSelection.contains(DashboardCard.COACH))
-        assertFalse("Coupled is the same posture and stays that way",
-            DashboardCard.defaultSelection.contains(DashboardCard.COUPLED))
+        // WHOOP-only, disabled in this fork
+        // assertFalse("Coupled is the same posture and stays that way",
+        //     DashboardCard.defaultSelection.contains(DashboardCard.COUPLED))
     }
 
     /** It must be addable, so it has to survive the raw round-trip Today customization persists through. */

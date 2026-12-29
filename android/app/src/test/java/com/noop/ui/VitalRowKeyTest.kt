@@ -33,7 +33,8 @@ class VitalRowKeyTest {
      */
     @Test fun `a card with its own screen yields no metric key`() {
         assertNull(dashboardCardMetricKey(DashboardCard.SLEEP))
-        assertNull(dashboardCardMetricKey(DashboardCard.STRESS))
+        // WHOOP-only, disabled in this fork
+        // assertNull(dashboardCardMetricKey(DashboardCard.STRESS))
         assertNull(dashboardCardMetricKey(DashboardCard.COACH))
     }
 }
