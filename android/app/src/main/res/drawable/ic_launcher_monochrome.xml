@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Themed-icon layer: the same ring as one silhouette. -->
+<!-- Themed-icon layer: the ring and dot as one silhouette. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="M54,29 a25,25 0 1,0 0,50 a25,25 0 1,0 0,-50 z"
-        android:strokeColor="#FFFFFF" android:strokeWidth="6" android:fillColor="#00000000"/>
+    <path android:pathData="M73.5,45 A21.5,21.5 0 1 1 62.5,34.2"
+        android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:fillColor="#00000000"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M68.6,34.4 a4.2,4.2 0 1,0 8.4,0 a4.2,4.2 0 1,0 -8.4,0 z"/>
 </vector>
