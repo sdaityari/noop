@@ -2110,27 +2110,28 @@ fun SettingsScreen(
             )
         }
 
-        // --- App icon (v3 "Titanium & Gold") ---
-        // Two staged launcher icons — machined titanium (default) and blued/dark-blue titanium. The
-        // swap is done by enabling exactly one <activity-alias> (.IconDefault / .IconNavy) at runtime;
-        // the launcher may take a beat (or briefly disappear/redraw) while it re-reads the icon.
-        SettingsCard(
-            icon = Icons.Filled.Palette,
-            title = uiString(R.string.l10n_settings_screen_app_icon_abde7a74),
-            blurb = "Choose how NOOP looks on your home screen. The launcher may take a moment to refresh the icon after you change it.",
-        ) {
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_icon_716f63b9)) {
-                SegmentedPillControl(
-                    items = listOf(false, true),
-                    selection = appIconNavy,
-                    label = { if (it) "Blue Titanium" else "Titanium" },
-                    onSelect = { navy ->
-                        appIconNavy = navy
-                        setAppIcon(context, navy)
-                    },
-                )
-            }
-        }
+        // Fork: icon picker disabled, there is one icon.
+        // // --- App icon (v3 "Titanium & Gold") ---
+        // // Two staged launcher icons — machined titanium (default) and blued/dark-blue titanium. The
+        // // swap is done by enabling exactly one <activity-alias> (.IconDefault / .IconNavy) at runtime;
+        // // the launcher may take a beat (or briefly disappear/redraw) while it re-reads the icon.
+        // SettingsCard(
+        // icon = Icons.Filled.Palette,
+        // title = uiString(R.string.l10n_settings_screen_app_icon_abde7a74),
+        // blurb = "Choose how NOOP looks on your home screen. The launcher may take a moment to refresh the icon after you change it.",
+        // ) {
+        // SettingsFormRow(label = uiString(R.string.l10n_settings_screen_icon_716f63b9)) {
+        // SegmentedPillControl(
+        // items = listOf(false, true),
+        // selection = appIconNavy,
+        // label = { if (it) "Blue Titanium" else "Titanium" },
+        // onSelect = { navy ->
+        // appIconNavy = navy
+        // setAppIcon(context, navy)
+        // },
+        // )
+        // }
+        // }
 
         // --- Strap ---
         SettingsCard(
