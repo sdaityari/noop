@@ -97,6 +97,7 @@ internal class OuraCoachReader(
                 latestNightHr = r.latestNightHr,
                 latestNightMotion = r.latestNightMotion,
                 latestNightAcm = r.latestNightAcm,
+                estimatedSleepMin = r.estimatedSleepMin,
                 priorResting = r.priorResting,
                 skinTempByDay = r.skinTempByDay,
                 dailyLoad = r.dailyLoad,

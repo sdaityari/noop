@@ -209,6 +209,20 @@ class OuraTodayMapperTest {
         assertTrue(todayMin(acm) < todayMin(null))
     }
 
+    @Test
+    fun estimatedNights_fillTheSleepBalance() {
+        val nights = listOf(night(20), night(19), night(18)).map { it.copy(stagesJSON = null) }
+        val prior = nights.drop(1).associate {
+            it.effectiveStartTs to OuraTodayMapper.estimatedTotalSleepMin(it, hrFor(it), null, null)!!
+        }
+        fun balance(estimate: Boolean, totals: Map<Long, Double>) = com.noop.ouraviews.readiness.OuraReadinessMapper.score(
+            inputs(nights, noonOnDay20).copy(estimateStages = estimate, estimatedSleepMin = totals),
+        )!!.contributors.first { it.key == "sleep_balance" }.score
+        assertNotNull(balance(true, prior))
+        assertNull(balance(true, emptyMap()))
+        assertNull(balance(false, prior))
+    }
+
     // MARK: - helpers
 
     @Test

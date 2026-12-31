@@ -47,6 +47,7 @@ internal class OuraTodayRows(
     val lastDataTs: Long?,
     val bankedBattery: BatterySample?,
     val latestNightAcm: List<AcmWindow>?,
+    val estimatedSleepMin: Map<Long, Double>,
 )
 
 /** Stored daily values the Oura screens read from the ring's own id and its computed sibling. */
@@ -78,8 +79,14 @@ internal class OuraTodayRowsReader(
 
         // Resting HR per night, one night at a time so no more than one night of raw HR is ever held.
         val restingByDay = HashMap<String, Double>()
+        val estimatedSleepMin = HashMap<Long, Double>()
         val priorResting = nights.drop(1).take(PRIOR_NIGHTS).reversed().map { n ->
-            val rest = OuraTodayMapper.restingFor(n, readHr(deviceId, n.effectiveStartTs, n.endTs))
+            val hr = readHr(deviceId, n.effectiveStartTs, n.endTs)
+            if (OuraTodayMapper.totalSleepMin(n) == null) {
+                OuraTodayMapper.estimatedTotalSleepMin(n, hr, readMotionNight(deviceId, n), readSleepAcm(repo, deviceId, n))
+                    ?.let { estimatedSleepMin[n.effectiveStartTs] = it }
+            }
+            val rest = OuraTodayMapper.restingFor(n, hr)
             if (rest != null) restingByDay[dayKeyOf(n.endTs)] = rest
             rest
         }
@@ -124,6 +131,7 @@ internal class OuraTodayRowsReader(
             latestNightHr = latestHr,
             latestNightMotion = latestMotion,
             latestNightAcm = latestAcm,
+            estimatedSleepMin = estimatedSleepMin,
             priorResting = priorResting,
             skinTempByDay = metrics.skinTempByDay,
             dailyLoad = dailyLoad,

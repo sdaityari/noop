@@ -6,6 +6,7 @@ import com.noop.analytics.oura.ActivityEstimateResult
 import com.noop.analytics.oura.ActivityInput
 import com.noop.analytics.oura.Contributor
 import com.noop.analytics.oura.DailyLoad
+import com.noop.analytics.oura.EstimatedHypnogram
 import com.noop.analytics.oura.HrPoint
 import com.noop.analytics.oura.HrvFreeReadiness
 import com.noop.analytics.oura.ReadinessConfidence
@@ -72,6 +73,8 @@ data class OuraTodayInputs(
     val estimateStages: Boolean = false,
     /** The newest night\'s 0x72 periods. The estimate needs them, or Today and the Sleep tab stage it differently. */
     val latestNightAcm: List<AcmWindow>? = null,
+    /** Estimated minutes asleep for earlier nights the ring sent no stages for, by effective start. */
+    val estimatedSleepMin: Map<Long, Double> = emptyMap(),
 )
 
 object OuraTodayMapper {
@@ -194,7 +197,7 @@ object OuraTodayMapper {
         return HrvFreeReadiness.score(
             ReadinessInput(
                 previousNightScore = previousNightScore?.toDouble(),
-                sleepHistory = window.map { NightSleepTotal(i.dayKeyOf(it.endTs), totalSleepMin(it)) },
+                sleepHistory = window.map { NightSleepTotal(i.dayKeyOf(it.endTs), historySleepMin(i, it)) },
                 restingHrLastNight = restingLast,
                 priorRestingHr = i.priorResting,
                 tempDeviation = temp,
@@ -271,6 +274,29 @@ object OuraTodayMapper {
     )
 
     // MARK: - Helpers the ViewModel calls while it reads (so raw HR never has to be held for every night)
+
+    /** A night's minutes for the sleep balance: the ring's stages, else the same estimate the Sleep tab shows. */
+    private fun historySleepMin(i: OuraTodayInputs, night: SleepSession): Double? {
+        totalSleepMin(night)?.let { return it }
+        if (!i.estimateStages) return null
+        return if (night.effectiveStartTs == i.nights.firstOrNull()?.effectiveStartTs) {
+            estimatedTotalSleepMin(night, i.latestNightHr, i.latestNightMotion, i.latestNightAcm)
+        } else {
+            i.estimatedSleepMin[night.effectiveStartTs]
+        }
+    }
+
+    /** Minutes asleep by the on-phone estimate; null when there is too little heart rate to estimate. */
+    fun estimatedTotalSleepMin(
+        night: SleepSession,
+        hr: List<HrPoint>,
+        motion: List<MotionWindow>?,
+        acm: List<AcmWindow>?,
+    ): Double? = EstimatedHypnogram.estimate(night.effectiveStartTs, night.endTs, hr, motion, acm)
+        ?.segments
+        ?.filter { it.stage != SleepStage.WAKE }
+        ?.sumOf { it.endTs - it.startTs }
+        ?.let { it / 60.0 }
 
     /** Minutes asleep read off the ring's own hypnogram; null when the night has no usable segments. */
     fun totalSleepMin(night: SleepSession): Double? {

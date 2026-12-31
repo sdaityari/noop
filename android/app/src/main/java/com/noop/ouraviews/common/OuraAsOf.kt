@@ -38,6 +38,17 @@ class OuraAsOf(
 ) {
     private val resting = HashMap<Long, Double?>()
     private val loads = HashMap<Pair<Long, Double?>, Double?>()
+    private val estimated = HashMap<Long, Double?>()
+
+    private suspend fun estimatedMinFor(night: SleepSession): Double? {
+        if (!estimated.containsKey(night.effectiveStartTs)) {
+            val from = night.effectiveStartTs
+            estimated[from] = OuraTodayMapper.estimatedTotalSleepMin(
+                night, source.hr(from, night.endTs), source.motion(from, night.endTs).ifEmpty { null }, source.acm(night),
+            )
+        }
+        return estimated[night.effectiveStartTs]
+    }
 
     suspend fun restingFor(night: SleepSession): Double? {
         if (!resting.containsKey(night.effectiveStartTs)) {
@@ -95,11 +106,20 @@ class OuraAsOf(
             DailyLoad(key, loads[cacheKey])
         }
 
+        val estimatedSleepMin = HashMap<Long, Double>()
+        if (estimateStages) {
+            for (n in nights.drop(1)) {
+                if (OuraTodayMapper.totalSleepMin(n) != null) continue
+                estimatedMinFor(n)?.let { estimatedSleepMin[n.effectiveStartTs] = it }
+            }
+        }
+
         return OuraTodayInputs(
             nights = nights,
             latestNightHr = latest?.let { source.hr(it.effectiveStartTs, it.endTs) }.orEmpty(),
             latestNightMotion = latest?.let { source.motion(it.effectiveStartTs, it.endTs).ifEmpty { null } },
             latestNightAcm = latest?.let { source.acm(it) },
+            estimatedSleepMin = estimatedSleepMin,
             priorResting = nights.drop(1).reversed().map { restingFor(it) },
             skinTempByDay = skinTempByDay,
             dailyLoad = dailyLoad,
