@@ -47,6 +47,7 @@ class ActivityEstimateTest {
         val others = listOf(MetMinute(T0 + hm(10), 1.2), MetMinute(T0 + hm(10, 1), 12.0))  // 0, then capped at 130
         val r = ActivityEstimate.estimate(input(emptyList(), emptyList(), met = walk + walk + others))
         assertEquals(10 * 81 + 130, r.steps)
+        assertEquals(r.steps!!.toDouble(), r.stepMinutes.sumOf { it.second }, 0.5)
         assertEquals(OuraScoreState.ESTIMATE, r.stepsState)
     }
 

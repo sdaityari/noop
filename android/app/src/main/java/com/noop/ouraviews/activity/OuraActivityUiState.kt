@@ -9,8 +9,8 @@ import com.noop.ouraviews.common.RingChipUi
 import com.noop.ouraviews.common.SeriesChartModel
 
 /*
- * OuraActivityUiState.kt — the immutable state of the Oura activity screen. There is deliberately no step
- * field: the ring does not transmit step totals.
+ * OuraActivityUiState.kt — the immutable state of the Oura activity screen. Steps are an estimate: the ring
+ * does not transmit step totals.
  */
 
 /** The selected day's estimates. [effort] is the stored HR-based Effort, 0-100, the same number Today shows. */
@@ -27,6 +27,9 @@ data class ActivityDayUi(
     val zoneMinutes: List<Int>,
     val coveragePercent: Int,
     val activeKcal: Int?,
+    /** Estimated steps and their running total through the day. Null when the day has no MET data. */
+    val steps: Int? = null,
+    val stepsChart: SeriesChartModel? = null,
 )
 
 /** The day strip: still / unknown gaps and sleep, positioned between [startTs] and [endTs]. */

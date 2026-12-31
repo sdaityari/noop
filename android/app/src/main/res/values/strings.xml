@@ -3041,7 +3041,7 @@
     <string name="oura_today_scores_title">Today\'s scores (estimates)</string>
     <string name="oura_today_est_info_desc">Why these scores are estimates</string>
     <string name="oura_today_est_title">These scores are estimates</string>
-    <string name="oura_today_est_body">NOOP works out every score on this phone from what your ring reports. There is no reference score to check them against, so none of them is an Oura score and they should not be compared with one. HRV, respiratory rate and step totals are not available from the ring, so they are never guessed.</string>
+    <string name="oura_today_est_body">NOOP works out every score on this phone from what your ring reports. There is no reference score to check them against, so none of them is an Oura score and they should not be compared with one. HRV and respiratory rate are not available from the ring, so they are never guessed. The ring sends no step count, so steps are a rough estimate from its activity data.</string>
     <string name="oura_today_ok">Got it</string>
     <string name="oura_today_contrib_sleep">Sleep contributors (est.)</string>
     <string name="oura_today_contrib_readiness">Readiness contributors (est.)</string>

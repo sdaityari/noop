@@ -89,6 +89,7 @@ fun OuraActivityContent(
     ) {
         OuraInfoHeader(stringResource(R.string.oura_d_act_estimates)) { showInfo = true }
         state.day?.let {
+            StepsCard(it, clock)
             EffortCard(it)
             DayCard(it)
         }
@@ -102,6 +103,30 @@ fun OuraActivityContent(
         OuraInfoSheet(stringResource(R.string.oura_d_act_info_title), { showInfo = false }) {
             Text(stringResource(R.string.oura_d_act_info_body), style = NoopType.subhead, color = Palette.textSecondary)
         }
+    }
+}
+
+@Composable
+private fun StepsCard(day: ActivityDayUi, clock: (Long) -> String) {
+    val title = stringResource(R.string.oura_today_a_steps)
+    OuraCard(title) {
+        val steps = day.steps
+        val chart = day.stepsChart
+        if (steps == null || chart == null) {
+            OuraCaption(stringResource(R.string.oura_d_no_data))
+            return@OuraCard
+        }
+        Text("%,d".format(steps), style = NoopType.number(40f), color = Palette.textPrimary)
+        val format: (Double) -> String = { "%,d".format(it.roundToInt()) }
+        val noReading = stringResource(R.string.oura_d_chart_gap)
+        OuraSeriesChart(
+            model = chart,
+            description = title,
+            color = Palette.effortColor,
+            readout = { x, y -> clock(x) + " · " + (y?.let(format) ?: noReading) },
+            valueLabel = format,
+            xLabel = clock,
+        )
     }
 }
 
@@ -252,7 +277,6 @@ private fun LimitsCards() {
         OuraCaption(stringResource(R.string.oura_d_act_workouts_none))
     }
     OuraCard(stringResource(R.string.oura_d_nfr_title)) {
-        OuraNotFromRingRow(stringResource(R.string.oura_d_nfr_steps), stringResource(R.string.oura_d_nfr_steps_reason))
         OuraNotFromRingRow(stringResource(R.string.oura_d_nfr_distance), stringResource(R.string.oura_d_nfr_distance_reason))
         OuraNotFromRingRow(stringResource(R.string.oura_d_nfr_exercise_hr), stringResource(R.string.oura_d_nfr_exercise_hr_reason))
     }

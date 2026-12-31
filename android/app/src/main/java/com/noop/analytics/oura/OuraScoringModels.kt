@@ -251,6 +251,8 @@ data class ActivityEstimateResult(
     val isEstimate: Boolean = true,
     /** Estimated from the MET series; null when the day has none. */
     val steps: Int? = null,
+    /** The unrounded per-minute estimates behind [steps], oldest first, as (minute start, steps). */
+    val stepMinutes: List<Pair<Long, Double>> = emptyList(),
 )
 
 /** One night's total sleep; null when the night has no usable total. */

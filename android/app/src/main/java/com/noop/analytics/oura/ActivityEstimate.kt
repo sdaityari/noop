@@ -99,9 +99,11 @@ object ActivityEstimate {
         val activeMinuteSet = boutMinutes(met.filter { it.met >= cfg.activeMinuteMet }.map { it.ts / 60 }.toSet())
 
         // One value per minute, so a row stored twice after a history re-read counts once.
-        val steps = if (met.isEmpty()) null else met.associate { it.ts / 60 to it.met }.values.sumOf {
-            ((it - cfg.stepRestMet).coerceAtLeast(0.0) * cfg.stepsPerMetMinute).coerceAtMost(cfg.maxStepsPerMinute)
-        }.roundToInt()
+        val stepMinutes = met.associate { it.ts / 60 to it.met }.toSortedMap().map { (minute, value) ->
+            minute * 60 to
+                ((value - cfg.stepRestMet).coerceAtLeast(0.0) * cfg.stepsPerMetMinute).coerceAtMost(cfg.maxStepsPerMinute)
+        }
+        val steps = if (stepMinutes.isEmpty()) null else stepMinutes.sumOf { it.second }.roundToInt()
 
         val zoneMinutes = zoneSec.map { it / 60.0 }
         val hrLoad = if (reserve != null) zoneMinutes.indices.sumOf { zoneMinutes[it] * cfg.zoneWeights[it] } else null
@@ -118,6 +120,7 @@ object ActivityEstimate {
             exerciseHrState = OuraScoreState.NOT_FROM_RING,
             configVersion = ScoringConfig.VERSION,
             steps = steps,
+            stepMinutes = stepMinutes,
         )
     }
 

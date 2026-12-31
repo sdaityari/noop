@@ -37,6 +37,7 @@ data class OuraActivityInputs(
 object OuraActivityMapper {
 
     private const val HOUR_SEC = 3_600L
+    private const val STEP_BUCKET_SEC = 900L
     private const val COVERAGE_BUCKET_SEC = 300L
 
     fun build(i: OuraActivityInputs): OuraActivityUiState {
@@ -63,6 +64,8 @@ object OuraActivityMapper {
                 zoneMinutes = e.zoneMinutes.map { it.roundToInt() },
                 coveragePercent = (e.hrCoverage * 100.0).roundToInt(),
                 activeKcal = i.activeKcal?.roundToInt(),
+                steps = e.steps,
+                stepsChart = e.steps?.let { cumulativeSteps(i.day, e.stepMinutes) },
             ),
             inactivity = if (hasSignals) {
                 InactivityUi(
@@ -78,6 +81,26 @@ object OuraActivityMapper {
             },
             hourly = if (hasSignals) hourly(i) else null,
             trend = trend,
+        )
+    }
+
+    /** Running step total at the end of each quarter hour that has data, starting from 0 at midnight. */
+    private fun cumulativeSteps(day: OuraDay, minutes: List<Pair<Long, Double>>): SeriesChartModel {
+        var total = 0.0
+        val points = ArrayList<SeriesPoint>()
+        points.add(SeriesPoint(day.startTs, 0.0))
+        minutes.groupBy { (it.first - day.startTs) / STEP_BUCKET_SEC }.toSortedMap().forEach { (bucket, rows) ->
+            total += rows.sumOf { it.second }
+            val end = minOf(day.startTs + (bucket + 1) * STEP_BUCKET_SEC, rows.last().first + 60)
+            points.add(SeriesPoint(end, total.roundToInt().toDouble()))
+        }
+        return SeriesChartModel(
+            points = points,
+            xStart = day.startTs,
+            xEnd = day.endTs,
+            // A cumulative total does not break where the ring was silent: join every point.
+            maxStep = day.endTs - day.startTs,
+            includeZero = true,
         )
     }
 

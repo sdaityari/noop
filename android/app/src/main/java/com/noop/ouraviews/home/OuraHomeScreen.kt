@@ -187,7 +187,7 @@ fun OuraHomeBlock(
         onOpenDetails = onOpenStress,
     )
 
-    HomeGroups(state, home, tempUnit, nowMs, onOpenSleep, onOpenHeartRate, onOpenTemperature, onOpenTrend)
+    HomeGroups(state, home, tempUnit, nowMs, onOpenSleep, onOpenHeartRate, onOpenActivity, onOpenTrend)
 
     Overline(stringResource(R.string.oura_home_trends))
     OuraPillRow(
@@ -486,7 +486,7 @@ private fun HomeGroups(
     nowMs: Long,
     onOpenSleep: () -> Unit,
     onOpenHeartRate: () -> Unit,
-    onOpenTemperature: () -> Unit,
+    onOpenActivity: () -> Unit,
     onOpenTrend: (TrendMetric) -> Unit,
 ) {
     val ring = state.ring
@@ -502,6 +502,7 @@ private fun HomeGroups(
     val lastNight = stringResource(R.string.oura_vr_last_night_caption)
 
     // ---- Right now: link, wear and battery in one card, then the live numbers.
+    val steps = state.activityFacts.firstOrNull { it.key == ActivityFactKey.STEPS }?.value
     GroupTitle(stringResource(R.string.oura_vr_group_right_now))
     RingStatusCard(ring, nowMs) { onOpenTrend(TrendMetric.BATTERY) }
     val hrValue = home.liveBpm ?: home.lastBpm
@@ -522,9 +523,9 @@ private fun HomeGroups(
             },
             { m ->
                 OuraTile(
-                    Icons.Outlined.Thermostat, stringResource(R.string.oura_vr_skin_temp),
-                    home.skinTempAbsC?.let { UnitFormatter.temperatureFromCelsius(it, tempUnit) } ?: NO_VALUE,
-                    m.tap { onOpenTrend(TrendMetric.TEMP_DEVIATION) },
+                    Icons.Outlined.DirectionsWalk, stringResource(R.string.oura_today_nfr_steps),
+                    steps?.let { "%,d".format(it.toInt()) } ?: NO_VALUE, m.tap(onOpenActivity),
+                    estimate = true,
                 )
             },
         ),
@@ -576,16 +577,8 @@ private fun HomeGroups(
     // ---- Today: running totals for the day so far.
     GroupTitle(stringResource(R.string.oura_vr_group_today))
     val activeMin = state.activityFacts.firstOrNull { it.key == ActivityFactKey.ACTIVE_MINUTES }?.value
-    val steps = state.activityFacts.firstOrNull { it.key == ActivityFactKey.STEPS }?.value
     TileGrid(
         listOf(
-            { m ->
-                OuraTile(
-                    Icons.Outlined.DirectionsWalk, stringResource(R.string.oura_today_nfr_steps),
-                    steps?.let { "%,d".format(it.toInt()) } ?: NO_VALUE, m,
-                    estimate = true,
-                )
-            },
             { m ->
                 OuraTile(
                     Icons.Outlined.LocalFireDepartment, stringResource(R.string.oura_vr_calories),
