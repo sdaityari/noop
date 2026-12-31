@@ -115,12 +115,13 @@ internal class OuraTodayRowsReader(
             DailyLoad(day, est.hrLoad)
         }
 
+        val todayHr = readHr(deviceId, todayStart, now)
         val activityToday = OuraTodayMapper.activityFor(
             dayStartTs = todayStart,
             dayEndTs = now,
             sleepRanges = overlapping(sleepRanges, todayStart, now),
             motion = readMotionWindows(deviceId, todayStart, now),
-            hr = readHr(deviceId, todayStart, now),
+            hr = todayHr,
             restingHrBpm = fallbackResting,
             maxHrBpm = maxHr,
             met = readMetMinutes(deviceId, todayStart, now),
@@ -136,7 +137,8 @@ internal class OuraTodayRowsReader(
             skinTempByDay = metrics.skinTempByDay,
             dailyLoad = dailyLoad,
             activityToday = activityToday,
-            strainToday = metrics.strainByDay[dayKeyOf(now)],
+            strainToday = metrics.strainByDay[dayKeyOf(now)]
+                ?: OuraTodayMapper.effortFrom(todayHr, maxHr, fallbackResting),
             utcOffsetSec = zone.getOffset(now * 1000L) / 1000,
             nowSec = now,
             dateLabel = SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).apply { timeZone = zone }

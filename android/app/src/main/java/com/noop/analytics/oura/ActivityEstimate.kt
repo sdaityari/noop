@@ -21,7 +21,8 @@ object ActivityEstimate {
      *  - hrLoad: an Edwards-style zone-weighted load in "load units" (minutes in each %HRR zone x its
      *    weight). Each HR sample covers the time to the next sample, capped, so a gap in HR is never
      *    filled. Needs restingHrBpm and maxHrBpm with a usable reserve, else null (never guessed).
-     *  - inactivityBlocks: gaps between consecutive motion windows of at least the configured length,
+     *  - inactivityBlocks: with a MET series, runs of at least the configured length below the rest MET
+     *    (still and worn). Without one: gaps between consecutive motion windows of at least the configured length,
      *    clipped around excluded ranges. A gap is STILL_WORN only if enough of its 5-minute buckets hold
      *    an HR sample; otherwise UNKNOWN (the ring may have been off the finger). The day's leading and
      *    trailing stretches are not reported, because wear there cannot be known.
@@ -107,7 +108,8 @@ object ActivityEstimate {
 
         val zoneMinutes = zoneSec.map { it / 60.0 }
         val hrLoad = if (reserve != null) zoneMinutes.indices.sumOf { zoneMinutes[it] * cfg.zoneWeights[it] } else null
-        val blocks = inactivity(motion, hr, excluded)
+        // The motion windows never leave a long enough gap on a ring that keeps sending them, so MET decides when it can.
+        val blocks = if (met.isEmpty()) inactivity(motion, hr, excluded) else stillFromMet(met)
         val longestStill = blocks.filter { it.kind == InactivityKind.STILL_WORN }.maxOfOrNull { it.minutes }
 
         return ActivityEstimateResult(
@@ -143,6 +145,19 @@ object ActivityEstimate {
         var z = -1
         for (i in floors.indices) if (frac >= floors[i]) z = i
         return z
+    }
+
+    /** Runs of consecutive minutes at rest by the ring's MET. A minute with no MET ends a run: wear is unknown. */
+    private fun stillFromMet(met: List<MetMinute>): List<InactivityBlock> {
+        val cfg = ScoringConfig.Activity
+        val still = met.filter { it.met < cfg.stepRestMet }.map { it.ts / 60 }.toSortedSet()
+        val runs = ArrayList<LongRange>()
+        for (m in still) {
+            val run = runs.lastOrNull()
+            if (run != null && m == run.last + 1) runs[runs.lastIndex] = run.first..m else runs.add(m..m)
+        }
+        return runs.filter { it.last - it.first + 1 >= cfg.inactivityMinGapMin }
+            .map { InactivityBlock(it.first * 60, (it.last + 1) * 60, InactivityKind.STILL_WORN) }
     }
 
     private fun inactivity(motion: List<MotionWindow>, hr: List<HrPoint>, excluded: List<TsRange>): List<InactivityBlock> {

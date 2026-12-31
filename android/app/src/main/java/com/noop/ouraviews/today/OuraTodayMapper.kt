@@ -1,9 +1,11 @@
 package com.noop.ouraviews.today
 
 import com.noop.analytics.oura.AcmWindow
+import com.noop.analytics.StrainScorer
 import com.noop.analytics.oura.ActivityEstimate
 import com.noop.analytics.oura.ActivityEstimateResult
 import com.noop.analytics.oura.ActivityInput
+import com.noop.data.HrSample
 import com.noop.analytics.oura.Contributor
 import com.noop.analytics.oura.DailyLoad
 import com.noop.analytics.oura.EstimatedHypnogram
@@ -219,7 +221,8 @@ object OuraTodayMapper {
 
     /**
      * Activity ring = Effort (HR-based): `dailyMetric.strain` on its own 0-100 scale. There is no goal fill
-     * and no Oura-style activity score; with no stored Effort the ring is "no data yet", never a guess.
+     * and no Oura-style activity score; a day with no stored Effort is
+     * scored from its heart rate ([effortFrom]), and with too little of that the ring is "no data yet".
      */
     private fun activityRing(strain: Double?, activity: ActivityEstimateResult?): TodayRingUi {
         val value = strain?.coerceIn(0.0, 100.0)?.roundToInt()
@@ -309,6 +312,13 @@ object OuraTodayMapper {
     /** Resting HR of one night: the scorer's lowest sustained value, null when HR coverage is too thin. */
     fun restingFor(night: SleepSession, hr: List<HrPoint>): Double? =
         RestingHr.compute(RestingHrInput(night.effectiveStartTs, night.endTs, hr)).restingHr
+
+    /** Effort worked out from [hr] with the engine's scorer, for a day with no stored value; null when too thin. */
+    fun effortFrom(hr: List<HrPoint>, maxHrBpm: Double, restingHrBpm: Double?): Double? = StrainScorer.strain(
+        hr = hr.map { HrSample(deviceId = "", ts = it.ts, bpm = it.bpm) },
+        maxHR = maxHrBpm,
+        restingHR = restingHrBpm ?: StrainScorer.defaultRestingHR,
+    )
 
     /** The activity estimate for [dayStartTs, dayEndTs) with the sleep sessions left out. */
     fun activityFor(

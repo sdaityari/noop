@@ -168,6 +168,16 @@ class ActivityEstimateTest {
     }
 
     @Test
+    fun withMet_theStillStretchComesFromRestingMinutes() {
+        fun at(minutes: IntRange, level: Double) = minutes.map { MetMinute(T0 + hm(9) + it * 60L, level) }
+        // 12 still minutes, a walk, 25 still, a hole with no MET, then 9 still (too short to count).
+        val met = at(0..11, 1.1) + at(12..14, 3.0) + at(15..39, 1.2) + at(45..53, 1.0)
+        val r = ActivityEstimate.estimate(input(emptyList(), emptyList(), met = met))
+        assertEquals(listOf(12.0, 25.0), r.inactivityBlocks.map { it.minutes })
+        assertEquals(25.0, r.longestStillMin!!, 1e-9)
+    }
+
+    @Test
     fun shortGapIsNotABlock() {
         val motion = listOf(MotionWindow(T0 + hm(11), 10), MotionWindow(T0 + hm(11, 9), 10))
         val r = ActivityEstimate.estimate(input(motion, emptyList()))

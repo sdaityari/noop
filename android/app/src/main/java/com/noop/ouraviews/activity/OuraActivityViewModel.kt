@@ -50,6 +50,7 @@ class OuraActivityViewModel(app: Application) : OuraDayViewModel(app) {
         }
 
         val (selected, motion, hr) = estimate(0)
+        val selectedResting = if (day.isToday) fallback else restingByDay[days.key(day.startTs)] ?: fallback
         val trend = (TREND_DAYS - 1 downTo 0).map { ago ->
             val d = days.day(day.offset + ago, day.nowSec)
             ActivityTrendDay(days.label(d.startTs, "d MMM"), if (ago == 0) selected else estimate(ago).first)
@@ -62,7 +63,8 @@ class OuraActivityViewModel(app: Application) : OuraDayViewModel(app) {
                 motion = motion,
                 hr = hr,
                 sleepRanges = sleepRanges,
-                effort = daily.strainByDay[days.key(day.startTs)],
+                effort = daily.strainByDay[days.key(day.startTs)]
+                    ?: OuraTodayMapper.effortFrom(hr, maxHr, selectedResting),
                 activeKcal = daily.activeKcalByDay[days.key(day.startTs)],
                 trend = trend,
             ),
