@@ -156,6 +156,15 @@ object ScoringConfig {
          */
         const val activeMinuteMet: Double = 2.0
 
+        /**
+         * Steps estimate, per minute: (MET - rest) x slope, capped. Fitted to ONE day (30 Dec 2026) against
+         * a Garmin watch worn outdoors, 12:00-20:00. Unvalidated: it has no held-out day, and any effort
+         * raises MET, walking or not.
+         */
+        const val stepRestMet: Double = 1.5
+        const val stepsPerMetMinute: Double = 27.0
+        const val maxStepsPerMinute: Double = 130.0
+
         /** Such minutes count only in a bout holding at least this many of them... */
         const val activeBoutMinMinutes: Int = 5
 

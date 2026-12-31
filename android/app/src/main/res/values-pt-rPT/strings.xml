@@ -3013,6 +3013,7 @@
     <string name="oura_today_c_temperature">Temperatura da pele</string>
     <string name="oura_today_c_activity_load">Equilíbrio de atividade</string>
     <string name="oura_today_c_regularity">Regularidade do sono</string>
+    <string name="oura_today_a_steps">Passos (est.)</string>
     <string name="oura_today_a_motion">Tempo em movimento (est.)</string>
     <string name="oura_today_a_active">Minutos ativos (est.)</string>
     <string name="oura_today_a_still">Período parado mais longo (est.)</string>

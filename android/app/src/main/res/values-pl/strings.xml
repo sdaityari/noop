@@ -3037,6 +3037,7 @@
     <string name="oura_today_c_temperature">Temperatura skóry</string>
     <string name="oura_today_c_activity_load">Bilans aktywności</string>
     <string name="oura_today_c_regularity">Regularność snu</string>
+    <string name="oura_today_a_steps">Kroki (szac.)</string>
     <string name="oura_today_a_motion">Czas ruchu (szac.)</string>
     <string name="oura_today_a_active">Aktywne minuty (szac.)</string>
     <string name="oura_today_a_still">Najdłuższy czas bez ruchu (szac.)</string>

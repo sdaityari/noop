@@ -3034,6 +3034,7 @@
     <string name="oura_today_c_temperature">Hauttemperatur</string>
     <string name="oura_today_c_activity_load">Aktivitätsbilanz</string>
     <string name="oura_today_c_regularity">Schlafregelmäßigkeit</string>
+    <string name="oura_today_a_steps">Schritte (gesch.)</string>
     <string name="oura_today_a_motion">Bewegungszeit (gesch.)</string>
     <string name="oura_today_a_active">Aktive Minuten (gesch.)</string>
     <string name="oura_today_a_still">Längste Ruhephase (gesch.)</string>

@@ -2916,6 +2916,7 @@
     <string name="oura_today_c_temperature">Температура кожи</string>
     <string name="oura_today_c_activity_load">Баланс активности</string>
     <string name="oura_today_c_regularity">Регулярность сна</string>
+    <string name="oura_today_a_steps">Шаги (прибл.)</string>
     <string name="oura_today_a_motion">Время движения (прибл.)</string>
     <string name="oura_today_a_active">Активные минуты (прибл.)</string>
     <string name="oura_today_a_still">Самый долгий период покоя (прибл.)</string>

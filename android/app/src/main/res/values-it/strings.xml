@@ -2989,6 +2989,7 @@
     <string name="oura_today_c_temperature">Temperatura cutanea</string>
     <string name="oura_today_c_activity_load">Bilancio dell\'attività</string>
     <string name="oura_today_c_regularity">Regolarità del sonno</string>
+    <string name="oura_today_a_steps">Passi (stim.)</string>
     <string name="oura_today_a_motion">Tempo di movimento (stim.)</string>
     <string name="oura_today_a_active">Minuti attivi (stim.)</string>
     <string name="oura_today_a_still">Pausa più lunga da fermo (stim.)</string>

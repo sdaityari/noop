@@ -3057,6 +3057,7 @@
     <string name="oura_today_c_temperature">Skin temperature</string>
     <string name="oura_today_c_activity_load">Activity balance</string>
     <string name="oura_today_c_regularity">Sleep regularity</string>
+    <string name="oura_today_a_steps">Steps (est.)</string>
     <string name="oura_today_a_motion">Motion time (est.)</string>
     <string name="oura_today_a_active">Active minutes (est.)</string>
     <string name="oura_today_a_still">Longest still stretch (est.)</string>

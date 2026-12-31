@@ -2991,6 +2991,7 @@
     <string name="oura_today_c_temperature">皮肤温度</string>
     <string name="oura_today_c_activity_load">活动平衡</string>
     <string name="oura_today_c_regularity">睡眠规律性</string>
+    <string name="oura_today_a_steps">步数（估算）</string>
     <string name="oura_today_a_motion">活动时间（估算）</string>
     <string name="oura_today_a_active">活跃分钟数（估算）</string>
     <string name="oura_today_a_still">最长静止时段（估算）</string>

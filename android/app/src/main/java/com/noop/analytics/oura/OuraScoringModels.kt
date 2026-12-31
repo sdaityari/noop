@@ -249,6 +249,8 @@ data class ActivityEstimateResult(
     val exerciseHrState: OuraScoreState,
     val configVersion: String,
     val isEstimate: Boolean = true,
+    /** Estimated from the MET series; null when the day has none. */
+    val steps: Int? = null,
 )
 
 /** One night's total sleep; null when the night has no usable total. */

@@ -42,7 +42,16 @@ class ActivityEstimateTest {
     }
 
     @Test
-    fun noStepCountExists_andTheRowsAreNotFromRing() {
+    fun steps_areEstimatedFromMet_cappedAndCountedOncePerMinute() {
+        val walk = List(10) { MetMinute(T0 + hm(9) + it * 60L, 4.5) }            // (4.5 - 1.5) x 27 = 81 a minute
+        val others = listOf(MetMinute(T0 + hm(10), 1.2), MetMinute(T0 + hm(10, 1), 12.0))  // 0, then capped at 130
+        val r = ActivityEstimate.estimate(input(emptyList(), emptyList(), met = walk + walk + others))
+        assertEquals(10 * 81 + 130, r.steps)
+        assertEquals(OuraScoreState.ESTIMATE, r.stepsState)
+    }
+
+    @Test
+    fun noMet_noStepCount_andTheRowsAreNotFromRing() {
         val (m, h) = activeDay()
         val r = ActivityEstimate.estimate(input(m, h))
         assertEquals(OuraScoreState.NOT_FROM_RING, r.stepsState)

@@ -1,12 +1,13 @@
 package com.noop.analytics.oura
 
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /*
  * ActivityEstimate.kt — daytime activity from the ring's MET series, motion windows and heart rate.
  *
  * Android-only (no Swift twin) — see ScoringConfig.kt. Pure, deterministic, DB-free. Always an
- * estimate. There is NO step count: the ring cannot supply one, so none is computed.
+ * estimate. The ring sends no step count; the one here is estimated from its MET series.
  */
 
 /** Motion + HR activity estimator. */
@@ -29,8 +30,8 @@ object ActivityEstimate {
      *
      * Limits: ring daytime HR is sparse and quality-filtered; motion windows are motion-gated (a gap can
      * mean stillness or no wear); windows are treated as instants when measuring gaps. The load is on
-     * its own scale and is not comparable to Effort, strain or any Oura figure. Steps and exercise HR
-     * are reported as [OuraScoreState.NOT_FROM_RING].
+     * its own scale and is not comparable to Effort, strain or any Oura figure. Exercise HR is
+     * reported as [OuraScoreState.NOT_FROM_RING], as are steps on a day with no MET.
      */
     fun estimate(input: ActivityInput): ActivityEstimateResult {
         val cfg = ScoringConfig.Activity
@@ -97,6 +98,11 @@ object ActivityEstimate {
         // Heart rate is left to hrLoad: counting raised-heart-rate minutes here added hours to quiet days.
         val activeMinuteSet = boutMinutes(met.filter { it.met >= cfg.activeMinuteMet }.map { it.ts / 60 }.toSet())
 
+        // One value per minute, so a row stored twice after a history re-read counts once.
+        val steps = if (met.isEmpty()) null else met.associate { it.ts / 60 to it.met }.values.sumOf {
+            ((it - cfg.stepRestMet).coerceAtLeast(0.0) * cfg.stepsPerMetMinute).coerceAtMost(cfg.maxStepsPerMinute)
+        }.roundToInt()
+
         val zoneMinutes = zoneSec.map { it / 60.0 }
         val hrLoad = if (reserve != null) zoneMinutes.indices.sumOf { zoneMinutes[it] * cfg.zoneWeights[it] } else null
         val blocks = inactivity(motion, hr, excluded)
@@ -108,8 +114,10 @@ object ActivityEstimate {
             hrLoad = hrLoad, loadNote = loadNote, zoneMinutes = zoneMinutes,
             hrCoveredMin = coveredSec / 60.0,
             hrCoverage = if (wakingSec > 0) (coveredSec.toDouble() / wakingSec).coerceIn(0.0, 1.0) else 0.0,
-            stepsState = OuraScoreState.NOT_FROM_RING, exerciseHrState = OuraScoreState.NOT_FROM_RING,
+            stepsState = if (steps != null) OuraScoreState.ESTIMATE else OuraScoreState.NOT_FROM_RING,
+            exerciseHrState = OuraScoreState.NOT_FROM_RING,
             configVersion = ScoringConfig.VERSION,
+            steps = steps,
         )
     }
 

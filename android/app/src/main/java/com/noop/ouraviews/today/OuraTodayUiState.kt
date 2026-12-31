@@ -50,7 +50,7 @@ data class TodayRingUi(
 )
 
 /** Which HR-based activity fact a row carries. */
-enum class ActivityFactKey { MOTION_MINUTES, ACTIVE_MINUTES, LONGEST_STILL_MINUTES, HR_COVERAGE_PERCENT }
+enum class ActivityFactKey { STEPS, MOTION_MINUTES, ACTIVE_MINUTES, LONGEST_STILL_MINUTES, HR_COVERAGE_PERCENT }
 
 /** One Activity row. [value] is null (and [state] not ESTIMATE) when the input does not exist. */
 @Immutable

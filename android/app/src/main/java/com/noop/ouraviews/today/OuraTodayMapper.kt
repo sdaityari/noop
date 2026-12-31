@@ -242,6 +242,7 @@ object OuraTodayMapper {
             state = if (ok && v != null) OuraScoreState.ESTIMATE else OuraScoreState.NO_DATA_YET,
         )
         return listOf(
+            fact(ActivityFactKey.STEPS, a?.steps?.toDouble()),
             fact(ActivityFactKey.MOTION_MINUTES, a?.motionMinutes),
             fact(ActivityFactKey.ACTIVE_MINUTES, a?.activeMinutes?.toDouble()),
             fact(ActivityFactKey.LONGEST_STILL_MINUTES, a?.longestStillMin),

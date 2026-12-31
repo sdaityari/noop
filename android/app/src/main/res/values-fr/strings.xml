@@ -3020,6 +3020,7 @@
     <string name="oura_today_c_temperature">Température cutanée</string>
     <string name="oura_today_c_activity_load">Bilan d\'activité</string>
     <string name="oura_today_c_regularity">Régularité du sommeil</string>
+    <string name="oura_today_a_steps">Pas (est.)</string>
     <string name="oura_today_a_motion">Temps de mouvement (est.)</string>
     <string name="oura_today_a_active">Minutes actives (est.)</string>
     <string name="oura_today_a_still">Plus longue période immobile (est.)</string>

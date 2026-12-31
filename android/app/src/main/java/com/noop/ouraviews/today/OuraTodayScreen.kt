@@ -355,19 +355,11 @@ internal fun ActivityRows(facts: List<ActivityFactUi>) {
         }
     }
     Text(stringResource(R.string.oura_today_activity_caption), style = NoopType.footnote, color = Palette.textTertiary)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(R.string.oura_today_nfr_steps),
-            style = NoopType.body,
-            color = Palette.textTertiary,
-            modifier = Modifier.weight(1f),
-        )
-        Text(stringResource(R.string.oura_sleep_nfr_value), style = NoopType.subhead, color = Palette.textTertiary)
-    }
 }
 
 @StringRes
 private fun activityFactNameRes(key: ActivityFactKey): Int = when (key) {
+    ActivityFactKey.STEPS -> R.string.oura_today_a_steps
     ActivityFactKey.MOTION_MINUTES -> R.string.oura_today_a_motion
     ActivityFactKey.ACTIVE_MINUTES -> R.string.oura_today_a_active
     ActivityFactKey.LONGEST_STILL_MINUTES -> R.string.oura_today_a_still
@@ -378,6 +370,7 @@ private fun activityFactNameRes(key: ActivityFactKey): Int = when (key) {
 private fun activityFactValue(f: ActivityFactUi): String {
     val v = f.value ?: return stringResource(R.string.oura_sleep_c_no_data)
     return when (f.key) {
+        ActivityFactKey.STEPS -> "%,d".format(v.toInt())
         ActivityFactKey.HR_COVERAGE_PERCENT -> stringResource(R.string.oura_today_percent, v.toInt())
         else -> stringResource(R.string.oura_today_minutes, v.toInt())
     }
@@ -404,7 +397,6 @@ internal fun NotFromRingCard() {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
             Overline(stringResource(R.string.oura_sleep_nfr_title))
             NotFromRingRow(stringResource(R.string.oura_sleep_nfr_resp), stringResource(R.string.oura_sleep_nfr_resp_reason))
-            NotFromRingRow(stringResource(R.string.oura_today_nfr_steps), stringResource(R.string.oura_today_nfr_steps_reason))
         }
     }
 }

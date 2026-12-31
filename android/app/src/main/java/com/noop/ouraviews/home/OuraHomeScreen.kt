@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.outlined.BluetoothDisabled
 import androidx.compose.material.icons.outlined.BluetoothSearching
 import androidx.compose.material.icons.outlined.DirectionsRun
+import androidx.compose.material.icons.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Sync
@@ -575,8 +576,16 @@ private fun HomeGroups(
     // ---- Today: running totals for the day so far.
     GroupTitle(stringResource(R.string.oura_vr_group_today))
     val activeMin = state.activityFacts.firstOrNull { it.key == ActivityFactKey.ACTIVE_MINUTES }?.value
+    val steps = state.activityFacts.firstOrNull { it.key == ActivityFactKey.STEPS }?.value
     TileGrid(
         listOf(
+            { m ->
+                OuraTile(
+                    Icons.Outlined.DirectionsWalk, stringResource(R.string.oura_today_nfr_steps),
+                    steps?.let { "%,d".format(it.toInt()) } ?: NO_VALUE, m,
+                    estimate = true,
+                )
+            },
             { m ->
                 OuraTile(
                     Icons.Outlined.LocalFireDepartment, stringResource(R.string.oura_vr_calories),
