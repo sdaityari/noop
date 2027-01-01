@@ -127,7 +127,7 @@
     <string name="oura_d_act_active">Active minutes</string>
     <string name="oura_d_act_motion">Motion time</string>
     <string name="oura_d_act_still">Longest still stretch</string>
-    <string name="oura_d_act_kcal">Active energy (est.)</string>
+    <string name="oura_d_act_kcal">Calories (est.)</string>
     <string name="oura_d_act_blocks">Inactivity blocks (est.)</string>
     <string name="oura_d_act_blocks_desc">Day timeline with %1$d inactivity blocks</string>
     <string name="oura_d_act_blocks_key">Midnight to midnight. Effort colour: still while worn. Grey: unknown. Sleep colour: asleep.</string>

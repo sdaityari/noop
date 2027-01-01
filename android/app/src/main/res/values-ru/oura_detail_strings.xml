@@ -122,7 +122,7 @@
     <string name="oura_d_act_active">Активные минуты</string>
     <string name="oura_d_act_motion">Время в движении</string>
     <string name="oura_d_act_still">Самый долгий период покоя</string>
-    <string name="oura_d_act_kcal">Активные калории (оценка)</string>
+    <string name="oura_d_act_kcal">Калории (оценка)</string>
     <string name="oura_d_act_blocks">Периоды неактивности (оценка)</string>
     <string name="oura_d_act_blocks_desc">Шкала дня, периодов неактивности: %1$d</string>
     <string name="oura_d_act_blocks_key">От полуночи до полуночи. Цвет усилия: покой с надетым кольцом. Серый: неизвестно. Цвет сна: сон.</string>

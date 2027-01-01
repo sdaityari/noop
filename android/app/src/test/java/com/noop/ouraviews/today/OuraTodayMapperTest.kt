@@ -241,4 +241,13 @@ class OuraTodayMapperTest {
         assertEquals(25L * 3600L, next - start)
         assertFalse(start == next)
     }
+
+    @Test
+    fun kcalFrom_countsRestingEnergyForTheWholeSpan_notOnlyTheCoveredPart() {
+        val profile = com.noop.analytics.UserProfile()
+        val hr = List(60) { com.noop.analytics.oura.HrPoint(1_000L + it * 60L, 60) }
+        fun kcal(sec: Long) = OuraTodayMapper.kcalFrom(hr, profile, 185.0, 55.0, sec)!!
+        assertEquals(kcal(3_600L) * 12, kcal(43_200L), 1e-6)
+        assertNull(OuraTodayMapper.kcalFrom(emptyList(), profile, 185.0, 55.0, 43_200L))
+    }
 }

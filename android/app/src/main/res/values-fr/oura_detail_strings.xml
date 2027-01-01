@@ -122,7 +122,7 @@
     <string name="oura_d_act_active">Minutes actives</string>
     <string name="oura_d_act_motion">Temps en mouvement</string>
     <string name="oura_d_act_still">Plus longue immobilité</string>
-    <string name="oura_d_act_kcal">Énergie active (est.)</string>
+    <string name="oura_d_act_kcal">Calories (est.)</string>
     <string name="oura_d_act_blocks">Périodes d’inactivité (est.)</string>
     <string name="oura_d_act_blocks_desc">Frise du jour, périodes d’inactivité : %1$d</string>
     <string name="oura_d_act_blocks_key">De minuit à minuit. Couleur effort : immobile, bague portée. Gris : inconnu. Couleur sommeil : endormi.</string>

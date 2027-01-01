@@ -122,7 +122,7 @@
     <string name="oura_d_act_active">Minuti attivi</string>
     <string name="oura_d_act_motion">Tempo in movimento</string>
     <string name="oura_d_act_still">Periodo fermo più lungo</string>
-    <string name="oura_d_act_kcal">Energia attiva (stima)</string>
+    <string name="oura_d_act_kcal">Calorie (stima)</string>
     <string name="oura_d_act_blocks">Periodi di inattività (stima)</string>
     <string name="oura_d_act_blocks_desc">Linea del giorno, periodi di inattività: %1$d</string>
     <string name="oura_d_act_blocks_key">Da mezzanotte a mezzanotte. Colore sforzo: fermo con anello indossato. Grigio: sconosciuto. Colore sonno: sonno.</string>

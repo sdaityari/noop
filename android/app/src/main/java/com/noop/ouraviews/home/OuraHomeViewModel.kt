@@ -9,6 +9,7 @@ import com.noop.ouraviews.sleep.OuraHrvMapper
 import com.noop.data.OuraStreamMapping
 import com.noop.analytics.AnalyticsEngine
 import androidx.lifecycle.viewModelScope
+import com.noop.ouraviews.common.OuraAsOf
 import com.noop.ouraviews.common.OuraDay
 import com.noop.ouraviews.common.OuraDayViewModel
 import com.noop.ouraviews.common.OuraRingReader
@@ -143,13 +144,25 @@ class OuraHomeViewModel(app: Application) : OuraDayViewModel(app) {
         val now = day.nowSec
         val monthAgo = now - HomeRange.D30.seconds
         val daily = reader.daily(monthAgo, now)
+        // Today's calories are worked out here: the engine's stored value is often missing, and covers only
+        // the time with heart rate. Resting HR is the newest night's, as on the Activity screen.
+        val todayHr = reader.hr(day.startTs, minOf(now, day.endTs))
+        val profileStore = ProfileStore.from(getApplication())
+        val maxHr = profileStore.hrMax.toDouble()
+        val nights = reader.nights(OuraTodayMapper.addDays(day.startTs, -OuraAsOf.LOOKBACK_DAYS.toInt(), days.zone), day.asOfTs)
+        val asOf = OuraAsOf(reader, days, nights, emptyMap(), maxHr)
+        val resting = asOf.restingContext(asOf.nightsAsOf(day.asOfTs)).second
+        val kcalToday = OuraTodayMapper.kcalFrom(
+            todayHr, profileStore.toUserProfile(), maxHr, resting, minOf(now, day.endTs) - day.startTs,
+        )
+        val todayKey = days.key(day.startTs)
         return HomeExtras(
             nowSec = now,
-            todayKey = days.key(day.startTs),
+            todayKey = todayKey,
             hr24 = reader.hr(now - HomeRange.H24.seconds, now).map { it.ts to it.bpm },
             battery = noop.repository.batterySamples(id, monthAgo, now, limit = BATTERY_LIMIT)
                 .mapNotNull { row -> row.soc?.let { row.ts to it.roundToInt().coerceIn(0, 100) } },
-            kcalByDay = daily.activeKcalByDay,
+            kcalByDay = daily.activeKcalByDay + listOfNotNull(kcalToday?.let { todayKey to it }),
             skinTempByDay = daily.skinTempByDay,
             lastHr = noop.repository.latestHr(id)?.let { it.ts to it.bpm },
             hrv = readLastNightHrv(reader, id, now),

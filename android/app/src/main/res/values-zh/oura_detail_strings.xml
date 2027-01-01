@@ -122,7 +122,7 @@
     <string name="oura_d_act_active">活跃分钟</string>
     <string name="oura_d_act_motion">活动时长</string>
     <string name="oura_d_act_still">最长静止时段</string>
-    <string name="oura_d_act_kcal">活动消耗（估计）</string>
+    <string name="oura_d_act_kcal">热量（估计）</string>
     <string name="oura_d_act_blocks">久坐时段（估计）</string>
     <string name="oura_d_act_blocks_desc">当日时间轴，静止时段数：%1$d</string>
     <string name="oura_d_act_blocks_key">从零点到零点。强度色：佩戴且静止。灰色：未知。睡眠色：睡眠。</string>

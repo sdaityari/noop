@@ -65,7 +65,12 @@ class OuraActivityViewModel(app: Application) : OuraDayViewModel(app) {
                 sleepRanges = sleepRanges,
                 effort = daily.strainByDay[days.key(day.startTs)]
                     ?: OuraTodayMapper.effortFrom(hr, maxHr, selectedResting),
-                activeKcal = daily.activeKcalByDay[days.key(day.startTs)],
+                // Today is always worked out here, so it matches Home; a past day keeps the engine's value.
+                activeKcal = daily.activeKcalByDay[days.key(day.startTs)].takeUnless { day.isToday }
+                    ?: OuraTodayMapper.kcalFrom(
+                        hr, ProfileStore.from(getApplication()).toUserProfile(), maxHr, selectedResting,
+                        (if (day.isToday) day.nowSec else day.endTs) - day.startTs,
+                    ),
                 trend = trend,
             ),
         )

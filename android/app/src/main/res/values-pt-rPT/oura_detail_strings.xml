@@ -122,7 +122,7 @@
     <string name="oura_d_act_active">Minutos ativos</string>
     <string name="oura_d_act_motion">Tempo em movimento</string>
     <string name="oura_d_act_still">Maior período parado</string>
-    <string name="oura_d_act_kcal">Energia ativa (est.)</string>
+    <string name="oura_d_act_kcal">Calorias (est.)</string>
     <string name="oura_d_act_blocks">Períodos de inatividade (est.)</string>
     <string name="oura_d_act_blocks_desc">Linha do dia, períodos de inatividade: %1$d</string>
     <string name="oura_d_act_blocks_key">De meia-noite a meia-noite. Cor de esforço: parado com o anel. Cinzento: desconhecido. Cor de sono: a dormir.</string>

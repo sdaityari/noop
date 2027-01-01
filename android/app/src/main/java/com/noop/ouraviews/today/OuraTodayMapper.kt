@@ -1,7 +1,9 @@
 package com.noop.ouraviews.today
 
 import com.noop.analytics.oura.AcmWindow
+import com.noop.analytics.Calories
 import com.noop.analytics.StrainScorer
+import com.noop.analytics.UserProfile
 import com.noop.analytics.oura.ActivityEstimate
 import com.noop.analytics.oura.ActivityEstimateResult
 import com.noop.analytics.oura.ActivityInput
@@ -319,6 +321,18 @@ object OuraTodayMapper {
         maxHR = maxHrBpm,
         restingHR = restingHrBpm ?: StrainScorer.defaultRestingHR,
     )
+
+    /**
+     * Calories so far in a day: resting energy for all [elapsedSec] (the body burns it whether or not the ring
+     * read a heart rate) plus the engine's heart-rate energy above it. Null with no HR, whose absence would
+     * leave nothing to say about the day.
+     */
+    fun kcalFrom(hr: List<HrPoint>, profile: UserProfile, maxHrBpm: Double, restingHrBpm: Double?, elapsedSec: Long): Double? {
+        val samples = hr.map { HrSample(deviceId = "", ts = it.ts, bpm = it.bpm) }
+        val e = Calories.estimateDayEnergy(samples, profile, maxHrBpm, restingHrBpm)
+        if (e.observedSeconds <= 0.0) return null
+        return e.restingKcal / e.observedSeconds * elapsedSec + e.activeKcal
+    }
 
     /** The activity estimate for [dayStartTs, dayEndTs) with the sleep sessions left out. */
     fun activityFor(

@@ -122,7 +122,7 @@
     <string name="oura_d_act_active">Aktywne minuty</string>
     <string name="oura_d_act_motion">Czas w ruchu</string>
     <string name="oura_d_act_still">Najdłuższy bezruch</string>
-    <string name="oura_d_act_kcal">Energia aktywna (szac.)</string>
+    <string name="oura_d_act_kcal">Kalorie (szac.)</string>
     <string name="oura_d_act_blocks">Okresy bezczynności (szac.)</string>
     <string name="oura_d_act_blocks_desc">Oś dnia, okresy bezczynności: %1$d</string>
     <string name="oura_d_act_blocks_key">Od północy do północy. Kolor wysiłku: bezruch z pierścieniem. Szary: nieznane. Kolor snu: sen.</string>

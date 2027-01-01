@@ -122,7 +122,7 @@
     <string name="oura_d_act_active">Minutos activos</string>
     <string name="oura_d_act_motion">Tiempo en movimiento</string>
     <string name="oura_d_act_still">Mayor periodo quieto</string>
-    <string name="oura_d_act_kcal">Energía activa (est.)</string>
+    <string name="oura_d_act_kcal">Calorías (est.)</string>
     <string name="oura_d_act_blocks">Bloques de inactividad (est.)</string>
     <string name="oura_d_act_blocks_desc">Línea del día, bloques de inactividad: %1$d</string>
     <string name="oura_d_act_blocks_key">De medianoche a medianoche. Color de esfuerzo: quieto con el anillo puesto. Gris: desconocido. Color de sueño: dormido.</string>

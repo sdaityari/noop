@@ -122,7 +122,7 @@
     <string name="oura_d_act_active">Aktive Minuten</string>
     <string name="oura_d_act_motion">Bewegungszeit</string>
     <string name="oura_d_act_still">Längste Ruhephase</string>
-    <string name="oura_d_act_kcal">Aktive Energie (geschätzt)</string>
+    <string name="oura_d_act_kcal">Kalorien (geschätzt)</string>
     <string name="oura_d_act_blocks">Inaktive Phasen (geschätzt)</string>
     <string name="oura_d_act_blocks_desc">Tagesleiste, inaktive Phasen: %1$d</string>
     <string name="oura_d_act_blocks_key">Von Mitternacht bis Mitternacht. Anstrengungsfarbe: still bei getragenem Ring. Grau: unbekannt. Schlaffarbe: Schlaf.</string>
